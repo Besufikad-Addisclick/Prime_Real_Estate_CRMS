@@ -1,0 +1,646 @@
+{% load estate_tags %}
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h3><i class="fas fa-building logo-icon"></i><span>EstatePro</span></h3>
+        <small>Real Estate Management</small>
+
+        <!-- Sidebar Toggle Button (Three Lines/Dots) -->
+        <button class="sidebar-toggle" id="sidebarToggle">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-avatar">
+            {% if request.user.profile_picture %}
+                <img src="{{ request.user.profile_picture.url }}" alt="{{ request.user.get_full_name }}">
+            {% else %}
+                <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name }}&background=FFD700&color=000" alt="{{ request.user.get_full_name }}">
+            {% endif %}
+        </div>
+        <div class="user-info">
+            <h5>{{ request.user.get_full_name|default:request.user.username }}</h5>
+            <p>{{ request.user.position|default:"User" }}</p>
+        </div>
+    </div>
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar-menu">
+        <!-- Dashboard Section -->
+        <div class="nav-section">
+            <div class="nav-item">
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <i class="nav-icon fas fa-tachometer-alt"></i>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Project Management Section -->
+        {% if perms.estate.view_project %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'project' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'project' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-project-diagram"></i>
+                    <span class="nav-text">Projects</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% get_project_count as total_projects %}
+                    {% if total_projects > 0 %}
+                    <span class="nav-badge">{{ total_projects }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <a href="{% url 'project_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'project_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Projects</span>
+                    </a>
+
+                    {% if perms.estate.add_project %}
+                    <a href="{% url 'project_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'project_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>New Project</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'project_detail' or request.resolver_match.url_name == 'project_update' or request.resolver_match.url_name == 'project_delete' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Unit Management Section -->
+        {% if perms.estate.view_projectunit or perms.estate.can_manage_units %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'unit' in request.resolver_match.url_name or 'unittype' in request.resolver_match.url_name or 'unit_dashboard' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'unit' in request.resolver_match.url_name or 'unittype' in request.resolver_match.url_name or 'unit_dashboard' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-home"></i>
+                    <span class="nav-text">Units</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% if total_units and total_units > 0 %}
+                    <span class="nav-badge">{{ total_units }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <!-- Unit Dashboard -->
+                    <a href="{% url 'unit_dashboard' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_dashboard' %}active{% endif %}">
+                        <i class="nav-icon fas fa-tachometer-alt"></i>
+                        <span>Unit Dashboard</span>
+                    </a>
+
+                    <!-- Unit Types -->
+                    {% if perms.estate.can_manage_unit_types or perms.estate.can_view_unit_types %}
+                    <a href="{% url 'unittype_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unittype_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-layer-group"></i>
+                        <span>Unit Types</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Unit Project Selection -->
+                    <a href="{% url 'unit_project_selection' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_project_selection' %}active{% endif %}">
+                        <i class="nav-icon fas fa-building"></i>
+                        <span>Manage Units by Project</span>
+                    </a>
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_list' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_create' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unittype_create' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unittype_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unittype_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unit_import' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unitmedia_create' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'unitpayment_create' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+
+
+                <!-- In sidebar.html - Updated Payment section -->
+        {% if perms.estate.can_view_manual_payments or perms.estate.can_manage_manual_payments or perms.estate.can_view_payment_schedules %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'manual_payment' in request.resolver_match.url_name or 'payment_schedule' in request.resolver_match.url_name or 'generate_payment_schedule' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'manual_payment' in request.resolver_match.url_name or 'payment_schedule' in request.resolver_match.url_name or 'generate_payment_schedule' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-file-invoice-dollar"></i>
+                    <span class="nav-text">Payment Management</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% if pending_payments and pending_payments > 0 %}
+                    <span class="nav-badge bg-warning">{{ pending_payments }}</span>
+                    {% endif %}
+                    {% if overdue_payments and overdue_payments > 0 %}
+                    <span class="nav-badge bg-danger">{{ overdue_payments }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <!-- Payment Requests List -->
+                    <a href="{% url 'manual_payment_request_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'manual_payment_request_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Payment Requests</span>
+                        {% if pending_payments and pending_payments > 0 %}
+                        <span class="nav-dropdown-badge bg-warning">{{ pending_payments }}</span>
+                        {% endif %}
+                    </a>
+
+                    <!-- Payment Schedules List -->
+                    <a href="{% url 'paymentschedule_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'paymentschedule_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-calendar-alt"></i>
+                        <span>Payment Schedules</span>
+                    </a>
+
+                    <!-- Create New Payment Request -->
+        <!--            {% if perms.estate.can_manage_manual_payments %}-->
+        <!--            <a href="{% url 'manual_payment_request_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'manual_payment_request_create' %}active{% endif %}">-->
+        <!--                <i class="nav-icon fas fa-plus-circle"></i>-->
+        <!--                <span>Create Payment Request</span>-->
+        <!--            </a>-->
+        <!--            {% endif %}-->
+
+                    <!-- Create Single Payment Schedule -->
+                    {% if perms.estate.can_manage_payment_schedules %}
+                    <a href="{% url 'paymentschedule_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'paymentschedule_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-calendar-plus"></i>
+                        <span>Create Payment Schedule</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Generate Payment Schedule -->
+                    {% if perms.estate.can_generate_payment_schedules %}
+                    <a href="{% url 'generate_payment_schedule_form' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'generate_payment_schedule_form' %}active{% endif %}">
+                        <i class="nav-icon fas fa-magic"></i>
+                        <span>Generate Schedule</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Payment Plan Management -->
+                    {% if perms.estate.can_view_payment_plans %}
+                    <a href="{% url 'paymentplan_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'paymentplan_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-percentage"></i>
+                        <span>Payment Plans</span>
+                    </a>
+                    {% endif %}
+
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'manual_payment_request_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'manual_payment_request_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'manual_payment_request_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'payment_schedule_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'client_payment_schedules' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Sub-Contractor Payments Section -->
+        {% if perms.estate.can_view_subcontractor_payments %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'subcontractor_payment' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'subcontractor_payment' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-hard-hat"></i>
+                    <span class="nav-text">Sub-Contractors</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% comment %} Optional: Add badge for pending payments {% endcomment %}
+                    {% comment %}
+                    {% if subcontractor_pending_payments and subcontractor_pending_payments > 0 %}
+                    <span class="nav-badge bg-warning">{{ subcontractor_pending_payments }}</span>
+                    {% endif %}
+                    {% endcomment %}
+                </a>
+                <div class="nav-dropdown">
+                    <!-- All Sub-Contractor Payments -->
+                    <a href="{% url 'subcontractor_payment_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'subcontractor_payment_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Payments</span>
+                    </a>
+
+                    <!-- Create New Payment -->
+                    {% if perms.estate.can_manage_subcontractor_payments %}
+                    <a href="{% url 'subcontractor_payment_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'subcontractor_payment_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>Add Payment</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'subcontractor_payment_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'subcontractor_payment_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'subcontractor_payment_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'subcontractor_payment_export' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- SALES TEAMS SECTION -->
+        {% if perms.estate.can_view_team_performance or perms.estate.can_view_team_assignments %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'sales_team' in request.resolver_match.url_name or 'team_assignment' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'sales_team' in request.resolver_match.url_name or 'team_assignment' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-users"></i>
+                    <span class="nav-text">Sales Teams</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% comment %} Add count badge for teams if available {% endcomment %}
+                    {% if total_teams and total_teams > 0 %}
+                    <span class="nav-badge bg-info">{{ total_teams }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <!-- All Teams -->
+                    <a href="{% url 'sales_team_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'sales_team_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Teams</span>
+                    </a>
+
+                    <!-- Create Team -->
+                    {% if perms.estate.can_manage_sales_teams %}
+                    <a href="{% url 'sales_team_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'sales_team_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>New Team</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Team Assignments -->
+                    {% if perms.estate.can_view_team_assignments %}
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="{% url 'team_assignment_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'team_assignment_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-project-diagram"></i>
+                        <span>Team Assignments</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Assign Project to Team -->
+                    {% if perms.estate.can_assign_team_projects %}
+                    <a href="{% url 'team_assignment_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'team_assignment_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-link"></i>
+                        <span>Assign Project</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'sales_team_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'sales_team_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'sales_team_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'team_assignment_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'team_assignment_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'team_assignment_delete' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- SALES LEADS SECTION -->
+        {% if perms.estate.can_view_all_leads or perms.estate.can_manage_sales_leads %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'lead' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'lead' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-bullseye"></i>
+                    <span class="nav-text">Sales Leads</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    <!-- Badges for lead counts -->
+                    {% if total_leads_count and total_leads_count > 0 %}
+                    <span class="nav-badge bg-info">{{ total_leads_count }}</span>
+                    {% endif %}
+                    {% if new_leads_count and new_leads_count > 0 %}
+                    <span class="nav-badge bg-success">{{ new_leads_count }}</span>
+                    {% endif %}
+                    {% if overdue_followup_leads and overdue_followup_leads > 0 %}
+                    <span class="nav-badge bg-danger">{{ overdue_followup_leads }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <!-- Lead Dashboard -->
+                    {% if perms.estate.can_view_all_leads %}
+                    <a href="{% url 'lead_dashboard' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_dashboard' %}active{% endif %}">
+                        <i class="nav-icon fas fa-chart-bar"></i>
+                        <span>Lead Dashboard</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- All Leads -->
+                    <a href="{% url 'lead_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Leads</span>
+                        <!-- Show count badge in dropdown -->
+                        {% if total_leads_count and total_leads_count > 0 %}
+                        <span class="nav-dropdown-badge bg-info">{{ total_leads_count }}</span>
+                        {% endif %}
+                    </a>
+
+                    <!-- Add New Lead -->
+                    {% if perms.estate.can_manage_sales_leads %}
+                    <a href="{% url 'lead_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>Add New Lead</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Bulk Assign Leads -->
+                    {% if perms.estate.can_assign_sales_leads %}
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="{% url 'lead_bulk_assign' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_bulk_assign' %}active{% endif %}">
+                        <i class="nav-icon fas fa-user-check"></i>
+                        <span>Bulk Assign Leads</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Export Leads -->
+                    {% if perms.estate.can_export_leads %}
+                    <a href="{% url 'lead_export' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_export' %}active{% endif %}">
+                        <i class="nav-icon fas fa-file-export"></i>
+                        <span>Export Leads</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_convert' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_followup_create' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'lead_document_create' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if perms.estate.view_tasklist or perms.estate.view_tasktemplate %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'tasklist' in request.resolver_match.url_name or 'tasktemplate' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'tasklist' in request.resolver_match.url_name or 'tasktemplate' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-clipboard-list"></i>
+                    <span class="nav-text">Task Templates & Lists</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% comment %} Optional: Add count badge if needed {% endcomment %}
+                    {% comment %}
+                    {% get_tasklist_count as total_tasklists %}
+                    {% if total_tasklists > 0 %}
+                    <span class="nav-badge">{{ total_tasklists }}</span>
+                    {% endif %}
+                    {% endcomment %}
+                </a>
+                <div class="nav-dropdown">
+                    {% if perms.estate.view_tasklist %}
+                    <a href="{% url 'tasklist_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasklist_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Task Lists</span>
+                    </a>
+                    {% endif %}
+
+                    {% if perms.estate.add_tasklist %}
+                    <a href="{% url 'tasklist_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasklist_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>New Task List</span>
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'tasktemplate_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasktemplate_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-clipboard"></i>
+                        <span>Task Templates</span>
+                    </a>
+
+                    {% if perms.estate.add_tasktemplate %}
+                    <a href="{% url 'tasktemplate_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasktemplate_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>New Template</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasklist_detail' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasklist_update' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasklist_delete' %}active{% endif %}" style="display: none;"></a>
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'tasktemplate_update' %}active{% endif %}" style="display: none;"></a>
+
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Task Management Section -->
+        {% if perms.estate.view_projecttask %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'task' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'task' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-tasks"></i>
+                    <span class="nav-text">Tasks</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% get_user_tasks_count request.user 'in_progress' as my_tasks %}
+                    {% if my_tasks > 0 %}
+                    <span class="nav-badge bg-warning">{{ my_tasks }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <a href="{% url 'task_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'task_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Tasks</span>
+                    </a>
+
+                    {% if perms.estate.add_projecttask %}
+                    <a href="{% url 'task_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'task_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-plus-circle"></i>
+                        <span>New Task</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if 'task' in request.resolver_match.url_name and request.resolver_match.url_name != 'task_list' and request.resolver_match.url_name != 'task_create' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Client Menu Section (only visible to clients with proper permissions) -->
+        {% if is_client %}
+        <div class="nav-section">
+            <div class="nav-section-header">
+                <span>Client Menu</span>
+            </div>
+
+            <!-- Add this new item for Explore Projects -->
+            {% if can_explore_projects %}
+            <div class="nav-item">
+                <a href="{% url 'client_explore_projects' %}" class="nav-link {% if 'client_explore' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-search"></i>
+                    <span class="nav-text">Explore Projects</span>
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Client Dashboard -->
+            {% if can_view_client_dashboard %}
+            <div class="nav-item">
+                <a href="{% url 'client_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'client_dashboard' %}active{% endif %}">
+                    <i class="nav-icon fas fa-tachometer-alt"></i>
+                    <span class="nav-text">My Dashboard</span>
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- My Units -->
+<!--            {% if can_view_own_units %}-->
+<!--            <div class="nav-item">-->
+<!--                <a href="{% url 'client_units' %}" class="nav-link {% if request.resolver_match.url_name == 'client_units' %}active{% endif %}">-->
+<!--                    <i class="nav-icon fas fa-home"></i>-->
+<!--                    <span class="nav-text">My Units</span>-->
+<!--                    {% if client_units and client_units.count > 0 %}-->
+<!--                    <span class="nav-badge">{{ client_units.count }}</span>-->
+<!--                    {% endif %}-->
+<!--                </a>-->
+<!--            </div>-->
+<!--            {% endif %}-->
+
+<!--            &lt;!&ndash; My Payments &ndash;&gt;-->
+<!--            {% if can_view_own_payments %}-->
+<!--            <div class="nav-item">-->
+<!--                <a href="{% url 'client_payments' %}" class="nav-link {% if request.resolver_match.url_name == 'client_payments' %}active{% endif %}">-->
+<!--                    <i class="nav-icon fas fa-file-invoice-dollar"></i>-->
+<!--                    <span class="nav-text">My Payments</span>-->
+<!--                </a>-->
+<!--            </div>-->
+<!--            {% endif %}-->
+
+            <!-- My Profile -->
+            {% if can_update_own_profile %}
+            <div class="nav-item">
+                <a href="{% url 'client_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'client_profile' %}active{% endif %}">
+                    <i class="nav-icon fas fa-user-cog"></i>
+                    <span class="nav-text">My Profile</span>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- User Management Section -->
+        {% if perms.auth.view_user %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'user' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-users"></i>
+                    <span class="nav-text">Users</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% if total_users and total_users > 0 %}
+                    <span class="nav-badge bg-info">{{ total_users }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <a href="{% url 'user_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Users</span>
+                    </a>
+
+                    {% if perms.auth.add_user %}
+                    <a href="{% url 'user_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'user_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-user-plus"></i>
+                        <span>Add User</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'user_detail' or request.resolver_match.url_name == 'user_update' or request.resolver_match.url_name == 'user_delete' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- CLIENTS MANAGEMENT SECTION - NEW -->
+        {% if perms.auth.view_user and request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'client' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-user-tie"></i>
+                    <span class="nav-text">Clients</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                    {% if active_clients and active_clients > 0 %}
+                    <span class="nav-badge bg-info">{{ active_clients }}</span>
+                    {% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <!-- Clients List -->
+                    <a href="{% url 'client_list' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'client_list' %}active{% endif %}">
+                        <i class="nav-icon fas fa-list"></i>
+                        <span>All Clients</span>
+                    </a>
+
+                    <!-- Create New Client (using existing user creation with is_client flag) -->
+                    {% if perms.auth.add_user %}
+                    <a href="{% url 'user_create' %}" class="nav-dropdown-item {% if request.resolver_match.url_name == 'user_create' %}active{% endif %}">
+                        <i class="nav-icon fas fa-user-plus"></i>
+                        <span>Add New Client</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Hidden items for URL matching -->
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'client_detail' %}active{% endif %}" style="display: none;"></a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Reports Section -->
+        <div class="nav-section">
+            <div class="nav-item has-treeview {% if 'report' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-chart-bar"></i>
+                    <span class="nav-text">Reports</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                </a>
+                <div class="nav-dropdown">
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'financial_reports' %}active{% endif %}">
+                        <i class="nav-icon fas fa-chart-pie"></i>
+                        <span>Financial Reports</span>
+                    </a>
+
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'progress_reports' %}active{% endif %}">
+                        <i class="nav-icon fas fa-chart-line"></i>
+                        <span>Progress Reports</span>
+                    </a>
+
+                    <a href="#" class="nav-dropdown-item {% if request.resolver_match.url_name == 'sales_reports' %}active{% endif %}">
+                        <i class="nav-icon fas fa-file-invoice-dollar"></i>
+                        <span>Sales Reports</span>
+                    </a>
+
+                    <!-- Unit Reports (if user has unit permissions) -->
+                    {% if perms.estate.view_projectunit %}
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="#" class="nav-dropdown-item disabled">
+                        <i class="nav-icon fas fa-home"></i>
+                        <span>Unit Reports</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- System Section -->
+        {% if perms.auth.change_permission or request.user.is_superuser %}
+        <div class="nav-section">
+            <div class="nav-section-header">
+                <span>System</span>
+            </div>
+
+            <div class="nav-item">
+                <a href="{% url 'admin:index' %}" class="nav-link">
+                    <i class="nav-icon fas fa-user-shield"></i>
+                    <span class="nav-text">Admin Panel</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Bottom Section - Profile & Logout -->
+        <div class="nav-section bottom-section">
+            <div class="nav-item">
+                <a href="{% url 'logout' %}" class="nav-link logout-link">
+                    <i class="nav-icon fas fa-sign-out-alt"></i>
+                    <span class="nav-text">Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</aside>

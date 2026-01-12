@@ -1,0 +1,248 @@
+{% load estate_tags %}
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+    <div class="container-fluid">
+        <!-- Toggle Button for Sidebar -->
+        <button class="btn btn-outline-golden me-3" id="menu-toggle">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <!-- Brand/Logo -->
+        <a class="navbar-brand" href="{% url 'dashboard' %}">
+            <i class="fas fa-building me-2 text-golden"></i>
+            <span class="fw-bold">EstatePro</span>
+        </a>
+
+        <!-- Mobile Toggle Button -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Navbar Content -->
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <!-- Quick Actions -->
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'project_list' %}">
+                        <i class="fas fa-project-diagram me-1"></i> Projects
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'task_list' %}">
+                        <i class="fas fa-tasks me-1"></i> Tasks
+                        {% if overdue_tasks_count %}
+                        <span class="badge bg-danger badge-pill">{{ overdue_tasks_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                {% if perms.auth.view_user %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'user_list' %}">
+                        <i class="fas fa-users me-1"></i> Users
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <!-- Right Side Navbar Items -->
+            <ul class="navbar-nav ms-auto align-items-center">
+                <!-- Quick Add Dropdown -->
+                {% if perms.estate.add_project or perms.estate.add_projecttask %}
+                <li class="nav-item dropdown me-3">
+                    <a class="nav-link btn btn-sm btn-golden px-3" href="#" id="quickAddDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-plus me-1"></i> Quick Add
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="quickAddDropdown">
+                        {% if perms.estate.add_project %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'project_create' %}">
+                                <i class="fas fa-project-diagram me-2 text-success"></i> New Project
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if perms.estate.add_projecttask %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'task_create' %}">
+                                <i class="fas fa-tasks me-2 text-primary"></i> New Task
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if perms.auth.add_user %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'user_create' %}">
+                                <i class="fas fa-user-plus me-2 text-info"></i> New User
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'tasklist_create' %}">
+                                <i class="fas fa-clipboard-list me-2 text-warning"></i> New Task Template
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                <!-- Notifications Dropdown -->
+                <li class="nav-item dropdown me-3">
+                    <a class="nav-link position-relative" href="#" id="notificationsDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell fa-lg text-muted"></i>
+                        {% get_notification_count request.user as notification_count %}
+                        {% if notification_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ notification_count }}
+                            <span class="visually-hidden">unread notifications</span>
+                        </span>
+                        {% endif %}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-lg" aria-labelledby="notificationsDropdown">
+                        <li class="dropdown-header">
+                            <strong>Notifications</strong>
+                            {% if notification_count > 0 %}
+                            <span class="badge bg-golden float-end">{{ notification_count }} new</span>
+                            {% endif %}
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+
+                        <!-- Notification Items -->
+                        {% if overdue_tasks_count > 0 %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'task_list' %}?status=overdue">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-exclamation-triangle text-danger fa-lg"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <div class="fw-bold">{{ overdue_tasks_count }} Overdue Task{{ overdue_tasks_count|pluralize }}</div>
+                                        <small class="text-muted">Tasks past their deadline</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+
+                        {% if todays_tasks_count > 0 %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'task_list' %}?status=today">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-calendar-day text-primary fa-lg"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <div class="fw-bold">{{ todays_tasks_count }} Task{{ todays_tasks_count|pluralize }} Today</div>
+                                        <small class="text-muted">Due today or in progress</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+
+                        {% if budget_alerts > 0 %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'project_list' %}">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-exclamation-circle text-warning fa-lg"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <div class="fw-bold">{{ budget_alerts }} Budget Alert{{ budget_alerts|pluralize }}</div>
+                                        <small class="text-muted">Projects with budget issues</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+
+                        <li>
+                            <a class="dropdown-item text-center" href="#">
+                                <small>View All Notifications</small>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <!-- User Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                        <div class="avatar me-2">
+                            {% if request.user.profile.avatar %}
+                            <img src="{{ request.user.profile.avatar.url }}" alt="{{ request.user.get_full_name }}" class="rounded-circle" width="32" height="32">
+                            {% else %}
+                            <div class="avatar-placeholder bg-golden text-dark rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="d-none d-md-block">
+                            <strong>{{ request.user.get_short_name|default:request.user.username }}</strong>
+                            <small class="d-block text-muted">{{ user_role|default:"User" }}</small>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                        <li>
+                            <a class="dropdown-item" href="{% url 'user_profile' %}">
+                                <i class="fas fa-user me-2"></i> My Profile
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'update_profile' %}">
+                                <i class="fas fa-cog me-2"></i> Settings
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'change_password' %}">
+                                <i class="fas fa-key me-2"></i> Change Password
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% if perms.auth.view_user %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'admin:index' %}">
+                                <i class="fas fa-user-shield me-2"></i> Admin Panel
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+                        <li>
+                            <form method="post" action="{% url 'logout' %}" class="dropdown-item">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link text-decoration-none p-0">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Logout
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+
+            <!-- Search Form -->
+            <form class="d-flex ms-3" method="get" action="{% url 'project_list' %}">
+                <div class="input-group">
+                    <input type="text" class="form-control form-control-sm" placeholder="Search projects..." name="search">
+                    <button class="btn btn-sm btn-golden" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- Breadcrumb Navigation (Optional) -->
+{% block breadcrumb %}
+{% if request.path != '/' %}
+<nav aria-label="breadcrumb" class="bg-light py-2 px-4 border-bottom">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{% url 'dashboard' %}">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+        </li>
+        {% block breadcrumb_items %}{% endblock %}
+    </ol>
+</nav>
+{% endif %}
+{% endblock %}

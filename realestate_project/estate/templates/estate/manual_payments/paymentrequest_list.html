@@ -1,0 +1,698 @@
+<!-- estate/templates/estate/manual_payments/paymentrequest_list.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load humanize %}
+
+{% block page_title %}Manual Payment Requests{% endblock %}
+{% block page_subtitle %}Manage payment schedules and collections{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    {% if perms.estate.can_manage_manual_payments %}
+    <a href="{% url 'manual_payment_request_create' %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Create Request
+    </a>
+    {% endif %}
+    <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Requests</h6>
+                        <h3 class="stats-value mb-0">{{ payment_requests.count|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card green h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Amount</h6>
+                        <h3 class="stats-value mb-0">${{ total_amount|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card golden h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Paid Amount</h6>
+                        <h3 class="stats-value mb-0">${{ total_paid|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card purple h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Outstanding</h6>
+                        <h3 class="stats-value mb-0">${{ total_outstanding|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Summary -->
+<div class="row mb-4">
+    {% for status in status_counts %}
+    <div class="col-md-2 col-sm-4 mb-2">
+        <div class="card border-{% if status.status == 'paid' %}success{% elif status.status == 'pending' %}warning{% elif status.status == 'overdue' %}danger{% else %}secondary{% endif %} h-100">
+            <div class="card-body text-center py-2">
+                <h6 class="mb-1 text-uppercase small">{{ status.status }}</h6>
+                <h4 class="mb-0">{{ status.count }}</h4>
+                <small class="text-muted">${{ status.amount|floatformat:2|intcomma }}</small>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Filter Collapse -->
+<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Payment Requests</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                {% for field in filter_form %}
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+
+                <div class="col-md-12 mt-3">
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'manual_payment_request_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Requests Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Client</th>
+                        <th>Project / Unit</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payment_requests %}
+                    <tr>
+                        <td>
+                            <strong>{{ payment.reference_number }}</strong><br>
+                            <small class="text-muted">{{ payment.title }}</small>
+                        </td>
+                        <td>
+                            {{ payment.client.get_full_name }}<br>
+                            <small class="text-muted">{{ payment.client.email|truncatechars:20 }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ payment.project.name }}</strong><br>
+                            <small class="text-muted">Unit {{ payment.unit.unit_number }}</small>
+                        </td>
+                        <td class="text-end">
+                            <strong>${{ payment.amount|floatformat:2|intcomma }}</strong><br>
+                            <small class="text-muted">
+                                Paid: ${{ payment.amount_paid|floatformat:2|intcomma }}<br>
+                                Due: ${{ payment.outstanding_amount|floatformat:2|intcomma }}
+                            </small>
+                        </td>
+                        <td>
+                            {{ payment.get_due_date|date:"M d, Y" }}
+                            {% if payment.is_overdue %}
+                            <br><span class="badge bg-danger small">Overdue</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if payment.status == 'paid' %}success{% elif payment.status == 'pending' %}warning{% elif payment.status == 'overdue' %}danger{% elif payment.status == 'draft' %}secondary{% elif payment.status == 'sent' %}info{% else %}light{% endif %}">
+                                {{ payment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {{ payment.created_at|date:"M d, Y" }}<br>
+                            <small class="text-muted">by {{ payment.created_by.get_full_name }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'manual_payment_request_detail' payment.pk %}"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+
+                                {% if perms.estate.can_manage_manual_payments and payment.status == 'draft' %}
+                                <a href="{% url 'manual_payment_request_update' payment.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+
+                                {% if perms.estate.can_send_payment_requests and payment.status == 'draft' %}
+                                <button type="button" class="btn btn-sm btn-outline-info send-btn"
+                                        title="Send to Client"
+                                        data-payment-id="{{ payment.pk }}"
+                                        data-payment-ref="{{ payment.reference_number }}"
+                                        data-client-name="{{ payment.client.get_full_name }}"
+                                        data-client-email="{{ payment.client.email }}"
+                                        data-amount="{{ payment.amount|floatformat:2 }}"
+                                        data-due-date="{{ payment.get_due_date|date:'M d, Y' }}"
+                                        data-title="{{ payment.title }}"
+                                        data-description="{{ payment.description|truncatechars:100 }}">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                                {% endif %}
+
+                                {% if perms.estate.can_mark_payments_collected and payment.status in 'sent,pending,partially_paid' %}
+                                <button type="button" class="btn btn-sm btn-outline-success collect-btn"
+                                        title="Mark as Collected"
+                                        data-payment-id="{{ payment.pk }}"
+                                        data-payment-ref="{{ payment.reference_number }}"
+                                        data-client-name="{{ payment.client.get_full_name }}"
+                                        data-amount="{{ payment.amount|floatformat:2 }}"
+                                        data-amount-paid="{{ payment.amount_paid|floatformat:2 }}"
+                                        data-outstanding="{{ payment.outstanding_amount|floatformat:2 }}">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">
+                            <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+                            <h5>No payment requests found</h5>
+                            <p class="text-muted">Try adjusting your filters or create a new payment request</p>
+                            {% if perms.estate.can_manage_manual_payments %}
+                            <a href="{% url 'manual_payment_request_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Create First Request
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link bg-golden border-golden">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Send Modal (Single modal outside the loop) -->
+<div class="modal fade" id="sendModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-paper-plane me-2"></i>
+                    Send Payment Request
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning mb-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Important:</strong> This will send the payment request to the client's email and cannot be undone.
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">Payment Request Details</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Reference:</strong></p>
+                                <p id="modal-ref"></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Title:</strong></p>
+                                <p id="modal-title"></p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Client:</strong></p>
+                                <p id="modal-client-name"></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Email:</strong></p>
+                                <p id="modal-client-email"></p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Amount:</strong></p>
+                                <p id="modal-amount"></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Due Date:</strong></p>
+                                <p id="modal-due-date"></p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <p class="mb-1"><strong>Description:</strong></p>
+                                <p class="text-muted" id="modal-description"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="confirmSend" required>
+                    <label class="form-check-label" for="confirmSend">
+                        I confirm that I want to send this payment request to the client
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="" id="sendForm" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-info" id="sendBtn" disabled>
+                        <i class="fas fa-paper-plane me-1"></i> Send to Client
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Collect Modal (Single modal outside the loop) -->
+<div class="modal fade" id="collectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-money-bill-wave me-2"></i>
+                    Collect Payment
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="" id="collectForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <strong>Payment Details:</strong><br>
+                        Reference: <span id="collect-ref"></span><br>
+                        Client: <span id="collect-client-name"></span><br>
+                        Total Amount: $<span id="collect-total-amount"></span><br>
+                        Amount Paid: $<span id="collect-amount-paid"></span><br>
+                        Outstanding: $<span id="collect-outstanding"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Collected Amount *</label>
+                        <input type="number" name="collected_amount"
+                               class="form-control"
+                               id="collect-amount-input"
+                               step="0.01"
+                               required>
+                        <small class="text-muted" id="collect-max-amount"></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Collection Date *</label>
+                        <input type="date" name="collected_date"
+                               class="form-control"
+                               value="{% now 'Y-m-d' %}"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method *</label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="cash">Cash</option>
+                            <option value="check">Check</option>
+                            <option value="credit_card">Credit Card</option>
+                            <option value="mobile_payment">Mobile Payment</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Receipt Image (Optional)</label>
+                        <input type="file" name="receipt_image" class="form-control" accept="image/*">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="collection_notes" class="form-control"
+                                  rows="3" placeholder="Any notes about this collection..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="collectBtn">
+                        <i class="fas fa-check me-1"></i> Mark as Collected
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+        color: white;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card.blue {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    }
+
+    .stats-card.green {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    }
+
+    .stats-card.golden {
+        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+    }
+
+    .stats-card.purple {
+        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle send button clicks
+    const sendButtons = document.querySelectorAll('.send-btn');
+    const sendModal = new bootstrap.Modal(document.getElementById('sendModal'));
+    const sendForm = document.getElementById('sendForm');
+    const sendBtn = document.getElementById('sendBtn');
+    const confirmCheckbox = document.getElementById('confirmSend');
+
+    // Send Modal elements
+    const modalRef = document.getElementById('modal-ref');
+    const modalTitle = document.getElementById('modal-title');
+    const modalClientName = document.getElementById('modal-client-name');
+    const modalClientEmail = document.getElementById('modal-client-email');
+    const modalAmount = document.getElementById('modal-amount');
+    const modalDueDate = document.getElementById('modal-due-date');
+    const modalDescription = document.getElementById('modal-description');
+
+    // Handle collect button clicks
+    const collectButtons = document.querySelectorAll('.collect-btn');
+    const collectModal = new bootstrap.Modal(document.getElementById('collectModal'));
+    const collectForm = document.getElementById('collectForm');
+    const collectBtn = document.getElementById('collectBtn');
+
+    // Collect Modal elements
+    const collectRef = document.getElementById('collect-ref');
+    const collectClientName = document.getElementById('collect-client-name');
+    const collectTotalAmount = document.getElementById('collect-total-amount');
+    const collectAmountPaid = document.getElementById('collect-amount-paid');
+    const collectOutstanding = document.getElementById('collect-outstanding');
+    const collectAmountInput = document.getElementById('collect-amount-input');
+    const collectMaxAmount = document.getElementById('collect-max-amount');
+
+    // Send button event handlers
+    sendButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const paymentId = this.getAttribute('data-payment-id');
+            const paymentRef = this.getAttribute('data-payment-ref');
+            const clientName = this.getAttribute('data-client-name');
+            const clientEmail = this.getAttribute('data-client-email');
+            const amount = this.getAttribute('data-amount');
+            const dueDate = this.getAttribute('data-due-date');
+            const title = this.getAttribute('data-title');
+            const description = this.getAttribute('data-description');
+
+            // Set modal content
+            modalRef.textContent = paymentRef;
+            modalTitle.textContent = title;
+            modalClientName.textContent = clientName;
+            modalClientEmail.textContent = clientEmail;
+            modalAmount.textContent = '$' + parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            modalDueDate.textContent = dueDate;
+            modalDescription.textContent = description;
+
+            // Set form action
+            sendForm.action = '/manual-payments/' + paymentId + '/send/';
+
+            // Reset checkbox and button state
+            confirmCheckbox.checked = false;
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Send to Client';
+
+            // Show modal
+            sendModal.show();
+        });
+    });
+
+    // Collect button event handlers
+    collectButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const paymentId = this.getAttribute('data-payment-id');
+            const paymentRef = this.getAttribute('data-payment-ref');
+            const clientName = this.getAttribute('data-client-name');
+            const amount = this.getAttribute('data-amount');
+            const amountPaid = this.getAttribute('data-amount-paid');
+            const outstanding = this.getAttribute('data-outstanding');
+
+            // Set modal content
+            collectRef.textContent = paymentRef;
+            collectClientName.textContent = clientName;
+            collectTotalAmount.textContent = parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            collectAmountPaid.textContent = parseFloat(amountPaid).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            collectOutstanding.textContent = parseFloat(outstanding).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Set amount input
+            collectAmountInput.value = parseFloat(outstanding);
+            collectAmountInput.max = parseFloat(outstanding);
+            collectMaxAmount.textContent = 'Maximum: $' + parseFloat(outstanding).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Set form action
+            collectForm.action = '/manual-payments/' + paymentId + '/collect/';
+
+            // Reset button state
+            collectBtn.innerHTML = '<i class="fas fa-check me-1"></i> Mark as Collected';
+            collectBtn.disabled = false;
+
+            // Show modal
+            collectModal.show();
+        });
+    });
+
+    // Handle checkbox change for send modal
+    if (confirmCheckbox) {
+        confirmCheckbox.addEventListener('change', function() {
+            if (sendBtn) {
+                sendBtn.disabled = !this.checked;
+            }
+        });
+    }
+
+    // Handle form submission for send modal
+    if (sendForm) {
+        sendForm.addEventListener('submit', function(e) {
+            if (confirmCheckbox && !confirmCheckbox.checked) {
+                e.preventDefault();
+                alert('Please confirm you want to send this payment request');
+                return false;
+            }
+
+            if (sendBtn) {
+                // Add loading state
+                sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+                sendBtn.disabled = true;
+            }
+            return true;
+        });
+    }
+
+    // Handle form submission for collect modal
+    if (collectForm) {
+        collectForm.addEventListener('submit', function(e) {
+            const collectedAmount = parseFloat(collectAmountInput.value);
+            const maxAmount = parseFloat(collectAmountInput.max);
+
+            if (collectedAmount > maxAmount) {
+                e.preventDefault();
+                alert('Collected amount cannot exceed the outstanding amount of $' + maxAmount.toFixed(2));
+                collectAmountInput.focus();
+                return false;
+            }
+
+            if (collectedAmount <= 0) {
+                e.preventDefault();
+                alert('Collected amount must be greater than 0');
+                collectAmountInput.focus();
+                return false;
+            }
+
+            if (collectBtn) {
+                // Add loading state
+                collectBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Processing...';
+                collectBtn.disabled = true;
+            }
+            return true;
+        });
+    }
+
+    // Validate amount input in collect modal
+    if (collectAmountInput) {
+        collectAmountInput.addEventListener('input', function() {
+            const value = parseFloat(this.value);
+            const max = parseFloat(this.max);
+
+            if (value > max) {
+                this.value = max;
+                alert('Amount cannot exceed $' + max.toFixed(2));
+            }
+
+            if (value < 0) {
+                this.value = 0;
+            }
+        });
+    }
+
+    // Reset send modal when hidden
+    const sendModalElement = document.getElementById('sendModal');
+    if (sendModalElement) {
+        sendModalElement.addEventListener('hidden.bs.modal', function() {
+            if (confirmCheckbox) {
+                confirmCheckbox.checked = false;
+            }
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Send to Client';
+            }
+        });
+    }
+
+    // Reset collect modal when hidden
+    const collectModalElement = document.getElementById('collectModal');
+    if (collectModalElement) {
+        collectModalElement.addEventListener('hidden.bs.modal', function() {
+            if (collectBtn) {
+                collectBtn.innerHTML = '<i class="fas fa-check me-1"></i> Mark as Collected';
+                collectBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

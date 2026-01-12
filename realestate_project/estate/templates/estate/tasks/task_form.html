@@ -1,0 +1,326 @@
+<!-- estate/templates/estate/tasks/task_form.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{% if form.instance.pk %}Edit Task{% else %}Create New Task{% endif %}{% endblock %}
+{% block page_title %}<i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>{% if form.instance.pk %}Edit Task{% else %}Create New Task{% endif %}{% endblock %}
+{% block page_subtitle %}{% if form.instance.pk %}Update task details{% else %}Create a new task for a project{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Tasks
+</a>
+<button type="submit" form="taskForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update{% else %}Create{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="taskForm">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Main Form -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Task Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Project -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Project *</label>
+                                {{ form.project }}
+                                {% if form.project.errors %}
+                                <div class="text-danger small">{{ form.project.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Task Name -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Task Name *</label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                <div class="text-danger small">{{ form.name.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Description</label>
+                                {{ form.description }}
+                                <small class="text-muted">Describe what needs to be done</small>
+                            </div>
+
+                            <!-- Dates -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Start Date *</label>
+                                {{ form.start_date }}
+                                {% if form.start_date.errors %}
+                                <div class="text-danger small">{{ form.start_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Expected Completion Date *</label>
+                                {{ form.expected_completion_date }}
+                                {% if form.expected_completion_date.errors %}
+                                <div class="text-danger small">{{ form.expected_completion_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Budget -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Allocated Budget</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.allocated_budget }}
+                                </div>
+                                <small class="text-muted">Budget allocated for this task</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assignment & Status -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-user-check me-2"></i>Assignment & Status
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Assigned To -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Assigned To</label>
+                                {{ form.assigned_to }}
+                                <small class="text-muted">Person responsible for this task</small>
+                            </div>
+
+                            <!-- Priority -->
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Priority</label>
+                                {{ form.priority }}
+                                <small class="text-muted">Task urgency level</small>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Status</label>
+                                {{ form.status }}
+                                <small class="text-muted">Current task status</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                            <label class="form-label fw-bold">Planned Man-Hours</label>
+                            {{ form.planned_man_hours }}
+                            <small class="text-muted">Estimated hours to complete this task</small>
+                            {% if form.planned_man_hours.errors %}
+                            <div class="text-danger small">{{ form.planned_man_hours.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Completed Hours</label>
+                            {{ form.completed_hours }}
+                            <small class="text-muted">Hours actually completed</small>
+                            {% if form.completed_hours.errors %}
+                            <div class="text-danger small">{{ form.completed_hours.errors }}</div>
+                            {% endif %}
+                        </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Trigger (Optional) -->
+                <div class="card mb-4" id="paymentTriggerSection">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>Payment Trigger (Optional)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <small>When this task is completed, it will trigger the selected payment request for all units in the project.</small>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Payment Trigger</label>
+                                {{ form.payment_trigger }}
+                                <small class="text-muted">Select a payment trigger to activate when this task is completed</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Help & Guidelines -->
+            <div class="col-lg-4">
+                <!-- Help Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Guidelines</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Payment Triggers:</strong> Use payment triggers to automate payment requests when tasks are completed.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Due Dates:</strong> Set realistic deadlines and monitor overdue tasks regularly.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Assignments:</strong> Assign tasks to the most appropriate team member for efficiency.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Legend -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-tags me-2 text-golden"></i>Status Legend</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <span class="badge bg-secondary">Not Started</span>
+                            <small class="d-block text-muted">Task has been created but not started</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-primary">In Progress</span>
+                            <small class="d-block text-muted">Task is currently being worked on</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-warning">On Hold</span>
+                            <small class="d-block text-muted">Task is temporarily paused</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-success">Completed</span>
+                            <small class="d-block text-muted">Task has been finished</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-dark">Cancelled</span>
+                            <small class="d-block text-muted">Task has been cancelled</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update Task{% else %}Create Task{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get form elements
+    const projectSelect = document.getElementById('id_project');
+    const paymentTriggerSelect = document.getElementById('id_payment_trigger');
+    const paymentTriggerSection = document.getElementById('paymentTriggerSection');
+
+    // Function to load payment triggers for selected project
+    function loadPaymentTriggers() {
+        const projectId = projectSelect.value;
+
+        if (!projectId) {
+            // Hide payment trigger section if no project is selected
+            paymentTriggerSection.style.display = 'none';
+            paymentTriggerSelect.innerHTML = '<option value="">Select a project first</option>';
+            return;
+        }
+
+        // Show loading
+        paymentTriggerSelect.innerHTML = '<option value="">Loading...</option>';
+        paymentTriggerSection.style.display = 'block';
+
+        // Fetch payment triggers for the selected project
+        fetch(`/ajax/get-payment-triggers/?project_id=${projectId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.triggers.length > 0) {
+                    let options = '<option value="">No payment trigger</option>';
+                    data.triggers.forEach(trigger => {
+                        options += `<option value="${trigger.id}" ${trigger.id == "{{ form.payment_trigger.value|default:'' }}" ? 'selected' : ''}>${trigger.name} (${trigger.trigger_type})</option>`;
+                    });
+                    paymentTriggerSelect.innerHTML = options;
+                } else {
+                    paymentTriggerSelect.innerHTML = '<option value="">No payment triggers available for this project</option>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading payment triggers:', error);
+                paymentTriggerSelect.innerHTML = '<option value="">Error loading triggers</option>';
+            });
+    }
+
+    // Load payment triggers when project changes
+    if (projectSelect) {
+        projectSelect.addEventListener('change', loadPaymentTriggers);
+
+        // Load triggers on page load if project is already selected
+        if (projectSelect.value) {
+            loadPaymentTriggers();
+        }
+    }
+
+    // Date validation
+    const startDateInput = document.getElementById('id_start_date');
+    const endDateInput = document.getElementById('id_expected_completion_date');
+
+    if (startDateInput && endDateInput) {
+        startDateInput.addEventListener('change', function() {
+            if (endDateInput.value && new Date(this.value) > new Date(endDateInput.value)) {
+                alert('Start date cannot be after the expected completion date!');
+                this.value = '';
+            }
+        });
+
+        endDateInput.addEventListener('change', function() {
+            if (startDateInput.value && new Date(this.value) < new Date(startDateInput.value)) {
+                alert('Expected completion date cannot be before the start date!');
+                this.value = '';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

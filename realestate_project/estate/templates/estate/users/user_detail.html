@@ -1,0 +1,466 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}{{ user.get_full_name }} - User Details{% endblock %}
+{% block page_title %}{{ user.get_full_name }}{% endblock %}
+{% block page_subtitle %}User Profile Details{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    {% if perms.auth.change_user %}
+    <a href="{% url 'user_update' user.pk %}" class="btn btn-outline-warning">
+        <i class="fas fa-edit me-1"></i> Edit
+    </a>
+    {% endif %}
+    {% if perms.auth.delete_user %}
+    <a href="{% url 'user_delete' user.pk %}" class="btn btn-outline-danger">
+        <i class="fas fa-trash me-1"></i> Delete
+    </a>
+    {% endif %}
+    <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- User Profile Card -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}"
+                     class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                {% else %}
+                <div class="rounded-circle bg-dark mx-auto mb-3 d-flex align-items-center justify-content-center"
+                     style="width: 150px; height: 150px;">
+                    <i class="fas fa-user text-golden" style="font-size: 4rem;"></i>
+                </div>
+                {% endif %}
+
+                <h4>{{ user.get_full_name }}</h4>
+                <p class="text-muted">{{ user.position|default:"Not specified" }}</p>
+
+                <div class="d-flex justify-content-center mb-3">
+                    {% if user.is_active_employee %}
+                    <span class="badge bg-success me-2">Active Employee</span>
+                    {% else %}
+                    <span class="badge bg-secondary me-2">Inactive</span>
+                    {% endif %}
+
+                    {% if user.is_sales %}
+                    <span class="badge bg-info">Sales Staff</span>
+                    {% endif %}
+                </div>
+
+                <div class="list-group list-group-flush text-start">
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span style="font-size:14px;"><i class="fas fa-envelope me-2 text-golden"></i>Email</span>
+                        <span style="font-size:14px;">{{ user.email }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span style="font-size:14px;"><i class="fas fa-phone me-2 text-golden"></i>Contact</span>
+                        <span style="font-size:14px;">{{ user.contact|default:"N/A" }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span style="font-size:14px;"><i class="fas fa-map-marker-alt me-2 text-golden"></i>Location</span>
+                        <span style="font-size:14px;">{{ user.location|default:"N/A" }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span style="font-size:14px;"><i class="fas fa-calendar-alt me-2 text-golden"></i>Start Date</span>
+                        <span style="font-size:14px;">{{ user.start_date|date:"M d, Y"|default:"N/A" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Groups Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-users me-2 text-golden"></i>User Groups</h6>
+            </div>
+            <div class="card-body">
+                {% for group in user.groups.all %}
+                <span class="badge bg-primary mb-2 me-1 p-2">{{ group.name }}</span>
+                {% empty %}
+                <p class="text-muted mb-0">No groups assigned</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- User Details Tabs -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="userTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button" role="tab">
+                            <i class="fas fa-info-circle me-1"></i> Details
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks" type="button" role="tab">
+                            <i class="fas fa-tasks me-1"></i> Tasks ({{ assigned_tasks.count }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="projects-tab" data-bs-toggle="tab" data-bs-target="#projects" type="button" role="tab">
+                            <i class="fas fa-project-diagram me-1"></i> Projects ({{ created_projects.count }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="contract-tab" data-bs-toggle="tab" data-bs-target="#contract" type="button" role="tab">
+                            <i class="fas fa-file-contract me-1"></i> Contract
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="userTabsContent">
+                    <!-- Details Tab -->
+                    <div class="tab-pane fade show active" id="details" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="mb-3 text-golden">Personal Information</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th width="40%">Grand Father Name:</th>
+                                        <td>{{ user.grand_father_name|default:"N/A" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Gender:</th>
+                                        <td>{{ user.get_gender_display|default:"N/A" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Username:</th>
+                                        <td>{{ user.username }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Account Active:</th>
+                                        <td>
+                                            {% if user.is_active %}
+                                            <span class="badge bg-success">Yes</span>
+                                            {% else %}
+                                            <span class="badge bg-danger">No</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="mb-3 text-golden">Employment Information</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th width="40%">Salary:</th>
+                                        <td>
+                                            {% if user.salary %}
+                                            ${{ user.salary|intcomma }}
+                                            {% else %}
+                                            N/A
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Working Hours/Day:</th>
+                                        <td>{{ user.working_hours_per_day|default:"8" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Working Days/Week:</th>
+                                        <td>{{ user.working_days_per_week|default:"6" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Last Login:</th>
+                                        <td>
+                                            {% if user.last_login %}
+                                            {{ user.last_login|date:"M d, Y H:i" }}
+                                            {% else %}
+                                            Never
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Emergency Contact -->
+                        <h6 class="mb-3 mt-4 text-golden">Emergency Contact</h6>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>Contact Number:</strong><br>
+                                            {{ user.emergency_contact|default:"N/A" }}
+                                        </p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Details:</strong><br>
+                                            {{ user.emergency_details|default:"No details provided"|linebreaks }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CV Document -->
+                        {% if user.cv %}
+                        <h6 class="mb-3 mt-4 text-golden">CV Document</h6>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-file-pdf fa-2x text-danger me-3"></i>
+                            <div>
+                                <p class="mb-1">CV Document uploaded</p>
+                                <a href="{{ user.cv.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i> Download CV
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tasks Tab -->
+                    <div class="tab-pane fade" id="tasks" role="tabpanel">
+                        {% if assigned_tasks %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Task</th>
+                                        <th>Project</th>
+                                        <th>Status</th>
+                                        <th>Priority</th>
+                                        <th>Due Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for task in assigned_tasks|slice:":10" %}
+                                    <tr>
+                                        <td>{{ task.name }}</td>
+                                        <td>
+                                            <a href="{% url 'project_detail' task.project.pk %}" class="text-decoration-none">
+                                                {{ task.project.code }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ task.get_status_class }}">
+                                                {{ task.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ task.get_priority_class }}">
+                                                {{ task.get_priority_display }}
+                                            </span>
+                                        </td>
+                                        <td>{{ task.expected_completion_date|date:"M d, Y" }}</td>
+                                        <td>
+                                            <a href="{% url 'project_detail' task.project.pk %}#task-{{ task.pk }}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if assigned_tasks.count > 10 %}
+                        <div class="text-center mt-3">
+                            <a href="{% url 'task_list' %}?assigned_to={{ user.pk }}" class="btn btn-sm btn-outline-golden">
+                                View All Tasks ({{ assigned_tasks.count }})
+                            </a>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                            <h5>No tasks assigned</h5>
+                            <p class="text-muted">This user doesn't have any assigned tasks.</p>
+                        </div>
+                        {% endif %}
+
+                        <!-- Created Tasks -->
+                        <h6 class="mb-3 mt-4 text-golden">Created Tasks ({{ created_tasks.count }})</h6>
+                        {% if created_tasks %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Task</th>
+                                        <th>Project</th>
+                                        <th>Assigned To</th>
+                                        <th>Created Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for task in created_tasks|slice:":5" %}
+                                    <tr>
+                                        <td>{{ task.name }}</td>
+                                        <td>{{ task.project.code }}</td>
+                                        <td>
+                                            {% if task.assigned_to %}
+                                            {{ task.assigned_to.get_full_name }}
+                                            {% else %}
+                                            <span class="text-muted">Not assigned</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ task.created_at|date:"M d, Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No tasks created by this user.</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Projects Tab -->
+                    <div class="tab-pane fade" id="projects" role="tabpanel">
+                        {% if created_projects %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Project Name</th>
+                                        <th>Status</th>
+                                        <th>Progress</th>
+                                        <th>Created Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for project in created_projects|slice:":10" %}
+                                    <tr>
+                                        <td><strong>{{ project.code }}</strong></td>
+                                        <td>{{ project.name }}</td>
+                                        <td>
+                                            <span class="badge bg-{% if project.status == 'active' %}success{% elif project.status == 'completed' %}info{% elif project.status == 'planning' %}primary{% else %}warning{% endif %}">
+                                                {{ project.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                    <div class="progress-bar bg-{{ project.get_progress_color }}"
+                                                         style="width: {{ project.overall_progress }}%">
+                                                    </div>
+                                                </div>
+                                                <small>{{ project.overall_progress|floatformat:0 }}%</small>
+                                            </div>
+                                        </td>
+                                        <td>{{ project.created_at|date:"M d, Y" }}</td>
+                                        <td>
+                                            <a href="{% url 'project_detail' project.pk %}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if created_projects.count > 10 %}
+                        <div class="text-center mt-3">
+                            <a href="{% url 'project_list' %}" class="btn btn-sm btn-outline-golden">
+                                View All Projects ({{ created_projects.count }})
+                            </a>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                            <h5>No projects created</h5>
+                            <p class="text-muted">This user hasn't created any projects.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Contract Tab -->
+                    <div class="tab-pane fade" id="contract" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="mb-3 text-golden">Contract Details</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th width="40%">Contract Type:</th>
+                                        <td>{{ user.get_contract_type_display|default:"N/A" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Start Date:</th>
+                                        <td>{{ user.start_date|date:"M d, Y"|default:"N/A" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Account Created:</th>
+                                        <td>{{ user.date_joined|date:"M d, Y" }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="mb-3 text-golden">Working Schedule</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th width="40%">Daily Hours:</th>
+                                        <td>{{ user.working_hours_per_day|default:"8" }} hours</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Weekly Days:</th>
+                                        <td>{{ user.working_days_per_week|default:"6" }} days</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Monthly Hours:</th>
+                                        <td>
+                                            {% with hours=user.working_hours_per_day|default:8 days=user.working_days_per_week|default:6 %}
+                                            {{ hours|multiply:days|multiply:4 }} hours
+                                            {% endwith %}
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Contract Notes -->
+                        {% if user.contract_notes %}
+                        <h6 class="mb-3 mt-4 text-golden">Contract Notes</h6>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                {{ user.contract_notes|linebreaks }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .nav-tabs .nav-link {
+        color: var(--text-dark);
+        border-bottom: 3px solid transparent;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--golden-primary);
+        border-bottom: 3px solid var(--golden-primary);
+        font-weight: 600;
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: var(--golden-dark);
+    }
+
+    .table th {
+        color: var(--golden-dark);
+        font-weight: 500;
+    }
+
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+</style>
+{% endblock %}

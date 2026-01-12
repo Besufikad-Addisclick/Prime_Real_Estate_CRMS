@@ -1,0 +1,734 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}Unit {{ unit.unit_number }} - {{ unit.project.name }}{% endblock %}
+{% block page_title %}Unit {{ unit.unit_number }}{% endblock %}
+{% block page_subtitle %}{{ unit.project.name }} • {{ unit.get_unit_type_display }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    {% if perms.estate.can_manage_units %}
+    <a href="{% url 'unit_update' unit.pk %}" class="btn btn-warning">
+        <i class="fas fa-edit me-1"></i> Edit
+    </a>
+    {% endif %}
+    {% if perms.estate.can_upload_unit_media %}
+    <a href="{% url 'unitmedia_create' unit_pk=unit.pk %}" class="btn btn-info">
+        <i class="fas fa-image me-1"></i> Add Media
+    </a>
+    {% endif %}
+    <a href="{% url 'unit_list' project_pk=unit.project.pk %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Units
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Main Content Column -->
+    <div class="col-lg-8">
+        <!-- Main Featured Image with Carousel -->
+        {% if featured_photos %}
+        <div class="card mb-4">
+            <div class="card-body p-0">
+                <div id="unitCarousel" class="carousel slide" data-bs-ride="carousel">
+                    <div class="carousel-indicators">
+                        {% for photo in featured_photos %}
+                        <button type="button" data-bs-target="#unitCarousel"
+                                data-bs-slide-to="{{ forloop.counter0 }}"
+                                class="{% if forloop.first %}active{% endif %}"></button>
+                        {% endfor %}
+                    </div>
+                    <div class="carousel-inner">
+                        {% for photo in featured_photos %}
+                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                            <img src="{{ photo.image.url }}"
+                                 class="d-block w-100"
+                                 alt="{{ photo.title }}"
+                                 style="height: 500px; object-fit: cover;">
+                            {% if photo.title %}
+                            <div class="carousel-caption d-none d-md-block">
+                                <h5>{{ photo.title }}</h5>
+                                {% if photo.description %}
+                                <p>{{ photo.description }}</p>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button class="carousel-control-prev" type="button" data-bs-target="#unitCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#unitCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Single featured image if no carousel -->
+        {% with unit|first_photo as photo %}
+        {% if photo %}
+        <div class="card mb-4">
+            <div class="card-body p-0">
+                <img src="{{ photo.image.url }}"
+                     class="img-fluid w-100"
+                     alt="{{ photo.title }}"
+                     style="height: 500px; object-fit: cover;">
+            </div>
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% endif %}
+
+        <!-- Unit Details Card -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h4>Unit {{ unit.unit_number }}</h4>
+                        <p class="text-muted mb-3">
+                            <i class="fas fa-building me-1"></i>
+                            {{ unit.project.name }} •
+                            Floor {{ unit.floor_number }}
+                            {% if unit.block_number %}• Block {{ unit.block_number }}{% endif %}
+                        </p>
+
+                        <div class="mb-3">
+                            <span class="badge bg-{{ unit.get_status_color }} me-2">
+                                {{ unit.get_status_display }}
+                            </span>
+                            {% if unit.unit_type_ref %}
+                            <span class="badge bg-secondary me-2">{{ unit.unit_type_ref.name }}</span>
+                            {% endif %}
+                            {% if unit.is_featured %}
+                            <span class="badge bg-warning">Featured Unit</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Price Display -->
+                        <div class="mb-4">
+                            <h3 class="text-golden">${{ unit.base_price|floatformat:2|intcomma }}</h3>
+                            <div class="text-muted">
+                                <small>
+                                    ${{ price_per_sqft|floatformat:2 }}/sqft •
+                                    ${{ price_per_sqm|floatformat:2 }}/m² •
+                                    {{ unit.unit_area_sqft|floatformat:0 }} sqft ({{ unit_area_sqm|floatformat:0 }} m²)
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Room Configuration -->
+                        <div class="mb-4">
+                            <h6>Room Configuration</h6>
+                            <div class="row">
+                                <div class="col-6 col-md-4 mb-2">
+                                    <div class="border rounded p-3 text-center">
+                                        <i class="fas fa-bed fa-2x text-primary mb-2"></i>
+                                        <h5 class="mb-0">{{ unit.bedrooms }}</h5>
+                                        <small class="text-muted">Bedrooms</small>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 mb-2">
+                                    <div class="border rounded p-3 text-center">
+                                        <i class="fas fa-bath fa-2x text-info mb-2"></i>
+                                        <h5 class="mb-0">{{ unit.bathrooms }}</h5>
+                                        <small class="text-muted">Bathrooms</small>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 mb-2">
+                                    <div class="border rounded p-3 text-center">
+                                        <i class="fas fa-couch fa-2x text-success mb-2"></i>
+                                        <h5 class="mb-0">{{ unit.living_rooms }}</h5>
+                                        <small class="text-muted">Living Rooms</small>
+                                    </div>
+                                </div>
+                                {% if unit.kitchens > 0 %}
+                                <div class="col-6 col-md-4 mb-2">
+                                    <div class="border rounded p-3 text-center">
+                                        <i class="fas fa-utensils fa-2x text-warning mb-2"></i>
+                                        <h5 class="mb-0">{{ unit.kitchens }}</h5>
+                                        <small class="text-muted">Kitchens</small>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if unit.stores > 0 %}
+                                <div class="col-6 col-md-4 mb-2">
+                                    <div class="border rounded p-3 text-center">
+                                        <i class="fas fa-warehouse fa-2x text-secondary mb-2"></i>
+                                        <h5 class="mb-0">{{ unit.stores }}</h5>
+                                        <small class="text-muted">Stores</small>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                <div class="col-6 col-md-4 mb-2">
+                                    <div class="border rounded p-3 text-center">
+                                        <i class="fas fa-expand-arrows-alt fa-2x text-golden mb-2"></i>
+                                        <h5 class="mb-0">{{ unit.total_rooms }}</h5>
+                                        <small class="text-muted">Total Rooms</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <!-- Quick Stats -->
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="mb-3">Unit Specifications</h6>
+                            <div class="mb-2">
+                                <small class="text-muted d-block">Area</small>
+                                <div class="d-flex justify-content-between">
+                                    <span>Square Feet:</span>
+                                    <strong>{{ unit.unit_area_sqft|floatformat:0 }} sqft</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Square Meters:</span>
+                                    <strong>{{ unit_area_sqm|floatformat:0 }} m²</strong>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted d-block">Pricing</small>
+                                <div class="d-flex justify-content-between">
+                                    <span>Price per sqft:</span>
+                                    <strong>${{ price_per_sqft|floatformat:2 }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Price per m²:</span>
+                                    <strong>${{ price_per_sqm|floatformat:2 }}</strong>
+                                </div>
+                            </div>
+                            {% if unit.payment_plan %}
+                            <div class="mb-2">
+                                <small class="text-muted d-block">Payment Plan</small>
+                                <div class="d-flex justify-content-between">
+                                    <span>Plan:</span>
+                                    <strong>{{ unit.payment_plan.name }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Advance:</span>
+                                    <strong>{{ unit.payment_plan.get_percentage_display }}</strong>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Client Information (if sold) -->
+                        {% if unit.client_name %}
+                        <div class="border rounded p-3">
+                            <h6 class="mb-3">Client Information</h6>
+                            <p class="mb-1">
+                                <i class="fas fa-user me-2 text-muted"></i>
+                                {{ unit.client_name }}
+                            </p>
+                            {% if unit.client_contact %}
+                            <p class="mb-1">
+                                <i class="fas fa-phone me-2 text-muted"></i>
+                                {{ unit.client_contact|format_phone }}
+                            </p>
+                            {% endif %}
+                            {% if unit.sale_date %}
+                            <p class="mb-0">
+                                <i class="fas fa-calendar me-2 text-muted"></i>
+                                Sold: {{ unit.sale_date|date:"M d, Y" }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Media Gallery Section -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="fas fa-images me-2 text-golden"></i>Media Gallery</h6>
+                <span class="badge bg-primary">{{ total_media_count }} items</span>
+            </div>
+            <div class="card-body">
+                <!-- Photo Gallery -->
+                {% if photos %}
+                <div class="mb-4">
+                    <h6 class="text-golden mb-3">Photos ({{ photos.count }})</h6>
+                    <div class="row g-3">
+                        {% for photo in photos|slice:":6" %}
+                        <div class="col-6 col-md-4">
+                            <a href="{{ photo.image.url }}" data-lightbox="photo-gallery" data-title="{{ photo.title }}">
+                                <div class="gallery-item">
+                                    <img src="{{ photo.image.url }}"
+                                         alt="{{ photo.title }}"
+                                         class="img-fluid rounded"
+                                         style="height: 200px; width: 100%; object-fit: cover;">
+                                    <div class="gallery-overlay">
+                                        <i class="fas fa-search-plus"></i>
+                                    </div>
+                                    {% if photo.is_featured %}
+                                    <span class="badge bg-warning position-absolute top-0 end-0 m-2">Featured</span>
+                                    {% endif %}
+                                </div>
+                            </a>
+                            {% if photo.title %}
+                            <p class="text-center mt-2 mb-0 small">{{ photo.title }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if photos.count > 6 %}
+                    <div class="text-center mt-3">
+                        <a href="#allPhotos" class="btn btn-sm btn-outline-golden" data-bs-toggle="collapse">
+                            View All {{ photos.count }} Photos
+                        </a>
+                    </div>
+                    <div class="collapse" id="allPhotos">
+                        <div class="row g-3 mt-3">
+                            {% for photo in photos %}
+                            <div class="col-6 col-md-3">
+                                <a href="{{ photo.image.url }}" data-lightbox="photo-gallery-all" data-title="{{ photo.title }}">
+                                    <img src="{{ photo.image.url }}"
+                                         alt="{{ photo.title }}"
+                                         class="img-fluid rounded"
+                                         style="height: 150px; width: 100%; object-fit: cover;">
+                                </a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Floor Plans -->
+                {% if floor_plans %}
+                <div class="mb-4">
+                    <h6 class="text-golden mb-3">Floor Plans ({{ floor_plans.count }})</h6>
+                    <div class="row g-3">
+                        {% for plan in floor_plans %}
+                        <div class="col-12 col-md-6">
+                            <div class="card">
+                                <a href="{{ plan.image.url }}" data-lightbox="floorplans" data-title="{{ plan.title }}">
+                                    <img src="{{ plan.image.url }}"
+                                         class="card-img-top"
+                                         alt="{{ plan.title }}"
+                                         style="height: 300px; object-fit: contain; background-color: #f8f9fa;">
+                                </a>
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ plan.title }}</h6>
+                                    {% if plan.description %}
+                                    <p class="card-text small">{{ plan.description }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Videos -->
+                {% if videos %}
+                <div class="mb-4">
+                    <h6 class="text-golden mb-3">Videos ({{ videos.count }})</h6>
+                    <div class="row g-3">
+                        {% for video in videos %}
+                        <div class="col-12 col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ video.title }}</h6>
+                                    {% if video.description %}
+                                    <p class="card-text small">{{ video.description }}</p>
+                                    {% endif %}
+                                    <div class="ratio ratio-16x9">
+                                        <iframe src="{{ video.video_url|embed_video_url }}"
+                                                title="{{ video.title }}"
+                                                frameborder="0"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowfullscreen>
+                                        </iframe>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Documents -->
+                {% if documents %}
+                <div>
+                    <h6 class="text-golden mb-3">Documents ({{ documents.count }})</h6>
+                    <div class="list-group">
+                        {% for doc in documents %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-file-pdf text-danger me-2"></i>
+                                    <strong>{{ doc.title }}</strong>
+                                    {% if doc.description %}
+                                    <p class="mb-0 small text-muted">{{ doc.description }}</p>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <a href="{{ doc.file.url }}" download class="btn btn-sm btn-outline-primary me-2">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if not photos and not floor_plans and not videos and not documents %}
+                <div class="text-center py-5">
+                    <i class="fas fa-images fa-4x text-muted mb-3"></i>
+                    <h5>No Media Available</h5>
+                    <p class="text-muted">This unit doesn't have any photos, videos, or documents yet.</p>
+                    {% if perms.estate.can_upload_unit_media %}
+                    <a href="{% url 'unitmedia_create' unit_pk=unit.pk %}" class="btn btn-golden">
+                        <i class="fas fa-plus me-1"></i> Upload Media
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Unit Amenities -->
+        {% if amenities %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-star me-2 text-golden"></i>Unit Amenities</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for amenity in amenities %}
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="border rounded p-3 text-center h-100">
+                            <i class="{{ amenity.icon }} fa-2x text-primary mb-2"></i>
+                            <h6 class="mb-1">{{ amenity.name }}</h6>
+                            {% if amenity.description %}
+                            <p class="small text-muted mb-0">{{ amenity.description|truncatechars:50 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Project Amenities -->
+        {% if project_amenities %}
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-building me-2 text-golden"></i>Project Amenities</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    {% for amenity in project_amenities %}
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="d-flex align-items-center p-2 border rounded">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <span>{{ amenity }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar Column -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bolt me-2 text-golden"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if perms.estate.can_upload_unit_media %}
+                    <a href="{% url 'unitmedia_create' unit_pk=unit.pk %}" class="btn btn-info">
+                        <i class="fas fa-images me-2"></i> Upload Media
+                    </a>
+                    {% endif %}
+                    {% if perms.estate.can_manage_units %}
+                    <a href="{% url 'unit_update' unit.pk %}" class="btn btn-warning">
+                        <i class="fas fa-edit me-2"></i> Edit Unit
+                    </a>
+                    {% endif %}
+                    {% if perms.estate.can_manage_unit_amenities %}
+                    <button class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i> Add Amenity
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-project-diagram me-2 text-golden"></i>Project Information</h6>
+            </div>
+            <div class="card-body">
+                <h5>{{ unit.project.name }}</h5>
+                <p class="text-muted small mb-3">{{ unit.project.description|truncatechars:100 }}</p>
+
+                <div class="mb-2">
+                    <small class="text-muted d-block">Project Type</small>
+                    <strong>{{ unit.project.get_project_type_display }}</strong>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted d-block">Status</small>
+                    <span class="badge bg-{{ unit.project.get_progress_color }}">
+                        {{ unit.project.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted d-block">Progress</small>
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 me-2">
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-success"
+                                     style="width: {{ unit.project.overall_progress }}%"></div>
+                            </div>
+                        </div>
+                        <small>{{ unit.project.overall_progress|floatformat:1 }}%</small>
+                    </div>
+                </div>
+
+                {% if unit.project.expected_completion_date %}
+                <div class="mb-2">
+                    <small class="text-muted d-block">Completion Date</small>
+                    <strong>{{ unit.project.expected_completion_date|date:"M d, Y" }}</strong>
+                </div>
+                {% endif %}
+
+                <div class="mt-3">
+                    <a href="{% url 'project_detail' unit.project.pk %}" class="btn btn-sm btn-outline-primary w-100">
+                        <i class="fas fa-external-link-alt me-1"></i> View Project Details
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Unit Statistics -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-bar me-2 text-golden"></i>Unit Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="border rounded p-2">
+                            <h4 class="text-golden mb-0">{{ unit.bedrooms|add:unit.bathrooms|add:unit.living_rooms|add:unit.kitchens|add:unit.stores }}</h4>
+                            <small class="text-muted">Total Rooms</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="border rounded p-2">
+                            <h4 class="text-primary mb-0">{{ unit_area_sqm|floatformat:0 }}</h4>
+                            <small class="text-muted">Square Meters</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            <h4 class="text-success mb-0">${{ price_per_sqm|floatformat:2 }}</h4>
+                            <small class="text-muted">Price per m²</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            <h4 class="text-info mb-0">{{ total_media_count }}</h4>
+                            <small class="text-muted">Media Items</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Media Summary -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-folder me-2 text-golden"></i>Media Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <i class="fas fa-image text-primary me-2"></i>
+                            Photos
+                        </span>
+                        <span class="badge bg-primary rounded-pill">{{ photos.count }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <i class="fas fa-vector-square text-warning me-2"></i>
+                            Floor Plans
+                        </span>
+                        <span class="badge bg-warning rounded-pill">{{ floor_plans.count }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <i class="fas fa-video text-danger me-2"></i>
+                            Videos
+                        </span>
+                        <span class="badge bg-danger rounded-pill">{{ videos.count }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <i class="fas fa-file text-info me-2"></i>
+                            Documents
+                        </span>
+                        <span class="badge bg-info rounded-pill">{{ documents.count }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <i class="fas fa-star text-golden me-2"></i>
+                            Featured Media
+                        </span>
+                        <span class="badge bg-golden rounded-pill">{{ featured_media_count }}</span>
+                    </div>
+                </div>
+                {% if perms.estate.can_upload_unit_media %}
+                <div class="mt-3">
+                    <a href="{% url 'unitmedia_create' unit_pk=unit.pk %}" class="btn btn-golden w-100">
+                        <i class="fas fa-plus me-1"></i> Add More Media
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lightbox CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/css/lightbox.min.css" rel="stylesheet">
+
+<style>
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+
+    .bg-golden {
+        background-color: var(--golden-primary) !important;
+    }
+
+    .btn-golden {
+        background-color: var(--golden-primary);
+        border-color: var(--golden-primary);
+        color: var(--dark-bg);
+    }
+
+    .btn-golden:hover {
+        background-color: var(--golden-dark);
+        border-color: var(--golden-dark);
+        color: var(--dark-bg);
+    }
+
+    .carousel-item img {
+        transition: transform 0.5s ease;
+    }
+
+    .carousel-item:hover img {
+        transform: scale(1.02);
+    }
+
+    .gallery-item {
+        position: relative;
+        overflow: hidden;
+        border-radius: 8px;
+    }
+
+    .gallery-item img {
+        transition: transform 0.3s ease;
+    }
+
+    .gallery-item:hover img {
+        transform: scale(1.05);
+    }
+
+    .gallery-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .gallery-item:hover .gallery-overlay {
+        opacity: 1;
+    }
+
+    .gallery-overlay i {
+        color: white;
+        font-size: 2rem;
+    }
+
+    .carousel-caption {
+        background: rgba(0, 0, 0, 0.7);
+        padding: 1rem;
+        border-radius: 5px;
+    }
+
+    .border-golden {
+        border-color: var(--golden-primary) !important;
+    }
+
+    .list-group-item {
+        background-color: transparent;
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+</style>
+
+<!-- Lightbox JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
+
+<!-- Initialize lightbox -->
+<script>
+    lightbox.option({
+        'resizeDuration': 200,
+        'wrapAround': true,
+        'albumLabel': "Image %1 of %2",
+        'fadeDuration': 300,
+        'imageFadeDuration': 300
+    });
+
+    // Initialize Bootstrap tooltips
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Auto-play carousel
+        var myCarousel = document.querySelector('#unitCarousel');
+        if (myCarousel) {
+            var carousel = new bootstrap.Carousel(myCarousel, {
+                interval: 5000,
+                wrap: true
+            });
+        }
+    });
+</script>
+{% endblock %}

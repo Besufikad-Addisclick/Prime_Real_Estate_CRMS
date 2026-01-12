@@ -1,0 +1,708 @@
+<!-- estate/templates/estate/users/client_detail.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load humanize %}
+
+{% block title %}{{ client.get_full_name }} - Client Details{% endblock %}
+{% block page_title %}{{ client.get_full_name }}{% endblock %}
+{% block page_subtitle %}Client Details{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Clients
+    </a>
+    {% if perms.auth.change_user %}
+    <a href="{% url 'user_update' client.pk %}" class="btn btn-warning">
+        <i class="fas fa-edit me-1"></i> Edit Client
+    </a>
+    {% endif %}
+    {% if perms.estate.can_manage_manual_payments %}
+    <a href="{% url 'manual_payment_request_create' %}?client={{ client.pk }}" class="btn btn-success">
+        <i class="fas fa-file-invoice-dollar me-1"></i> Create Payment Request
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column - Client Information -->
+    <div class="col-lg-8">
+        <!-- Client Header -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        {% if client.profile_picture %}
+                        <img src="{{ client.profile_picture.url }}" alt="{{ client.get_full_name }}"
+                             class="img-fluid rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
+                        {% else %}
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center"
+                             style="width: 150px; height: 150px;">
+                            <i class="fas fa-user fa-4x text-white"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-9">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h4>{{ client.get_full_name }}</h4>
+                                {% if client.company_name %}
+                                <h5 class="text-primary">{{ client.company_name }}</h5>
+                                {% endif %}
+
+                                <div class="mb-2">
+                                    <span class="badge bg-{% if client.client_category == 'corporate' %}info{% elif client.client_category == 'vip' %}warning{% else %}secondary{% endif %} me-2">
+                                        {{ client.get_client_category_display|default:"Individual" }}
+                                    </span>
+                                    <span class="badge bg-{% if client.client_status == 'active' %}success{% elif client.client_status == 'inactive' %}secondary{% elif client.client_status == 'suspended' %}warning{% else %}danger{% endif %} me-2">
+                                        {{ client.get_client_status_display|default:"Active" }}
+                                    </span>
+                                    {% if client.referral_code %}
+                                    <span class="badge bg-primary me-2">
+                                        Ref: {{ client.referral_code }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+
+                                <p class="mb-1">
+                                    <i class="fas fa-envelope me-2 text-muted"></i>
+                                    {{ client.email }}
+                                </p>
+                                {% if client.contact %}
+                                <p class="mb-1">
+                                    <i class="fas fa-phone me-2 text-muted"></i>
+                                    {{ client.contact|format_phone }}
+                                </p>
+                                {% endif %}
+                                {% if client.whatsapp_number %}
+                                <p class="mb-1">
+                                    <i class="fab fa-whatsapp me-2 text-muted"></i>
+                                    {{ client.whatsapp_number|format_phone }}
+                                </p>
+                                {% endif %}
+                                {% if client.get_full_address %}
+                                <p class="mb-0">
+                                    <i class="fas fa-map-marker-alt me-2 text-muted"></i>
+                                    {{ client.get_full_address }}
+                                </p>
+                                {% endif %}
+                            </div>
+
+                            <!-- Client Since -->
+                            <div class="text-end">
+                                <h6 class="text-muted mb-1">Client Since</h6>
+                                <h5>{{ client.date_joined|date:"M d, Y" }}</h5>
+                                {% if referred_clients > 0 %}
+                                <small class="text-success">
+                                    <i class="fas fa-user-plus me-1"></i>
+                                    Referred {{ referred_clients }} client(s)
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <ul class="nav nav-tabs mb-4" id="clientTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button">
+                    <i class="fas fa-info-circle me-2"></i>Details
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="units-tab" data-bs-toggle="tab" data-bs-target="#units" type="button">
+                    <i class="fas fa-home me-2"></i>Units ({{ client_units.count }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button">
+                    <i class="fas fa-money-bill-wave me-2"></i>Payments
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="requests-tab" data-bs-toggle="tab" data-bs-target="#requests" type="button">
+                    <i class="fas fa-file-invoice-dollar me-2"></i>Payment Requests ({{ payment_requests.count }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents" type="button">
+                    <i class="fas fa-file-alt me-2"></i>Documents
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="clientTabContent">
+            <!-- Details Tab -->
+            <div class="tab-pane fade show active" id="details" role="tabpanel">
+                <div class="row">
+                    <!-- Personal Information -->
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-user me-2 text-golden"></i>Personal Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Date of Birth</small><br>
+                                            <strong>{{ client.date_of_birth|date:"M d, Y"|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Nationality</small><br>
+                                            <strong>{{ client.nationality|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Occupation</small><br>
+                                            <strong>{{ client.occupation|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Employer</small><br>
+                                            <strong>{{ client.employer|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Identification -->
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-id-card me-2 text-golden"></i>Identification</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">ID Type</small><br>
+                                            <strong>{{ client.get_id_type_display|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">ID Number</small><br>
+                                            <strong>{{ client.id_number|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">ID Expiry</small><br>
+                                            <strong>{{ client.id_expiry_date|date:"M d, Y"|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Contact Method</small><br>
+                                            <strong>{{ client.get_preferred_contact_method_display|default:"Email" }}</strong>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Company Information -->
+                    {% if client.company_name %}
+                    <div class="col-md-12">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-building me-2 text-golden"></i>Company Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Registration Number</small><br>
+                                            <strong>{{ client.company_registration_number|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Tax Number</small><br>
+                                            <strong>{{ client.company_tax_number|default:"-" }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <p class="mb-2">
+                                            <small class="text-muted">Website</small><br>
+                                            {% if client.company_website %}
+                                            <a href="{{ client.company_website }}" target="_blank">{{ client.company_website }}</a>
+                                            {% else %}-{% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Notes -->
+                    {% if client.client_notes %}
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-sticky-note me-2 text-golden"></i>Notes</h6>
+                            </div>
+                            <div class="card-body">
+                                <p>{{ client.client_notes }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Units Tab -->
+            <div class="tab-pane fade" id="units" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        {% if client_units %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Unit</th>
+                                        <th>Project</th>
+                                        <th>Status</th>
+                                        <th>Price</th>
+                                        <th>Sale Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for unit in client_units %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ unit.unit_number }}</strong><br>
+                                            <small class="text-muted">{{ unit.room_summary }}</small>
+                                        </td>
+                                        <td>{{ unit.project.name }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ unit.get_status_color }}">
+                                                {{ unit.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td class="text-golden">${{ unit.base_price|floatformat:2|intcomma }}</td>
+                                        <td>{{ unit.sale_date|date:"M d, Y"|default:"-" }}</td>
+                                        <td>
+                                            <a href="{% url 'unit_detail' unit.pk %}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-home fa-3x mb-3"></i>
+                            <h5>No Units Found</h5>
+                            <p>This client does not own any units yet.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payments Tab -->
+            <div class="tab-pane fade" id="payments" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        {% if client_payments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Unit</th>
+                                        <th>Amount</th>
+                                        <th>Type</th>
+                                        <th>Method</th>
+                                        <th>Reference</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for payment in client_payments %}
+                                    <tr>
+                                        <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                        <td>{{ payment.unit.unit_number }}</td>
+                                        <td class="text-success">${{ payment.amount|floatformat:2|intcomma }}</td>
+                                        <td>
+                                            <span class="badge bg-info">{{ payment.get_payment_type_display }}</span>
+                                        </td>
+                                        <td>{{ payment.get_payment_method_display }}</td>
+                                        <td><small>{{ payment.reference_number }}</small></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-money-bill-wave fa-3x mb-3"></i>
+                            <h5>No Payments Found</h5>
+                            <p>This client has not made any payments yet.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Requests Tab -->
+            <div class="tab-pane fade" id="requests" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        {% if payment_requests %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Reference</th>
+                                        <th>Title</th>
+                                        <th>Amount</th>
+                                        <th>Due Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for request in payment_requests %}
+                                    <tr>
+                                        <td><strong>{{ request.reference_number }}</strong></td>
+                                        <td>{{ request.title }}</td>
+                                        <td class="text-golden">${{ request.amount|floatformat:2|intcomma }}</td>
+                                        <td>
+                                            {{ request.get_due_date|date:"M d, Y" }}
+                                            {% if request.is_overdue %}
+                                            <br><span class="badge bg-danger small">Overdue</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{% if request.status == 'paid' %}success{% elif request.status == 'pending' %}warning{% elif request.status == 'overdue' %}danger{% elif request.status == 'draft' %}secondary{% else %}info{% endif %}">
+                                                {{ request.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'manual_payment_request_detail' request.pk %}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-file-invoice-dollar fa-3x mb-3"></i>
+                            <h5>No Payment Requests</h5>
+                            <p>No payment requests have been created for this client.</p>
+                            {% if perms.estate.can_manage_manual_payments %}
+                            <a href="{% url 'manual_payment_request_create' %}?client={{ client.pk }}"
+                               class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Create Payment Request
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documents Tab -->
+            <div class="tab-pane fade" id="documents" role="tabpanel">
+                <div class="row">
+                    {% if client.id_document %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-id-card me-2 text-golden"></i>ID Document</h6>
+                            </div>
+                            <div class="card-body text-center">
+                                <a href="{{ client.id_document.url }}" target="_blank" class="d-block mb-3">
+                                    <i class="fas fa-file-pdf fa-3x text-danger"></i>
+                                    <p class="mt-2">View ID Document</p>
+                                </a>
+                                <small class="text-muted">
+                                    {{ client.get_id_type_display|default:"ID" }}: {{ client.id_number }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if client.client_contract %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-file-contract me-2 text-golden"></i>Client Contract</h6>
+                            </div>
+                            <div class="card-body text-center">
+                                <a href="{{ client.client_contract.url }}" target="_blank" class="d-block mb-3">
+                                    <i class="fas fa-file-contract fa-3x text-primary"></i>
+                                    <p class="mt-2">View Contract</p>
+                                </a>
+                                <small class="text-muted">Signed agreement</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if client.other_documents %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-file-alt me-2 text-golden"></i>Other Documents</h6>
+                            </div>
+                            <div class="card-body text-center">
+                                <a href="{{ client.other_documents.url }}" target="_blank" class="d-block mb-3">
+                                    <i class="fas fa-file-alt fa-3x text-info"></i>
+                                    <p class="mt-2">View Documents</p>
+                                </a>
+                                <small class="text-muted">Additional client documents</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if not client.id_document and not client.client_contract and not client.other_documents %}
+                    <div class="col-12">
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-folder-open fa-3x mb-3"></i>
+                            <h5>No Documents</h5>
+                            <p>No documents have been uploaded for this client.</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column - Summary & Actions -->
+    <div class="col-lg-4">
+        <!-- Summary Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2 text-golden"></i>Client Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted d-block">Total Units Owned</small>
+                    <h4 class="text-primary">{{ client_units.count }}</h4>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Total Payments Made</small>
+                    <h4 class="text-success">${{ client_payments.aggregate.total|default:0|floatformat:2|intcomma }}</h4>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Active Payment Requests</small>
+                    <h4 class="text-warning">{{ payment_requests.filter|length }}</h4>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Outstanding Amount</small>
+                    <h4 class="text-danger">${{ payment_requests.aggregate.outstanding|default:0|floatformat:2|intcomma }}</h4>
+                </div>
+
+                <hr>
+
+                <div>
+                    <small class="text-muted d-block">Preferred Contact</small>
+                    <p class="mb-0">
+                        <strong>{{ client.get_preferred_contact_method_display|default:"Email" }}</strong>
+                        <br>
+                        <small>
+                            {% if client.preferred_contact_method == 'email' %}
+                            {{ client.email }}
+                            {% elif client.preferred_contact_method == 'phone' %}
+                            {{ client.contact|format_phone }}
+                            {% elif client.preferred_contact_method == 'whatsapp' %}
+                            {{ client.whatsapp_number|format_phone }}
+                            {% else %}
+                            {{ client.email }}
+                            {% endif %}
+                        </small>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bolt me-2 text-golden"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if perms.auth.change_user %}
+                    <a href="{% url 'user_update' client.pk %}" class="btn btn-warning">
+                        <i class="fas fa-edit me-1"></i> Edit Client Information
+                    </a>
+                    {% endif %}
+
+                    {% if perms.estate.can_manage_manual_payments %}
+                    <a href="{% url 'manual_payment_request_create' %}?client={{ client.pk }}" class="btn btn-success">
+                        <i class="fas fa-file-invoice-dollar me-1"></i> Create Payment Request
+                    </a>
+                    {% endif %}
+
+                    <button class="btn btn-info" onclick="copyToClipboard('{{ client.email }}')">
+                        <i class="fas fa-copy me-1"></i> Copy Email
+                    </button>
+
+                    <a href="mailto:{{ client.email }}" class="btn btn-primary">
+                        <i class="fas fa-envelope me-1"></i> Send Email
+                    </a>
+
+                    {% if client.contact %}
+                    <a href="tel:{{ client.contact }}" class="btn btn-secondary">
+                        <i class="fas fa-phone me-1"></i> Call Client
+                    </a>
+                    {% endif %}
+
+                    {% if client.whatsapp_number %}
+                    <a href="https://wa.me/{{ client.whatsapp_number }}" target="_blank" class="btn btn-success" style="background-color: #25D366; border-color: #25D366;">
+                        <i class="fab fa-whatsapp me-1"></i> WhatsApp
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Referral Information -->
+        {% if client.referred_by or client.referral_code %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-user-friends me-2 text-golden"></i>Referral Information</h6>
+            </div>
+            <div class="card-body">
+                {% if client.referred_by %}
+                <div class="mb-3">
+                    <small class="text-muted d-block">Referred By</small>
+                    <p class="mb-0">
+                        <strong>{{ client.referred_by.get_full_name }}</strong>
+                        <br>
+                        <small class="text-muted">{{ client.referred_by.email }}</small>
+                    </p>
+                </div>
+                {% endif %}
+
+                {% if client.referral_code %}
+                <div class="mb-3">
+                    <small class="text-muted d-block">Referral Code</small>
+                    <p class="mb-0">
+                        <code class="bg-light p-2 rounded d-block">{{ client.referral_code }}</code>
+                        <button class="btn btn-sm btn-outline-secondary mt-1 w-100"
+                                onclick="copyToClipboard('{{ client.referral_code }}')">
+                            <i class="fas fa-copy me-1"></i> Copy Code
+                        </button>
+                    </p>
+                </div>
+                {% endif %}
+
+                {% if referred_clients > 0 %}
+                <div>
+                    <small class="text-muted d-block">Clients Referred</small>
+                    <h5 class="text-success">{{ referred_clients }}</h5>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Notes Card -->
+        {% if client.client_notes %}
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-sticky-note me-2 text-golden"></i>Quick Notes</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ client.client_notes|truncatechars:150 }}</p>
+                {% if client.client_notes|length > 150 %}
+                <button class="btn btn-sm btn-link mt-2 p-0"
+                        onclick="document.getElementById('fullNotesModal').style.display='block'">
+                    Read More
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Full Notes Modal -->
+{% if client.client_notes and client.client_notes|length > 150 %}
+<div class="modal fade" id="fullNotesModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Client Notes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {{ client.client_notes|linebreaks }}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .nav-tabs .nav-link {
+        color: #666;
+        border: none;
+        padding: 12px 20px;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--golden-primary);
+        border-bottom: 3px solid var(--golden-primary);
+        background-color: transparent;
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: var(--golden-primary);
+    }
+
+    .tab-content {
+        padding-top: 20px;
+    }
+
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+</style>
+
+<script>
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        alert('Copied to clipboard: ' + text);
+    }, function(err) {
+        console.error('Could not copy text: ', err);
+    });
+}
+</script>
+{% endblock %}

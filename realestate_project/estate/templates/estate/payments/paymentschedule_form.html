@@ -1,0 +1,208 @@
+<!-- estate/templates/estate/payments/paymentschedule_form.html -->
+{% extends 'estate/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Payment Schedule{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Payment Schedule{% endblock %}
+{% block page_subtitle %}{% if form.instance.pk %}Update payment schedule details{% else %}Create a new payment schedule item{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'paymentschedule_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back
+</a>
+<button type="submit" form="scheduleForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update{% else %}Create{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <form method="post" id="scheduleForm">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Form -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-alt me-2"></i>Schedule Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Client</label>
+                                {{ form.client }}
+                                <small class="text-muted">Select the client</small>
+                                {% if form.client.errors %}
+                                <div class="text-danger small">
+                                    {{ form.client.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Unit</label>
+                                {{ form.unit }}
+                                <small class="text-muted">Select the purchased unit</small>
+                                {% if form.unit.errors %}
+                                <div class="text-danger small">
+                                    {{ form.unit.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Schedule #</label>
+                                {{ form.schedule_number }}
+                                <small class="text-muted">Payment sequence number</small>
+                            </div>
+
+                            <div class="col-md-9">
+                                <label class="form-label fw-bold">Description</label>
+                                {{ form.description }}
+                                <small class="text-muted">e.g., Advance Payment, Installment #1</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.amount }}
+                                </div>
+                                <small class="text-muted">Payment amount</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Due Date</label>
+                                {{ form.due_date }}
+                                <small class="text-muted">When payment is due</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Status</label>
+                                {{ form.status }}
+                                <small class="text-muted">Current status</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Help & Info -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>About Payment Schedules</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Manual Schedule Creation:</strong>
+                                Use this form to create individual payment schedule items manually.
+                            </small>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Note:</strong> For automatic schedule generation based on payment plan percentages,
+                                use the "Generate Schedule" option instead.
+                            </small>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <h6 class="mb-2">Status Guide:</h6>
+                        <ul class="small mb-0 ps-3">
+                            <li><span class="badge bg-secondary">Pending</span> - Not yet due</li>
+                            <li><span class="badge bg-warning">Due</span> - Payment is due</li>
+                            <li><span class="badge bg-success">Paid</span> - Payment completed</li>
+                            <li><span class="badge bg-danger">Overdue</span> - Past due date</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Client/Unit Info -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-search me-2 text-golden"></i>Quick Find</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-2">
+                            Need to find a client or unit?
+                        </p>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'client_list' %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-users me-1"></i> Browse Clients
+                            </a>
+                            <a href="{% url 'unit_dashboard' %}" class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-home me-1"></i> Browse Units
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'paymentschedule_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <div>
+                        <button type="submit" name="save" class="btn btn-golden me-2">
+                            <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update{% else %}Create{% endif %}
+                        </button>
+                        {% if not form.instance.pk %}
+                        <button type="submit" name="save_and_add" class="btn btn-outline-golden">
+                            <i class="fas fa-plus-circle me-1"></i> Save & Add Another
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filter units when client is selected
+    const clientSelect = document.getElementById('id_client');
+    const unitSelect = document.getElementById('id_unit');
+
+    if (clientSelect && unitSelect) {
+        // Get initial units (all sold/reserved units)
+        function loadUnits(clientId = null) {
+            if (clientId) {
+                // In a real implementation, you would use AJAX to fetch units for this client
+                // For now, we'll just enable the unit dropdown
+                unitSelect.disabled = false;
+            }
+        }
+
+        clientSelect.addEventListener('change', function() {
+            loadUnits(this.value);
+        });
+
+        // Initial load
+        loadUnits(clientSelect.value);
+    }
+
+    // Format amount input
+    const amountInput = document.getElementById('id_amount');
+    if (amountInput) {
+        amountInput.addEventListener('blur', function() {
+            const value = parseFloat(this.value);
+            if (!isNaN(value)) {
+                this.value = value.toFixed(2);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,311 @@
+<!-- estate/templates/estate/sales_leads/followup_form.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load lead_tags %}
+
+{% block title %}{{ action }} Follow-up for {{ lead.lead_number }}{% endblock %}
+{% block page_title %}<i class="fas fa-comment-alt me-2"></i>{{ action }} Follow-up{% endblock %}
+{% block page_subtitle %}Add follow-up for lead {{ lead.lead_number }} - {{ lead.full_name }}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'lead_detail' lead.pk %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Lead
+</a>
+<button type="submit" form="followupForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> Save Follow-up
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="followupForm" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Main Form -->
+            <div class="col-lg-8">
+                <!-- Lead Information -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-user-tie me-2"></i>Lead Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Lead</label>
+                                <input type="text" class="form-control" value="{{ lead.lead_number }} - {{ lead.full_name }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Current Status</label>
+                                <input type="text" class="form-control" value="{{ lead.get_status_display }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Assigned To</label>
+                                <input type="text" class="form-control" value="{{ lead.assigned_to.get_full_name|default:'Unassigned' }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Follow-up By</label>
+                                <input type="text" class="form-control" value="{{ request.user.get_full_name }}" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Follow-up Details -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-check me-2"></i>Follow-up Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Follow-up Date & Time -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Follow-up Date & Time *</label>
+                                {{ form.followup_date }}
+                                {% if form.followup_date.errors %}
+                                <div class="text-danger small">{{ form.followup_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Method -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Method *</label>
+                                {{ form.method }}
+                                {% if form.method.errors %}
+                                <div class="text-danger small">{{ form.method.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Outcome -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Outcome *</label>
+                                {{ form.outcome }}
+                                {% if form.outcome.errors %}
+                                <div class="text-danger small">{{ form.outcome.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Result of this follow-up</small>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Notes *</label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                <div class="text-danger small">{{ form.notes.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Detailed notes about the conversation and outcomes</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Next Steps -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-forward me-2"></i>Next Steps
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Next Follow-up Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Next Follow-up Date</label>
+                                {{ form.next_followup_date }}
+                                {% if form.next_followup_date.errors %}
+                                <div class="text-danger small">{{ form.next_followup_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Next Action -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Next Action</label>
+                                {{ form.next_action }}
+                                {% if form.next_action.errors %}
+                                <div class="text-danger small">{{ form.next_action.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Summary & Help -->
+            <div class="col-lg-4">
+                <!-- Lead Summary Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Lead Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Lead Details</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Lead:</span>
+                                <strong>{{ lead.lead_number }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Name:</span>
+                                <strong>{{ lead.full_name }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Contact</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Email:</span>
+                                <strong>{{ lead.email }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Phone:</span>
+                                <strong>{{ lead.phone }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Status</small>
+                            <div>
+                                <span class="badge bg-{{ lead.status|lower }}">{{ lead.get_status_display }}</span>
+                                <span class="badge ms-1 bg-{{ lead.priority|lower }}">{{ lead.get_priority_display }}</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Project Interest</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Project:</span>
+                                <strong>{{ lead.interested_in.name|default:'Not specified' }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Unit Type:</span>
+                                <strong>{{ lead.interested_unit_type.name|default:'Not specified' }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Last Follow-up</small>
+                            {% with last_followup=lead.followups.first %}
+                            {% if last_followup %}
+                            <div class="d-flex justify-content-between">
+                                <span>Date:</span>
+                                <strong>{{ last_followup.followup_date|date:"M d, Y" }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>By:</span>
+                                <strong>{{ last_followup.performed_by.get_full_name }}</strong>
+                            </div>
+                            {% else %}
+                            <div class="text-muted">No previous follow-ups</div>
+                            {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Card -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Follow-up Guidelines</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Be Specific:</strong> Include key points discussed and any commitments made.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Next Action:</strong> Always specify the next step and when it should happen.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Outcome:</strong> Accurately record the outcome to track lead progress effectively.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Errors -->
+        {% if form.errors %}
+        <div class="card border-danger mb-4">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Form Errors</h6>
+            </div>
+            <div class="card-body">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                    <div class="alert alert-danger">
+                        <strong>{{ field.label }}:</strong> {{ error }}
+                    </div>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ error }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'lead_detail' lead.pk %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i>
+                        Save Follow-up
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default datetime to now
+    const followupDateInput = document.getElementById('id_followup_date');
+    const nextFollowupDateInput = document.getElementById('id_next_followup_date');
+
+    if (followupDateInput && !followupDateInput.value) {
+        const now = new Date();
+        // Format: YYYY-MM-DDTHH:mm
+        const formatted = now.toISOString().slice(0, 16);
+        followupDateInput.value = formatted;
+    }
+
+    // Set default next follow-up date to 7 days from now
+    if (nextFollowupDateInput && !nextFollowupDateInput.value) {
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        const formatted = nextWeek.toISOString().split('T')[0];
+        nextFollowupDateInput.value = formatted;
+    }
+});
+</script>
+{% endblock %}

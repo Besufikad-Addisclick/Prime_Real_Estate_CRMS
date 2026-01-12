@@ -1,0 +1,102 @@
+<!-- estate/templates/estate/tasks/tasktemplate_list.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}Task Templates{% endblock %}
+{% block page_title %}<i class="fas fa-clipboard-list me-2"></i>Task Templates{% endblock %}
+{% block page_subtitle %}Manage reusable task templates{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'tasktemplate_create' %}" class="btn btn-golden">
+    <i class="fas fa-plus-circle me-1"></i> New Task Template
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Info Card -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-info-circle me-2"></i>About Task Templates
+            </h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-0">
+                Task templates are reusable task definitions that can be used across multiple projects.
+                They help standardize task creation and ensure consistency.
+            </p>
+        </div>
+    </div>
+
+    <!-- Task Templates -->
+    <div class="card">
+        <div class="card-body">
+            {% if task_templates %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Task List</th>
+                            <th>Duration</th>
+                            <th>Default Budget</th>
+                            <th>Sequence</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for template in task_templates %}
+                        <tr>
+                            <td>
+                                <strong>{{ template.name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ template.description|truncatechars:50 }}</small>
+                            </td>
+                            <td>{{ template.task_list.name }}</td>
+                            <td>{{ template.default_duration_days }} days</td>
+                            <td>${{ template.default_budget|floatformat:2 }}</td>
+                            <td>{{ template.sequence }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'tasktemplate_update' pk=template.pk %}" class="btn btn-outline-warning">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% if perms.estate.delete_tasktemplate %}
+                                    <a href="#" class="btn btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-clipboard-list fa-4x text-muted mb-3"></i>
+                <h5>No Task Templates Found</h5>
+                <p class="text-muted mb-3">
+                    Task templates help you create consistent tasks across projects.
+                    Create task templates for common project activities.
+                </p>
+                <div class="mb-4">
+                    <p class="text-muted mb-1"><strong>Examples of task templates:</strong></p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <span class="badge bg-secondary">Foundation Pouring</span>
+                        <span class="badge bg-secondary">Electrical Wiring</span>
+                        <span class="badge bg-secondary">Plumbing Installation</span>
+                        <span class="badge bg-secondary">Painting</span>
+                    </div>
+                </div>
+                <a href="{% url 'tasktemplate_create' %}" class="btn btn-golden">
+                    <i class="fas fa-plus-circle me-1"></i> Create Your First Task Template
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,175 @@
+<footer class="footer mt-auto py-3 bg-dark text-light border-top border-golden">
+    <div class="container-fluid px-4">
+        <div class="row align-items-center">
+            <!-- Left Section: Copyright & Brand -->
+            <div class="col-md-6">
+                <div class="d-flex align-items-center">
+                    <div class="brand-logo me-3">
+                        <i class="fas fa-building fa-lg text-golden"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 text-golden">EstatePro</h6>
+                        <small class="text-muted">Real Estate Management System</small>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        &copy; {{ current_year }} EstatePro. All rights reserved.
+                    </small>
+                </div>
+            </div>
+
+            <!-- Middle Section: Quick Links -->
+            <div class="col-md-3 d-none d-md-block">
+                <h6 class="text-golden mb-2">Quick Links</h6>
+                <ul class="list-unstyled mb-0">
+                    <li>
+                        <a href="{% url 'dashboard' %}" class="text-light text-decoration-none">
+                            <i class="fas fa-home me-1"></i> Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'project_list' %}" class="text-light text-decoration-none">
+                            <i class="fas fa-project-diagram me-1"></i> Projects
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'task_list' %}" class="text-light text-decoration-none">
+                            <i class="fas fa-tasks me-1"></i> Tasks
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Right Section: Stats & System Info -->
+            <div class="col-md-3">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="footer-stat">
+                            <h5 class="mb-0 text-golden">{{ total_projects|default:"0" }}</h5>
+                            <small class="text-muted">Projects</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="footer-stat">
+                            <h5 class="mb-0 text-golden">{{ total_users|default:"0" }}</h5>
+                            <small class="text-muted">Users</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="footer-stat">
+                            <h5 class="mb-0 text-golden">{{ active_tasks|default:"0" }}</h5>
+                            <small class="text-muted">Tasks</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Status -->
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">System Status:</small>
+                        <span class="badge bg-success">
+                            <i class="fas fa-circle me-1" style="font-size: 0.6rem;"></i> Online
+                        </span>
+                    </div>
+                    <div class="progress mt-1" style="height: 3px;">
+                        <div class="progress-bar bg-success" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Row: Additional Info -->
+        <div class="row mt-3 pt-3 border-top border-secondary">
+            <div class="col-md-8">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Version 1.0.0 • Last updated: {% now "F j, Y" %}
+                </small>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <small class="text-muted">
+                    <i class="fas fa-user me-1"></i>
+                    Logged in as: {{ request.user.username }}
+                </small>
+                <br>
+                <small class="text-muted">
+                    <i class="fas fa-clock me-1"></i>
+                    Server Time: {% now "H:i" %}
+                </small>
+            </div>
+        </div>
+
+        <!-- Help & Support Links -->
+        <div class="row mt-2">
+            <div class="col-12 text-center">
+                <small>
+                    <a href="#" class="text-golden text-decoration-none me-3">
+                        <i class="fas fa-question-circle me-1"></i> Help
+                    </a>
+                    <a href="#" class="text-golden text-decoration-none me-3">
+                        <i class="fas fa-file-contract me-1"></i> Terms
+                    </a>
+                    <a href="#" class="text-golden text-decoration-none me-3">
+                        <i class="fas fa-shield-alt me-1"></i> Privacy
+                    </a>
+                    <a href="#" class="text-golden text-decoration-none">
+                        <i class="fas fa-envelope me-1"></i> Contact
+                    </a>
+                </small>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<style>
+.footer {
+    background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%) !important;
+    font-size: 0.85rem;
+}
+
+.footer a:hover {
+    color: var(--golden) !important;
+    text-decoration: underline !important;
+}
+
+.footer-stat {
+    padding: 5px;
+    border-radius: 5px;
+    background: rgba(255, 215, 0, 0.1);
+    transition: all 0.3s;
+}
+
+.footer-stat:hover {
+    background: rgba(255, 215, 0, 0.2);
+    transform: translateY(-2px);
+}
+
+.border-golden {
+    border-color: var(--golden) !important;
+}
+
+.text-golden {
+    color: var(--golden) !important;
+}
+
+.bg-golden {
+    background-color: var(--golden) !important;
+}
+
+.bg-dark {
+    background-color: var(--dark-bg) !important;
+}
+
+.progress {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.progress-bar {
+    border-radius: 10px;
+}
+
+.badge.bg-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+}
+</style>

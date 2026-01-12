@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>New Interest Request</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #daa520 0%, #b8860b 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; }
+        .content { background: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-top: none; }
+        .details { background: white; padding: 15px; border-radius: 4px; margin: 15px 0; }
+        .btn { display: inline-block; padding: 10px 20px; background: #daa520; color: white; text-decoration: none; border-radius: 4px; }
+        .priority-high { color: #dc3545; font-weight: bold; }
+        .priority-medium { color: #ffc107; font-weight: bold; }
+        .priority-low { color: #28a745; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>New Client Interest Request</h2>
+            <p>Reference: {{ interest_request.reference_number }}</p>
+        </div>
+
+        <div class="content">
+            <div class="details">
+                <h3>Client Information</h3>
+                <p><strong>Name:</strong> {{ client.get_full_name }}</p>
+                <p><strong>Email:</strong> {{ client.email }}</p>
+                <p><strong>Phone:</strong> {{ client.contact|default:"Not provided" }}</p>
+                <p><strong>Preferred Contact:</strong> {{ interest_request.get_contact_preference_display }}</p>
+
+                <h3>Unit Details</h3>
+                <p><strong>Project:</strong> {{ project.name }}</p>
+                <p><strong>Unit:</strong> {{ unit.unit_number }}</p>
+                <p><strong>Price:</strong> ETB {{ unit.base_price|floatformat:2 }}</p>
+                <p><strong>Floor:</strong> {{ unit.floor_number }}</p>
+                <p><strong>Type:</strong> {{ unit.unit_type_ref.name|default:"N/A" }}</p>
+
+                <h3>Client Message</h3>
+                <p>{{ interest_request.message }}</p>
+
+                {% if interest_request.preferred_time %}
+                <p><strong>Preferred Time:</strong> {{ interest_request.preferred_time }}</p>
+                {% endif %}
+
+                {% if interest_request.additional_notes %}
+                <p><strong>Additional Notes:</strong> {{ interest_request.additional_notes }}</p>
+                {% endif %}
+
+                <h3>Priority</h3>
+                <p class="priority-{{ interest_request.priority }}">
+                    {{ interest_request.get_priority_display|upper }}
+                    {% if interest_request.is_urgent %} - URGENT {% endif %}
+                </p>
+            </div>
+
+            <p>
+                <a href="http://{{ domain }}{% url 'interest_request_detail' interest_request.pk %}" class="btn">
+                    View Full Details & Respond
+                </a>
+            </p>
+
+            <p style="margin-top: 20px; color: #666; font-size: 12px;">
+                This is an automated notification from the EstatePro system.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

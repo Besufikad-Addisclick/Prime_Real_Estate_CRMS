@@ -1,0 +1,804 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}Client Registration - Real Estate Management System{% endblock %}
+{% block page_title %}Client Registration{% endblock %}
+{% block page_subtitle %}Create your client account to access exclusive features{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+        <div class="card">
+            <div class="card-header bg-golden text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Create Your Client Account
+                    </h4>
+                    <span class="badge bg-light text-dark">Step 1 of 2</span>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Registration Steps Progress Bar -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-golden" role="progressbar" style="width: 50%;"
+                                 aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <small class="text-golden"><i class="fas fa-user-circle me-1"></i> Account Info</small>
+                            <small class="text-muted"><i class="fas fa-file-alt me-1"></i> Complete Profile</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div class="alert alert-info mb-4">
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-info-circle me-3 mt-1 fa-lg"></i>
+                        <div>
+                            <h5 class="alert-heading mb-2">Before You Begin</h5>
+                            <p class="mb-2">Please fill in the form below to create your client account. Fields marked with <span class="text-danger">*</span> are required.</p>
+                            <ul class="mb-0">
+                                <li>Use a valid email address for account verification and notifications</li>
+                                <li>Choose a secure password with at least 8 characters</li>
+                                <li>You can complete additional profile details after registration</li>
+                                <li>By registering, you agree to our Terms of Service</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Account Information Section -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-user-circle me-2"></i>Account Information
+                            </h5>
+                            <small class="text-muted">Create your login credentials</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Username -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">
+                                        {{ form.username.label }}
+                                        {% if form.username.field.required %}<span class="text-danger">*</span>{% endif %}
+                                    </label>
+                                    {{ form.username }}
+                                    {% if form.username.help_text %}
+                                        <small class="form-text text-muted">{{ form.username.help_text }}</small>
+                                    {% endif %}
+                                    {% if form.username.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.username.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Email -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">
+                                        {{ form.email.label }}
+                                        {% if form.email.field.required %}<span class="text-danger">*</span>{% endif %}
+                                    </label>
+                                    {{ form.email }}
+                                    {% if form.email.help_text %}
+                                        <small class="form-text text-muted">{{ form.email.help_text }}</small>
+                                    {% endif %}
+                                    {% if form.email.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.email.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Password -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">
+                                        {{ form.password1.label }}
+                                        {% if form.password1.field.required %}<span class="text-danger">*</span>{% endif %}
+                                    </label>
+                                    {{ form.password1 }}
+                                    {% if form.password1.help_text %}
+                                        <small class="form-text text-muted">{{ form.password1.help_text }}</small>
+                                    {% endif %}
+                                    {% if form.password1.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.password1.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Confirm Password -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">
+                                        {{ form.password2.label }}
+                                        {% if form.password2.field.required %}<span class="text-danger">*</span>{% endif %}
+                                    </label>
+                                    {{ form.password2 }}
+                                    {% if form.password2.help_text %}
+                                        <small class="form-text text-muted">{{ form.password2.help_text }}</small>
+                                    {% endif %}
+                                    {% if form.password2.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.password2.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personal Information Section -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-id-card me-2"></i>Personal Information
+                            </h5>
+                            <small class="text-muted">Tell us about yourself</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- First Name -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">
+                                        {{ form.first_name.label }}
+                                        {% if form.first_name.field.required %}<span class="text-danger">*</span>{% endif %}
+                                    </label>
+                                    {{ form.first_name }}
+                                    {% if form.first_name.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.first_name.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Last Name -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">
+                                        {{ form.last_name.label }}
+                                        {% if form.last_name.field.required %}<span class="text-danger">*</span>{% endif %}
+                                    </label>
+                                    {{ form.last_name }}
+                                    {% if form.last_name.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.last_name.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Grand Father Name -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.grand_father_name.label }}</label>
+                                    {{ form.grand_father_name }}
+                                    {% if form.grand_father_name.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.grand_father_name.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Gender -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.gender.label }}</label>
+                                    {{ form.gender }}
+                                    {% if form.gender.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.gender.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Date of Birth -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.date_of_birth.label }}</label>
+                                    {{ form.date_of_birth }}
+                                    {% if form.date_of_birth.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.date_of_birth.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Nationality -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.nationality.label }}</label>
+                                    {{ form.nationality }}
+                                    {% if form.nationality.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.nationality.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Occupation -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.occupation.label }}</label>
+                                    {{ form.occupation }}
+                                    {% if form.occupation.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.occupation.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Employer -->
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.employer.label }}</label>
+                                    {{ form.employer }}
+                                    {% if form.employer.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.employer.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Information Section -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-address-book me-2"></i>Contact Information
+                            </h5>
+                            <small class="text-muted">How can we reach you?</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Primary Contact -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.contact.label }}</label>
+                                    {{ form.contact }}
+                                    {% if form.contact.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.contact.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Secondary Phone -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.secondary_phone.label }}</label>
+                                    {{ form.secondary_phone }}
+                                    {% if form.secondary_phone.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.secondary_phone.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- WhatsApp -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.whatsapp_number.label }}</label>
+                                    {{ form.whatsapp_number }}
+                                    {% if form.whatsapp_number.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.whatsapp_number.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Preferred Contact Method -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.preferred_contact_method.label }}</label>
+                                    {{ form.preferred_contact_method }}
+                                    {% if form.preferred_contact_method.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.preferred_contact_method.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Address Section -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-home me-2"></i>Address Information
+                            </h5>
+                            <small class="text-muted">Where do you live?</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Address Line 1 -->
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.address_line1.label }}</label>
+                                    {{ form.address_line1 }}
+                                    {% if form.address_line1.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.address_line1.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Address Line 2 -->
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.address_line2.label }}</label>
+                                    {{ form.address_line2 }}
+                                    {% if form.address_line2.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.address_line2.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- City -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.city.label }}</label>
+                                    {{ form.city }}
+                                    {% if form.city.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.city.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- State -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.state.label }}</label>
+                                    {{ form.state }}
+                                    {% if form.state.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.state.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Postal Code -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.postal_code.label }}</label>
+                                    {{ form.postal_code }}
+                                    {% if form.postal_code.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.postal_code.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Country -->
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.country.label }}</label>
+                                    {{ form.country }}
+                                    {% if form.country.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.country.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Identification Section -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-passport me-2"></i>Identification
+                            </h5>
+                            <small class="text-muted">Government-issued ID information</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- ID Type -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.id_type.label }}</label>
+                                    {{ form.id_type }}
+                                    {% if form.id_type.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.id_type.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- ID Number -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.id_number.label }}</label>
+                                    {{ form.id_number }}
+                                    {% if form.id_number.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.id_number.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- ID Expiry Date -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.id_expiry_date.label }}</label>
+                                    {{ form.id_expiry_date }}
+                                    {% if form.id_expiry_date.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.id_expiry_date.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Referral Section -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-user-friends me-2"></i>Referral Information
+                            </h5>
+                            <small class="text-muted">Were you referred by someone?</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Referred By -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.referred_by.label }}</label>
+                                    {{ form.referred_by }}
+                                    {% if form.referred_by.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.referred_by.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Referral Code -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ form.referral_code.label }}</label>
+                                    {{ form.referral_code }}
+                                    {% if form.referral_code.help_text %}
+                                        <small class="form-text text-muted">{{ form.referral_code.help_text }}</small>
+                                    {% endif %}
+                                    {% if form.referral_code.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.referral_code.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Terms and Conditions -->
+                    <div class="card border-golden mb-4">
+                        <div class="card-header bg-light-golden">
+                            <h5 class="mb-0 text-golden">
+                                <i class="fas fa-file-contract me-2"></i>Terms & Conditions
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-check mb-3">
+                                {{ form.agree_terms }}
+                                <label class="form-check-label fw-semibold" for="{{ form.agree_terms.id_for_label }}">
+                                    I have read and agree to the
+                                    <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">Terms and Conditions</a>
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {% if form.agree_terms.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.agree_terms.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="{% url 'login' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-1"></i> Back to Login
+                                </a>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-secondary me-2">
+                                        <i class="fas fa-redo me-1"></i> Clear Form
+                                    </button>
+                                    <button type="submit" class="btn btn-golden btn-lg">
+                                        <i class="fas fa-user-plus me-1"></i> Create Account
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer -->
+            <div class="card-footer text-center">
+                <p class="mb-0">
+                    Already have an account?
+                    <a href="{% url 'login' %}" class="text-golden fw-semibold">Login here</a>
+                </p>
+                <small class="text-muted">
+                    By registering, you agree to our Privacy Policy and Terms of Service
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-golden" id="termsModalLabel">
+                    <i class="fas fa-file-contract me-2"></i>Terms and Conditions
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Add your terms and conditions here -->
+                <h6>1. Acceptance of Terms</h6>
+                <p>By accessing and using this service, you accept and agree to be bound by the terms and provision of this agreement.</p>
+
+                <h6>2. Use of Service</h6>
+                <p>You agree to use the service only for lawful purposes and in a way that does not infringe the rights of others.</p>
+
+                <h6>3. Client Responsibilities</h6>
+                <p>As a client, you are responsible for maintaining the confidentiality of your account and password.</p>
+
+                <h6>4. Privacy Policy</h6>
+                <p>Your registration data and other personal information are governed by our Privacy Policy.</p>
+
+                <h6>5. Modifications</h6>
+                <p>We reserve the right to modify these terms at any time without prior notice.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-light-golden {
+        background-color: rgba(255, 215, 0, 0.05) !important;
+    }
+
+    .border-golden {
+        border-color: rgba(255, 215, 0, 0.3) !important;
+        border-width: 1px !important;
+    }
+
+    .card-header.bg-golden {
+        background: linear-gradient(135deg, #FFD700 0%, #B8860B 100%) !important;
+    }
+
+    .progress {
+        background-color: rgba(255, 215, 0, 0.1);
+    }
+
+    .progress-bar {
+        background-color: var(--golden-primary);
+    }
+
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control, .form-select {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.95rem;
+    }
+
+    .card {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .btn-golden {
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+        .btn-golden {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .card-body {
+            padding: 1rem;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form validation
+    const form = document.querySelector('form.needs-validation');
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                // Scroll to first error
+                const firstError = form.querySelector('.is-invalid');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+            form.classList.add('was-validated');
+        }, false);
+    }
+
+    // Password strength indicator
+    const passwordInput = document.getElementById('{{ form.password1.id_for_label }}');
+    const passwordStrength = document.createElement('div');
+    passwordStrength.className = 'password-strength mt-2';
+    passwordStrength.innerHTML = `
+        <div class="progress" style="height: 5px;">
+            <div class="progress-bar" role="progressbar" style="width: 0%;"></div>
+        </div>
+        <small class="text-muted d-block mt-1">Password strength: <span class="strength-text">Very Weak</span></small>
+    `;
+
+    if (passwordInput) {
+        passwordInput.parentNode.appendChild(passwordStrength);
+
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            const strength = checkPasswordStrength(password);
+
+            const progressBar = passwordStrength.querySelector('.progress-bar');
+            const strengthText = passwordStrength.querySelector('.strength-text');
+
+            progressBar.style.width = strength.score * 25 + '%';
+
+            if (strength.score === 0) {
+                progressBar.className = 'progress-bar bg-danger';
+                strengthText.textContent = 'Very Weak';
+                strengthText.className = 'strength-text text-danger';
+            } else if (strength.score === 1) {
+                progressBar.className = 'progress-bar bg-warning';
+                strengthText.textContent = 'Weak';
+                strengthText.className = 'strength-text text-warning';
+            } else if (strength.score === 2) {
+                progressBar.className = 'progress-bar bg-info';
+                strengthText.textContent = 'Fair';
+                strengthText.className = 'strength-text text-info';
+            } else if (strength.score === 3) {
+                progressBar.className = 'progress-bar bg-success';
+                strengthText.textContent = 'Good';
+                strengthText.className = 'strength-text text-success';
+            } else if (strength.score === 4) {
+                progressBar.className = 'progress-bar bg-success';
+                strengthText.textContent = 'Strong';
+                strengthText.className = 'strength-text text-success';
+            }
+        });
+    }
+
+    // Password strength checker
+    function checkPasswordStrength(password) {
+        let score = 0;
+
+        if (password.length >= 8) score++;
+        if (password.match(/[a-z]/) && password.match(/[A-Z]/)) score++;
+        if (password.match(/\d/)) score++;
+        if (password.match(/[^a-zA-Z\d]/)) score++;
+        if (password.length >= 12) score++;
+
+        return { score: Math.min(score, 4) };
+    }
+
+    // Confirm password validation
+    const password2Input = document.getElementById('{{ form.password2.id_for_label }}');
+    if (passwordInput && password2Input) {
+        password2Input.addEventListener('input', function() {
+            if (passwordInput.value !== this.value) {
+                this.setCustomValidity('Passwords do not match');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+    }
+
+    // Set date inputs to proper type
+    const dateInputs = form.querySelectorAll('input[type="text"][placeholder*="date"]');
+    dateInputs.forEach(input => {
+        if (input.id.includes('date')) {
+            input.type = 'date';
+        }
+    });
+
+    // Auto-format phone numbers
+    const phoneInputs = form.querySelectorAll('input[id*="contact"], input[id*="phone"]');
+    phoneInputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            let value = this.value.replace(/\D/g, '');
+            if (value.length === 10) {
+                this.value = `(${value.substring(0,3)}) ${value.substring(3,6)}-${value.substring(6)}`;
+            } else if (value.length === 12 && value.startsWith('251')) {
+                this.value = `+251 ${value.substring(3,5)} ${value.substring(5,8)} ${value.substring(8)}`;
+            }
+        });
+    });
+});
+
+// Format phone number
+function formatPhoneNumber(phoneNumber) {
+    const cleaned = ('' + phoneNumber).replace(/\D/g, '');
+    const match = cleaned.match(/^(\d{3})(\d{3})(\d{4})$/);
+    if (match) {
+        return '(' + match[1] + ') ' + match[2] + '-' + match[3];
+    }
+    return phoneNumber;
+}
+</script>
+{% endblock %}

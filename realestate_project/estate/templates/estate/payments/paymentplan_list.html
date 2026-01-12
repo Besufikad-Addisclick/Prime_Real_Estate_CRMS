@@ -1,0 +1,98 @@
+<!-- estate/templates/estate/payments/paymentplan_list.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}Payment Plans{% endblock %}
+{% block page_title %}Payment Plans{% endblock %}
+{% block page_subtitle %}Manage payment plans for unit sales{% endblock %}
+
+{% block page_actions %}
+{% if perms.estate.can_manage_payment_plans %}
+<a href="{% url 'paymentplan_create' %}" class="btn btn-golden">
+    <i class="fas fa-plus me-1"></i> Add Payment Plan
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Percentage</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plan in payment_plans %}
+                    <tr>
+                        <td>
+                            <strong>{{ plan.name }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ plan.get_percentage_display }}</span>
+                        </td>
+                        <td>
+                            {{ plan.description|truncatechars:50|default:"-" }}
+                        </td>
+                        <td>
+                            {% if plan.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ plan.created_at|date:"M d, Y" }}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                {% if perms.estate.can_manage_payment_plans %}
+                                <a href="{% url 'paymentplan_update' plan.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                                {% if perms.estate.can_manage_payment_plans %}
+                                <a href="{% url 'paymentplan_delete' plan.pk %}"
+                                   class="btn btn-sm btn-outline-danger"
+                                   title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4">
+                            <i class="fas fa-percentage fa-3x text-muted mb-3"></i>
+                            <h5>No payment plans found</h5>
+                            <p class="text-muted">Add your first payment plan to get started</p>
+                            {% if perms.estate.can_manage_payment_plans %}
+                            <a href="{% url 'paymentplan_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Add First Payment Plan
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .badge.bg-primary {
+        background-color: var(--golden-primary) !important;
+        color: var(--dark-bg);
+    }
+</style>
+{% endblock %}

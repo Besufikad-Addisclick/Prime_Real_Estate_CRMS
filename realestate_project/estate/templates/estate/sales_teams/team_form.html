@@ -1,0 +1,562 @@
+<!-- estate/templates/estate/sales_teams/team_form.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{{ action }} Sales Team{% endblock %}
+{% block page_title %}<i class="fas fa-users me-2"></i>{{ action }} Sales Team{% endblock %}
+{% block page_subtitle %}{% if action == 'Create' %}Create a new sales team{% else %}Edit team details{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to List
+</a>
+<button type="submit" form="teamForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if action == 'Create' %}Create{% else %}Update{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="teamForm">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Main Form -->
+            <div class="col-lg-8">
+                <!-- Team Information -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Team Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Team Name -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Team Name *</label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                <div class="text-danger small">{{ form.name.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Team Code (Display only) -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Team Code</label>
+                                <input type="text" class="form-control" value="{{ form.instance.code|default:'Auto-generated' }}" disabled>
+                                <small class="text-muted">Automatically generated</small>
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Description</label>
+                                {{ form.description }}
+                                <small class="text-muted">Brief description of the team's role and responsibilities</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Team Leadership -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-crown me-2"></i>Team Leadership
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Team Leader -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Team Leader</label>
+                                {{ form.team_leader }}
+                                <small class="text-muted">Select the team leader from sales employees</small>
+                                {% if form.team_leader.errors %}
+                                <div class="text-danger small">{{ form.team_leader.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Team Members -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Team Members</label>
+                                {{ form.members }}
+                                <small class="text-muted">Select team members (excluding team leader)</small>
+                                {% if form.members.errors %}
+                                <div class="text-danger small">{{ form.members.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Member Summary -->
+                            <div class="col-md-12">
+                                <div class="alert alert-info mt-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>Selected Members:</strong>
+                                            <span id="memberCount">0</span>
+                                        </div>
+                                        <div>
+                                            <strong>Total Team Size:</strong>
+                                            <span id="totalTeamSize">1</span> (Leader + Members)
+                                        </div>
+                                    </div>
+                                    <div id="selectedMembersList" class="mt-2 small"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Targets -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-bullseye me-2"></i>Performance Targets
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Target Sales -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Target Sales *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.target_sales }}
+                                </div>
+                                {% if form.target_sales.errors %}
+                                <div class="text-danger small">{{ form.target_sales.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Total sales target for the team</small>
+                            </div>
+
+                            <!-- Achieved Sales -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Achieved Sales</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.achieved_sales }}
+                                </div>
+                                <small class="text-muted">Sales already achieved by the team</small>
+                            </div>
+
+                            <!-- Success Rate Display -->
+                            <div class="col-md-12">
+                                <div class="alert alert-secondary mt-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>Success Rate:</strong>
+                                            <span id="successRateDisplay">0%</span>
+                                        </div>
+                                        <div>
+                                            <strong>Status:</strong>
+                                            <span id="performanceStatus" class="badge">Not Set</span>
+                                        </div>
+                                    </div>
+                                    <div class="progress mt-2" style="height: 10px;">
+                                        <div class="progress-bar" id="successRateBar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-toggle-on me-2"></i>Status
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Active Status -->
+                            <div class="col-md-12">
+                                <div class="form-check form-switch">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label fw-bold" for="id_is_active">
+                                        Active Team
+                                    </label>
+                                </div>
+                                <small class="text-muted">Inactive teams won't appear in assignment lists</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Summary & Actions -->
+            <div class="col-lg-4">
+                <!-- Summary Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Team Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Team Details</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Name:</span>
+                                <strong id="summaryTeamName">Not set</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Leadership</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Leader:</span>
+                                <strong id="summaryTeamLeader">Not set</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Team Composition</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Members:</span>
+                                <strong id="summaryMemberCount">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Total Size:</span>
+                                <strong id="summaryTotalSize">1</strong>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Performance</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Target:</span>
+                                <strong id="summaryTarget">$0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Achieved:</span>
+                                <strong id="summaryAchieved">$0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Success Rate:</span>
+                                <strong id="summarySuccessRate" class="text-info">0%</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Status</small>
+                            <div>
+                                <span class="badge" id="summaryStatus">Inactive</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-chart-bar me-2 text-golden"></i>Quick Stats</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <div class="display-4 text-golden" id="statsSuccessRate">0%</div>
+                            <small class="text-muted">Success Rate</small>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="h5 mb-1" id="statsTarget">$0</div>
+                                <small class="text-muted">Target</small>
+                            </div>
+                            <div class="col-6">
+                                <div class="h5 mb-1" id="statsAchieved">$0</div>
+                                <small class="text-muted">Achieved</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Card -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Tips</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Team Leader:</strong> The leader cannot be selected as a regular member.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Targets:</strong> Set realistic targets based on market conditions.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Team Size:</strong> Optimal team size is 4-8 members for effective collaboration.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Errors -->
+        {% if form.errors %}
+        <div class="card border-danger mb-4">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Form Errors</h6>
+            </div>
+            <div class="card-body">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                    <div class="alert alert-danger">
+                        <strong>{{ field.label }}:</strong> {{ error }}
+                    </div>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ error }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i>
+                        {% if action == 'Create' %}Create Sales Team{% else %}Update Sales Team{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get form elements
+    const teamNameSelect = document.getElementById('id_name');
+    const teamLeaderSelect = document.getElementById('teamLeaderSelect');
+    const teamMembersSelect = document.getElementById('teamMembersSelect');
+    const targetSalesInput = document.getElementById('id_target_sales');
+    const achievedSalesInput = document.getElementById('id_achieved_sales');
+    const isActiveCheckbox = document.getElementById('id_is_active');
+    const descriptionTextarea = document.getElementById('id_description');
+
+    // Summary elements
+    const summaryTeamName = document.getElementById('summaryTeamName');
+    const summaryTeamLeader = document.getElementById('summaryTeamLeader');
+    const summaryMemberCount = document.getElementById('summaryMemberCount');
+    const summaryTotalSize = document.getElementById('summaryTotalSize');
+    const summaryTarget = document.getElementById('summaryTarget');
+    const summaryAchieved = document.getElementById('summaryAchieved');
+    const summarySuccessRate = document.getElementById('summarySuccessRate');
+    const summaryStatus = document.getElementById('summaryStatus');
+
+    // Stats elements
+    const statsSuccessRate = document.getElementById('statsSuccessRate');
+    const statsTarget = document.getElementById('statsTarget');
+    const statsAchieved = document.getElementById('statsAchieved');
+
+    // Display elements
+    const memberCount = document.getElementById('memberCount');
+    const totalTeamSize = document.getElementById('totalTeamSize');
+    const selectedMembersList = document.getElementById('selectedMembersList');
+    const successRateDisplay = document.getElementById('successRateDisplay');
+    const successRateBar = document.getElementById('successRateBar');
+    const performanceStatus = document.getElementById('performanceStatus');
+
+    // Update summary when inputs change
+    function updateSummary() {
+        // Team name
+        if (teamNameSelect && teamNameSelect.value) {
+            const selectedOption = teamNameSelect.options[teamNameSelect.selectedIndex];
+            summaryTeamName.textContent = selectedOption.text;
+        } else {
+            summaryTeamName.textContent = 'Not set';
+        }
+
+        // Team leader
+        if (teamLeaderSelect && teamLeaderSelect.value) {
+            const selectedOption = teamLeaderSelect.options[teamLeaderSelect.selectedIndex];
+            summaryTeamLeader.textContent = selectedOption.text;
+        } else {
+            summaryTeamLeader.textContent = 'Not set';
+        }
+
+        // Team members
+        let selectedMemberCount = 0;
+        let membersList = [];
+
+        if (teamMembersSelect) {
+            selectedMemberCount = Array.from(teamMembersSelect.selectedOptions).length;
+            membersList = Array.from(teamMembersSelect.selectedOptions).map(option => option.text);
+        }
+
+        memberCount.textContent = selectedMemberCount;
+        summaryMemberCount.textContent = selectedMemberCount;
+
+        // Total team size (leader + members)
+        const totalSize = (teamLeaderSelect && teamLeaderSelect.value ? 1 : 0) + selectedMemberCount;
+        totalTeamSize.textContent = totalSize;
+        summaryTotalSize.textContent = totalSize;
+
+        // Update selected members list
+        if (membersList.length > 0) {
+            selectedMembersList.innerHTML = '<ul class="mb-0">' +
+                membersList.map(member => `<li>${member}</li>`).join('') +
+                '</ul>';
+        } else {
+            selectedMembersList.innerHTML = '<em class="text-muted">No members selected</em>';
+        }
+
+        // Performance metrics
+        const targetSales = targetSalesInput ? parseFloat(targetSalesInput.value || 0) : 0;
+        const achievedSales = achievedSalesInput ? parseFloat(achievedSalesInput.value || 0) : 0;
+        let successRate = 0;
+
+        if (targetSales > 0) {
+            successRate = (achievedSales / targetSales) * 100;
+        }
+
+        // Format currency
+        const formatCurrency = (amount) => {
+            return '$' + amount.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        };
+
+        summaryTarget.textContent = formatCurrency(targetSales);
+        summaryAchieved.textContent = formatCurrency(achievedSales);
+        summarySuccessRate.textContent = successRate.toFixed(2) + '%';
+
+        statsTarget.textContent = '$' + targetSales.toLocaleString('en-US', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+
+        statsAchieved.textContent = '$' + achievedSales.toLocaleString('en-US', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+
+        statsSuccessRate.textContent = successRate.toFixed(1) + '%';
+
+        // Success rate display
+        successRateDisplay.textContent = successRate.toFixed(2) + '%';
+
+        if (successRateBar) {
+            successRateBar.style.width = Math.min(successRate, 100) + '%';
+
+            // Update progress bar color
+            if (successRate >= 100) {
+                successRateBar.className = 'progress-bar bg-success';
+                performanceStatus.textContent = 'Excellent';
+                performanceStatus.className = 'badge bg-success';
+            } else if (successRate >= 80) {
+                successRateBar.className = 'progress-bar bg-info';
+                performanceStatus.textContent = 'Good';
+                performanceStatus.className = 'badge bg-info';
+            } else if (successRate >= 60) {
+                successRateBar.className = 'progress-bar bg-warning';
+                performanceStatus.textContent = 'Average';
+                performanceStatus.className = 'badge bg-warning';
+            } else {
+                successRateBar.className = 'progress-bar bg-danger';
+                performanceStatus.textContent = 'Poor';
+                performanceStatus.className = 'badge bg-danger';
+            }
+        }
+
+        // Status
+        if (isActiveCheckbox && isActiveCheckbox.checked) {
+            summaryStatus.textContent = 'Active';
+            summaryStatus.className = 'badge bg-success';
+        } else {
+            summaryStatus.textContent = 'Inactive';
+            summaryStatus.className = 'badge bg-secondary';
+        }
+    }
+
+    // Add event listeners
+    const formElements = [
+        teamNameSelect, teamLeaderSelect, teamMembersSelect,
+        targetSalesInput, achievedSalesInput, isActiveCheckbox
+    ];
+
+    formElements.forEach(element => {
+        if (element) {
+            element.addEventListener('change', updateSummary);
+            element.addEventListener('input', updateSummary);
+        }
+    });
+
+    // Validate team leader cannot be in members
+    if (teamLeaderSelect && teamMembersSelect) {
+        function validateTeamComposition() {
+            const leaderId = teamLeaderSelect.value;
+
+            if (leaderId) {
+                // Remove leader from members if selected
+                Array.from(teamMembersSelect.options).forEach(option => {
+                    if (option.value === leaderId && option.selected) {
+                        option.selected = false;
+                    }
+                });
+            }
+
+            updateSummary();
+        }
+
+        teamLeaderSelect.addEventListener('change', validateTeamComposition);
+        teamMembersSelect.addEventListener('change', validateTeamComposition);
+    }
+
+    // Validate sales amounts
+    if (targetSalesInput && achievedSalesInput) {
+        function validateSalesAmounts() {
+            const targetSales = parseFloat(targetSalesInput.value || 0);
+            const achievedSales = parseFloat(achievedSalesInput.value || 0);
+
+            if (achievedSales > targetSales) {
+                achievedSalesInput.setCustomValidity('Achieved sales cannot exceed target sales');
+            } else {
+                achievedSalesInput.setCustomValidity('');
+            }
+        }
+
+        targetSalesInput.addEventListener('input', validateSalesAmounts);
+        achievedSalesInput.addEventListener('input', validateSalesAmounts);
+    }
+
+    // Initialize summary
+    updateSummary();
+
+    // Set default target if not set
+    if (targetSalesInput && !targetSalesInput.value) {
+        targetSalesInput.value = 1000000;
+        updateSummary();
+    }
+});
+</script>
+{% endblock %}

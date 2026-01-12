@@ -1,0 +1,221 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}Client Dashboard - EstatePro{% endblock %}
+{% block page_title %}Client Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Stats Cards -->
+    <div class="col-md-3 col-sm-6 mb-4">
+        <div class="card bg-golden text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">My Units</h6>
+                        <h2 class="mb-0">{{ total_units }}</h2>
+                    </div>
+                    <i class="fas fa-home fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6 mb-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Investment</h6>
+                        <h2 class="mb-0">${{ total_investment|floatformat:2 }}</h2>
+                    </div>
+                    <i class="fas fa-dollar-sign fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6 mb-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Amount Paid</h6>
+                        <h2 class="mb-0">${{ total_paid|floatformat:2 }}</h2>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6 mb-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Balance Due</h6>
+                        <h2 class="mb-0">${{ balance_due|floatformat:2 }}</h2>
+                    </div>
+                    <i class="fas fa-clock fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- My Units -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-home me-2 text-golden"></i>My Units
+                </h5>
+                <a href="{% url 'client_units' %}" class="btn btn-sm btn-outline-golden">View All</a>
+            </div>
+            <div class="card-body">
+                {% if client_units %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Unit</th>
+                                <th>Project</th>
+                                <th>Status</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for unit in client_units %}
+                            <tr>
+                                <td>
+                                    <strong>{{ unit.unit_number }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ unit.floor_number }}F, {{ unit.block_number }}</small>
+                                </td>
+                                <td>{{ unit.project.name|truncatechars:20 }}</td>
+                                <td>
+                                    <span class="badge bg-{{ unit.get_status_color }}">
+                                        {{ unit.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>${{ unit.base_price|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-home fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No units assigned to you yet.</p>
+                    <a href="{% url 'project_list' %}" class="btn btn-golden">Browse Properties</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Payments -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-invoice-dollar me-2 text-golden"></i>Recent Payments
+                </h5>
+                <a href="{% url 'client_payments' %}" class="btn btn-sm btn-outline-golden">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Reference</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in recent_payments %}
+                            <tr>
+                                <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                <td>
+                                    <small>{{ payment.reference_number|truncatechars:12 }}</small>
+                                    <br>
+                                    <small class="text-muted">{{ payment.get_payment_type_display }}</small>
+                                </td>
+                                <td>${{ payment.amount|floatformat:2 }}</td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check me-1"></i>Paid
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No payment history yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pending Payment Requests -->
+{% if payment_requests %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Pending Payment Requests
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Due Date</th>
+                                <th>Reference</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for request in payment_requests %}
+                            <tr>
+                                <td>
+                                    {{ request.get_due_date|date:"M d, Y" }}
+                                    {% if request.is_overdue %}
+                                    <br><small class="text-danger">Overdue</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ request.reference_number }}</td>
+                                <td>${{ request.amount|floatformat:2 }}</td>
+                                <td>{{ request.title }}</td>
+                                <td>
+                                    <span class="badge bg-{{ request.status|yesno:'warning,info' }}">
+                                        {{ request.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

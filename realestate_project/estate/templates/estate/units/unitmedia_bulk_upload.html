@@ -1,0 +1,70 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}Bulk Upload - {{ unit.unit_number }}{% endblock %}
+{% block page_title %}Bulk Upload Images{% endblock %}
+{% block page_subtitle %}{{ unit.project.name }} • Unit {{ unit.unit_number }}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'unit_detail' unit.pk %}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Unit
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-dark">
+                <h5 class="mb-0"><i class="fas fa-images me-2"></i>Bulk Image Upload</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title for all images</label>
+                        <input type="text" class="form-control" id="title" name="title"
+                               value="Unit {{ unit.unit_number }} Photos" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="images" class="form-label">Select Images</label>
+                        <input type="file" class="form-control" id="images" name="images"
+                               multiple accept="image/*" required>
+                        <div class="form-text">Hold Ctrl (or Cmd on Mac) to select multiple images</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="sequence" class="form-label">Starting Order Number</label>
+                        <input type="number" class="form-control" id="sequence" name="sequence"
+                               value="0" min="0">
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'unit_detail' unit.pk %}" class="btn btn-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-upload me-1"></i> Upload Images
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header bg-dark">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>How to Bulk Upload</h5>
+            </div>
+            <div class="card-body">
+                <ol>
+                    <li>Click the file input field</li>
+                    <li>Select multiple images from your computer</li>
+                    <li>Hold <kbd>Ctrl</kbd> (Windows) or <kbd>Cmd</kbd> (Mac) to select multiple files</li>
+                    <li>Click "Upload Images"</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #0f3460; color: #fff; padding: 20px; text-align: center; }
+        .content { padding: 20px; background-color: #f9f9f9; }
+        .alert { background-color: #fff3cd; border: 1px solid #ffeaa7; padding: 10px; margin: 15px 0; }
+        .payment-details { background-color: #fff; padding: 15px; border: 1px solid #ddd; margin: 15px 0; }
+        .unit-info { background-color: #e8f4fd; padding: 15px; border: 1px solid #b8daff; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Payment Request Notification</h1>
+            <p>Manager Alert - EstatePro System</p>
+        </div>
+
+        <div class="content">
+            <div class="alert">
+                <strong>Manager Notification:</strong> A new payment request has been triggered.
+            </div>
+
+            <h2>Payment Request Details</h2>
+
+            <div class="payment-details">
+                <p><strong>Reference:</strong> {{ payment_request.reference_number }}</p>
+                <p><strong>Project:</strong> {{ project.name }} ({{ project.code }})</p>
+                <p><strong>Triggered By:</strong> {{ payment_request.payment_trigger.name }}</p>
+                <p><strong>Amount:</strong> ${{ payment_request.amount }}</p>
+                <p><strong>Due Date:</strong> {{ due_date|date:"F d, Y" }}</p>
+                <p><strong>Status:</strong> {{ payment_request.status|title }}</p>
+            </div>
+
+            <div class="unit-info">
+                <h3>Unit Information</h3>
+                <p><strong>Unit:</strong> {{ unit.unit_number }}</p>
+                <p><strong>Client:</strong> {{ unit.client_name }}</p>
+                <p><strong>Client Contact:</strong> {{ unit.client_contact }}</p>
+                <p><strong>Client Email:</strong> {{ unit.client_email }}</p>
+                <p><strong>Sales Agent:</strong> {{ unit.sales_agent.get_full_name|default:"Not assigned" }}</p>
+            </div>
+
+            <p><strong>Action Required:</strong> Monitor this payment request and ensure the client has received the notification.</p>
+
+            <p>This payment request was automatically generated when task "{{ payment_request.payment_trigger.name }}" was completed.</p>
+
+            <p>Regards,<br>
+            EstatePro Automated System</p>
+        </div>
+
+        <div class="footer" style="text-align: center; padding: 20px; font-size: 12px; color: #666;">
+            <p>This is an automated system notification.</p>
+            <p>&copy; {{ current_year }} EstatePro. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

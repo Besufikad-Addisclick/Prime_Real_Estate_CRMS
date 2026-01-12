@@ -1,0 +1,407 @@
+<!-- estate/templates/estate/sales_leads/lead_dashboard.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load lead_tags %}
+{% load humanize %}
+
+{% block page_title %}Lead Dashboard{% endblock %}
+{% block page_subtitle %}Comprehensive lead analytics and performance metrics{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'lead_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-list me-1"></i> View All Leads
+    </a>
+    {% if perms.estate.can_manage_sales_leads %}
+    <a href="{% url 'lead_create' %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Add New Lead
+    </a>
+    {% endif %}
+    <button type="button" class="btn btn-info" onclick="window.print()">
+        <i class="fas fa-print me-1"></i> Print Dashboard
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card stats-card blue h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="stats-label">Total Leads</h6>
+                            <h3 class="stats-value mb-0">{{ total_leads|intcomma }}</h3>
+                        </div>
+                        <div class="icon-circle">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <small>
+                            <i class="fas fa-arrow-up me-1"></i>
+                            {{ new_leads }} new this month
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card stats-card green h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="stats-label">Converted Leads</h6>
+                            <h3 class="stats-value mb-0">{{ converted_leads|intcomma }}</h3>
+                        </div>
+                        <div class="icon-circle">
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <small>
+                            {% if total_leads > 0 %}
+                            {{ converted_leads|divide:total_leads|multiply:100|floatformat:1 }}% conversion rate
+                            {% else %}
+                            0% conversion rate
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card stats-card golden h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="stats-label">Total Value</h6>
+                            <h3 class="stats-value mb-0">${{ total_conversion_value|floatformat:2|intcomma }}</h3>
+                        </div>
+                        <div class="icon-circle">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <small>
+                            {% if converted_leads > 0 %}
+                            Average: ${{ total_conversion_value|divide:converted_leads|floatformat:2|intcomma }}
+                            {% else %}
+                            No conversions yet
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card stats-card purple h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="stats-label">Overdue Follow-ups</h6>
+                            <h3 class="stats-value mb-0">{{ overdue_leads.count|intcomma }}</h3>
+                        </div>
+                        <div class="icon-circle">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <small>
+                            Need immediate attention
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Leads & Overdue Follow-ups -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-clock me-2 text-golden"></i>Recent Leads</h6>
+                    <a href="{% url 'lead_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for lead in recent_leads %}
+                        <a href="{% url 'lead_detail' lead.pk %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong class="d-block">{{ lead.full_name }}</strong>
+                                    <small class="text-muted">
+                                        {{ lead.interested_in.name|default:"No project" }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-{{ lead.status|lead_status_color }} small">
+                                        {{ lead.get_status_display }}
+                                    </span>
+                                    <br>
+                                    <small class="text-muted">{{ lead.created_date|timesince }} ago</small>
+                                </div>
+                            </div>
+                        </a>
+                        {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No recent leads</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2 text-danger"></i>Overdue Follow-ups</h6>
+                    <span class="badge bg-danger">{{ overdue_leads.count }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for lead in overdue_leads %}
+                        <a href="{% url 'lead_detail' lead.pk %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong class="d-block">{{ lead.full_name }}</strong>
+                                    <small class="text-muted">
+                                        Assigned to: {{ lead.assigned_to.get_full_name|default:"Unassigned" }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-danger small">
+                                        Overdue
+                                    </span>
+                                    <br>
+                                    <small class="text-muted">
+                                        {{ lead.follow_up_date|timesince }} overdue
+                                    </small>
+                                </div>
+                            </div>
+                        </a>
+                        {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                            <p class="text-muted mb-0">No overdue follow-ups</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Tables -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2 text-golden"></i>Source Performance</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Source</th>
+                                    <th>Leads</th>
+                                    <th>Converted</th>
+                                    <th>Conversion Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for source in source_performance %}
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-{{ source.source|lead_source_icon }} me-2"></i>
+                                        {{ source.source|title }}
+                                    </td>
+                                    <td>{{ source.total }}</td>
+                                    <td>{{ source.converted }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if source.conversion_rate >= 30 %}success{% elif source.conversion_rate >= 15 %}warning{% else %}danger{% endif %}">
+                                            {{ source.conversion_rate|floatformat:1 }}%
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-users me-2 text-golden"></i>Team Performance</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Team</th>
+                                    <th>Leads</th>
+                                    <th>Converted</th>
+                                    <th>Conversion Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for team in team_performance %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ team.assigned_team__name }}</strong>
+                                    </td>
+                                    <td>{{ team.total }}</td>
+                                    <td>{{ team.converted }}</td>
+                                    <td>
+                                        {% if team.total > 0 %}
+                                        <span class="badge bg-{% if team.converted|divide:team.total|multiply:100 >= 30 %}success{% elif team.converted|divide:team.total|multiply:100 >= 15 %}warning{% else %}danger{% endif %}">
+                                            {{ team.converted|divide:team.total|multiply:100|floatformat:1 }}%
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">0%</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Performers -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-award me-2 text-golden"></i>Top Performing Agents</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for agent in top_agents %}
+                        <div class="col-md-4 col-sm-6 mb-3">
+                            <div class="card border-success h-100">
+                                <div class="card-body">
+                                    <div class="text-center mb-3">
+                                        <div class="avatar-circle-lg mx-auto mb-2">
+                                            <div class="avatar-placeholder-lg">
+                                                {{ agent.assigned_to__first_name|first }}{{ agent.assigned_to__last_name|first }}
+                                            </div>
+                                        </div>
+                                        <h6 class="mb-1">{{ agent.assigned_to__first_name }} {{ agent.assigned_to__last_name }}</h6>
+                                    </div>
+                                    <div class="row text-center">
+                                        <div class="col-4">
+                                            <div class="h5 mb-1">{{ agent.total }}</div>
+                                            <small class="text-muted">Leads</small>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="h5 mb-1">{{ agent.converted }}</div>
+                                            <small class="text-muted">Converted</small>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="h5 mb-1">{{ agent.conversion_rate|floatformat:1 }}%</div>
+                                            <small class="text-muted">Rate</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12 text-center py-4">
+                            <i class="fas fa-user-tie fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">No performance data available</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stats-card {
+    min-height: 120px;
+    border: none;
+    border-radius: 10px;
+    transition: transform 0.3s;
+    color: white;
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+
+.stats-card.blue {
+    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+}
+
+.stats-card.green {
+    background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+}
+
+.stats-card.golden {
+    background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+}
+
+.stats-card.purple {
+    background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+}
+
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.avatar-circle-lg {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border: 3px solid #dee2e6;
+}
+
+.avatar-placeholder-lg {
+    font-size: 20px;
+    font-weight: bold;
+    color: #495057;
+}
+</style>
+{% endblock %}

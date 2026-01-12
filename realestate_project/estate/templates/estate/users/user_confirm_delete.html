@@ -1,0 +1,127 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}Delete User - Real Estate Management System{% endblock %}
+{% block page_title %}Delete User{% endblock %}
+{% block page_subtitle %}Confirm user deletion{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Deletion</h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="alert alert-danger">
+                    <h4 class="alert-heading">Warning!</h4>
+                    <p>You are about to delete the following user:</p>
+                </div>
+
+                <!-- User Info -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            {% if object.profile_picture %}
+                            <img src="{{ object.profile_picture.url }}" alt="{{ object.get_full_name }}"
+                                 class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                            {% else %}
+                            <div class="rounded-circle bg-dark me-3 d-flex align-items-center justify-content-center"
+                                 style="width: 60px; height: 60px;">
+                                <i class="fas fa-user text-golden"></i>
+                            </div>
+                            {% endif %}
+                            <div class="text-start">
+                                <h5 class="mb-0">{{ object.get_full_name }}</h5>
+                                <p class="text-muted mb-0">{{ object.position|default:"No position" }}</p>
+                                <small class="text-muted">{{ object.email }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Statistics -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="stat-box bg-light p-3 rounded">
+                            <h6 class="text-muted mb-1">Assigned Tasks</h6>
+                            <h4 class="mb-0">{{ object.assigned_tasks.count }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box bg-light p-3 rounded">
+                            <h6 class="text-muted mb-1">Created Tasks</h6>
+                            <h4 class="mb-0">{{ object.created_tasks.count }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box bg-light p-3 rounded">
+                            <h6 class="text-muted mb-1">Created Projects</h6>
+                            <h4 class="mb-0">{{ object.projects_created.count }}</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Warning Message -->
+                <div class="alert alert-warning">
+                    <h6><i class="fas fa-exclamation-circle me-2"></i>Important Notes:</h6>
+                    <ul class="mb-0 text-start">
+                        <li>This action cannot be undone</li>
+                        <li>The user will be permanently removed from the system</li>
+                        <li>All user data will be lost</li>
+                        <li>This may affect task assignments and project ownership</li>
+                    </ul>
+                </div>
+
+                <!-- Deletion Form -->
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-3 mt-4">
+                        <a href="{% url 'user_detail' object.pk %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-1"></i> Confirm Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Alternative Options -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-lightbulb me-2 text-golden"></i>Alternative Options</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-grid">
+                            <a href="{% url 'user_update' object.pk %}" class="btn btn-outline-warning">
+                                <i class="fas fa-edit me-1"></i> Edit Instead
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-grid">
+                            <a href="{% url 'user_list' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-arrow-left me-1"></i> Back to List
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-box {
+        transition: transform 0.3s ease;
+    }
+
+    .stat-box:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}

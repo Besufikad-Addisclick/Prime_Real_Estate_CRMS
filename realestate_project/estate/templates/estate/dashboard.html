@@ -1,0 +1,230 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}Dashboard - EstatePro{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
+{% block content_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's what's happening today.{% endblock %}
+
+{% block content %}
+<!-- Stats Cards Row -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card golden">
+            <div class="stats-icon">
+                <i class="fas fa-building"></i>
+            </div>
+            <div class="stats-value">{{ total_projects|default:"0" }}</div>
+            <div class="stats-label">Total Projects</div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card blue">
+            <div class="stats-icon">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <div class="stats-value">{{ active_tasks|default:"0" }}</div>
+            <div class="stats-label">Active Tasks</div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card green">
+            <div class="stats-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stats-value">{{ total_users|default:"0" }}</div>
+            <div class="stats-label">Total Users</div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card orange">
+            <div class="stats-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stats-value">{{ overdue_tasks|default:"0" }}</div>
+            <div class="stats-label">Overdue Tasks</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Projects -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-project-diagram"></i> Recent Projects
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Project Name</th>
+                                <th>Progress</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in recent_projects|slice:":5" %}
+                            <tr>
+                                <td><strong>{{ project.code }}</strong></td>
+                                <td>
+                                    <a href="{% url 'project_detail' project.pk %}" class="text-decoration-none">
+                                        {{ project.name|truncatechars:30 }}
+                                    </a>
+                                    <br>
+                                    <small class="text-muted">{{ project.project_type|title }}</small>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                            <div class="progress-bar bg-{{ project.overall_progress|progress_color }}"
+                                                 role="progressbar"
+                                                 style="width: {{ project.overall_progress }}%">
+                                            </div>
+                                        </div>
+                                        <span class="fw-bold">{{ project.overall_progress|floatformat:1 }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if project.status == 'active' %}success{% elif project.status == 'completed' %}info{% else %}warning{% endif %}">
+                                        {{ project.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'project_detail' project.pk %}" class="btn btn-sm btn-outline-golden">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4">
+                                    <i class="fas fa-inbox fa-2x text-muted mb-3"></i>
+                                    <p class="text-muted">No projects found</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{% url 'project_list' %}" class="btn btn-golden btn-sm">
+                        <i class="fas fa-list me-1"></i> View All Projects
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats & Tasks -->
+    <div class="col-xl-4 col-lg-5">
+        <!-- My Tasks -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tasks"></i> My Tasks
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for task in recent_tasks|slice:":5" %}
+                    <div class="list-group-item list-group-item-action border-0 px-0 py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-circle fa-xs text-{{ task.get_status_class }}"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="mb-1">{{ task.name|truncatechars:40 }}</h6>
+                                <small class="text-muted">{{ task.project.code }} • Due {{ task.expected_completion_date|date:"M d" }}</small>
+                            </div>
+                            <div class="flex-shrink-0">
+                                <span class="badge bg-{{ task.get_priority_class }}">{{ task.get_priority_display }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-check-circle fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">No tasks assigned</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{% url 'task_list' %}" class="btn btn-outline-golden btn-sm">
+                        <i class="fas fa-eye me-1"></i> View All Tasks
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt"></i> Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if perms.estate.add_project %}
+                    <a href="{% url 'project_create' %}" class="btn btn-golden">
+                        <i class="fas fa-plus me-2"></i> New Project
+                    </a>
+                    {% endif %}
+
+                    {% if perms.estate.add_projecttask %}
+                    <a href="{% url 'task_create' %}" class="btn btn-outline-golden">
+                        <i class="fas fa-tasks me-2"></i> New Task
+                    </a>
+                    {% endif %}
+
+                    {% if perms.auth.view_user %}
+                    <a href="{% url 'user_list' %}" class="btn btn-outline-golden">
+                        <i class="fas fa-users me-2"></i> Manage Users
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Project Progress Chart -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line"></i> Project Progress Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for data in progress_data %}
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-circle fa-lg text-{% if data.status == 'active' %}success{% elif data.status == 'completed' %}info{% elif data.status == 'planning' %}primary{% else %}warning{% endif %}"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h5 class="mb-0">{{ data.count }}</h5>
+                                <small class="text-muted">{{ data.status|title }} Projects</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

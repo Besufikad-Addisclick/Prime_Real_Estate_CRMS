@@ -1,0 +1,113 @@
+              <!-- estate/templates/estate/units/unittype_list.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}Unit Types{% endblock %}
+{% block page_title %}Unit Types{% endblock %}
+{% block page_subtitle %}Manage different types of units (1BHK, 2BHK, Type A, etc.){% endblock %}
+
+{% block page_actions %}
+{% if perms.estate.can_manage_unit_types %}
+<a href="{% url 'unittype_create' %}" class="btn btn-golden">
+    <i class="fas fa-plus me-1"></i> Add Unit Type
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Code</th>
+                        <th>Description</th>
+                        <th>Units</th>
+                        <th>Available</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit_type in unit_types %}
+                    <tr>
+                        <td>
+                            <strong>{{ unit_type.name }}</strong>
+                        </td>
+                        <td>
+                            <code>{{ unit_type.code }}</code>
+                        </td>
+                        <td>
+                            {{ unit_type.description|truncatechars:50|default:"-" }}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ unit_type.unit_count }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-success">{{ unit_type.available_count }}</span>
+                        </td>
+                        <td>
+                            {% if unit_type.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="#"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="View Units"
+                                   data-bs-toggle="tooltip">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if perms.estate.can_manage_unit_types %}
+                                <a href="{% url 'unittype_update' unit_type.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                                {% if perms.estate.can_manage_unit_types and unit_type.unit_count == 0 %}
+                                <a href="{% url 'unittype_delete' unit_type.pk %}"
+                                   class="btn btn-sm btn-outline-danger"
+                                   title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <i class="fas fa-layer-group fa-3x text-muted mb-3"></i>
+                            <h5>No unit types found</h5>
+                            <p class="text-muted">Add your first unit type to get started</p>
+                            {% if perms.estate.can_manage_unit_types %}
+                            <a href="{% url 'unittype_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Add First Unit Type
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    })
+});
+</script>
+{% endblock %}

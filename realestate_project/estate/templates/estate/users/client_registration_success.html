@@ -1,0 +1,105 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}Registration Successful - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card text-center">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0">
+                    <i class="fas fa-check-circle me-2"></i>Registration Successful!
+                </h3>
+            </div>
+
+            <div class="card-body py-5">
+                <div class="mb-4">
+                    <div class="success-icon mb-3">
+                        <i class="fas fa-user-check fa-5x text-success"></i>
+                    </div>
+
+                    <h4 class="text-success mb-3">Welcome, {{ request.user.first_name }}!</h4>
+
+                    <p class="lead mb-4">
+                        Your client account has been created successfully.
+                    </p>
+                </div>
+
+                <div class="alert alert-info mb-4">
+                    <h5 class="alert-heading mb-3">
+                        <i class="fas fa-envelope me-2"></i>Check Your Email
+                    </h5>
+                    <p class="mb-2">
+                        We've sent a welcome email to <strong>{{ request.user.email }}</strong>
+                        with important information about your account.
+                    </p>
+                    <p class="mb-0">
+                        Please check your inbox (and spam folder) for this email.
+                    </p>
+                </div>
+
+                <div class="row text-start mb-4">
+                    <div class="col-12">
+                        <h5 class="text-golden mb-3">
+                            <i class="fas fa-rocket me-2"></i>What You Can Do Now:
+                        </h5>
+                        <ul class="list-group">
+                            <li class="list-group-item border-0">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>Browse Properties:</strong> View all available units
+                            </li>
+                            <li class="list-group-item border-0">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>Schedule Visits:</strong> Book appointments to visit properties
+                            </li>
+                            <li class="list-group-item border-0">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>Track Investments:</strong> Monitor your property investments
+                            </li>
+                            <li class="list-group-item border-0">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>Receive Updates:</strong> Get notified about new properties
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-center">
+                    <a href="{% url 'dashboard' %}" class="btn btn-golden btn-lg me-md-2">
+                        <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                    </a>
+                    <a href="{% url 'client_profile' %}" class="btn btn-outline-golden btn-lg">
+                        <i class="fas fa-user-edit me-2"></i>Complete Your Profile
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-footer text-muted">
+                <p class="mb-0">
+                    Need help? <a href="#" class="text-golden">Contact our support team</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .success-icon {
+        animation: bounce 1s ease-in-out;
+    }
+
+    @keyframes bounce {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+
+    .list-group-item {
+        padding: 0.75rem 0;
+        background: transparent;
+    }
+
+    .btn-golden {
+        padding: 0.75rem 2rem;
+    }
+</style>
+{% endblock %}

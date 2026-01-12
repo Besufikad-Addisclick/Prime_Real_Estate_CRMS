@@ -1,0 +1,714 @@
+<!-- estate/templates/estate/subcontractor_payments/payment_form.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{{ action }} Sub-Contractor Payment{% endblock %}
+{% block page_title %}<i class="fas fa-file-invoice-dollar me-2"></i>{{ action }} Sub-Contractor Payment{% endblock %}
+{% block page_subtitle %}{% if action == 'Create' %}Create a new sub-contractor payment record{% else %}Edit payment record details{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'subcontractor_payment_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to List
+</a>
+<button type="submit" form="paymentForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if action == 'Create' %}Create{% else %}Update{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="paymentForm" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Main Form -->
+            <div class="col-lg-8">
+                <!-- Basic Information -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Basic Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Sub-Contractor Name -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Sub-Contractor Name *</label>
+                                {{ form.sub_contractor_name }}
+                                {% if form.sub_contractor_name.errors %}
+                                <div class="text-danger small">{{ form.sub_contractor_name.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Service Type -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Service Type *</label>
+                                {{ form.service_type }}
+                                {% if form.service_type.errors %}
+                                <div class="text-danger small">{{ form.service_type.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Phone -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Phone</label>
+                                {{ form.phone }}
+                                <small class="text-muted">Optional contact number</small>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Status *</label>
+                                {{ form.status }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project Details -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-building me-2"></i>Project Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Project -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Project *</label>
+                                {{ form.project }}
+                                {% if form.project.errors %}
+                                <div class="text-danger small">{{ form.project.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Project Unit -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Project Unit</label>
+                                {{ form.project_unit }}
+                                <small class="text-muted">Optional - leave blank for project-wide work</small>
+                            </div>
+
+                            <!-- Work Description -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Work Description</label>
+                                {{ form.work_description }}
+                                <small class="text-muted">Describe the work to be done by the sub-contractor</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Information -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>Financial Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Contract Amount -->
+                            <div class="col-md-6">
+                <label class="form-label fw-bold">Contract Amount *</label>
+                <div class="input-group">
+                    <span class="input-group-text">$</span>
+                    {{ form.contract_amount }}
+                </div>
+                {% if form.contract_amount.errors %}
+                <div class="text-danger small">{{ form.contract_amount.errors }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Actual Paid Amount -->
+            <div class="col-md-6">
+                <label class="form-label fw-bold">Actual Paid Amount</label>
+                <div class="input-group">
+                    <span class="input-group-text">$</span>
+                    {{ form.actual_paid_amount }}
+                </div>
+                <small class="text-muted">Amount already paid to sub-contractor</small>
+            </div>
+
+                            <!-- Payment Details -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Payment Date</label>
+                                {{ form.payment_date }}
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Payment Method</label>
+                                {{ form.payment_method }}
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Payment Reference</label>
+                                {{ form.payment_reference }}
+                            </div>
+
+                            <!-- Balance Display -->
+                            <div class="col-md-12">
+                                <div class="alert alert-info mt-3">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <strong>Contract Amount:</strong>
+                                            <span id="contractAmountDisplay">$0.00</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <strong>Paid Amount:</strong>
+                                            <span id="paidAmountDisplay">$0.00</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <strong>Balance Due:</strong>
+                                            <span id="balanceDueDisplay" class="fw-bold">$0.00</span>
+                                        </div>
+                                    </div>
+                                    <div class="progress mt-2" style="height: 10px;">
+                                        <div class="progress-bar bg-success" id="progressBar" style="width: 0%"></div>
+                                    </div>
+                                    <small class="d-block mt-1" id="progressText">0% paid</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-alt me-2"></i>Timeline
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Start Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Start Date *</label>
+                                {{ form.start_date }}
+                                {% if form.start_date.errors %}
+                                <div class="text-danger small">{{ form.start_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- End Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">End Date *</label>
+                                {{ form.end_date }}
+                                {% if form.end_date.errors %}
+                                <div class="text-danger small">{{ form.end_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Duration Display -->
+                            <div class="col-md-12">
+                                <div class="alert alert-secondary mt-2">
+                                    <strong>Contract Duration:</strong>
+                                    <span id="durationDisplay">0 days</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-sticky-note me-2"></i>Additional Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Notes -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Notes</label>
+                                {{ form.notes }}
+                                <small class="text-muted">Any additional notes or comments</small>
+                            </div>
+
+                            <!-- Attachment -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Attachment</label>
+                                {{ form.attachment }}
+                                <small class="text-muted">Upload contract, invoice, or related documents</small>
+                                {% if form.instance.attachment %}
+                                <div class="mt-2">
+                                    <strong>Current file:</strong>
+                                    <a href="{{ form.instance.attachment.url }}" target="_blank">
+                                        {{ form.instance.attachment.name|slice:"-30:" }}
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Summary & Actions -->
+            <div class="col-lg-4">
+                <!-- Summary Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Payment Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Sub-Contractor</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Name:</span>
+                                <strong id="summarySubContractor">Not set</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Service Type</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Type:</span>
+                                <strong id="summaryServiceType">Not set</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Project</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Project:</span>
+                                <strong id="summaryProject">Not set</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Financial Summary</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Contract:</span>
+                                <strong id="summaryContractAmount">$0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Paid:</span>
+                                <strong id="summaryPaidAmount">$0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Balance:</span>
+                                <strong id="summaryBalance" class="text-danger">$0.00</strong>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Timeline</small>
+                            <div>
+                                <strong id="summaryStartDate">Not set</strong>
+                                <br>
+                                <small class="text-muted">to</small>
+                                <br>
+                                <strong id="summaryEndDate">Not set</strong>
+                                <br>
+                                <small class="text-muted" id="summaryDuration">0 days</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Status</small>
+                            <div>
+                                <span class="badge" id="summaryStatus">Not set</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Card -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Tips</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Service Types:</strong> Choose the appropriate service type for proper categorization.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Timeline:</strong> Ensure realistic dates considering work complexity.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Attachments:</strong> Upload contracts and invoices for documentation.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Errors -->
+        {% if form.errors %}
+        <div class="card border-danger mb-4">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Form Errors</h6>
+            </div>
+            <div class="card-body">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                    <div class="alert alert-danger">
+                        <strong>{{ field.label }}:</strong> {{ error }}
+                    </div>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ error }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'subcontractor_payment_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i>
+                        {% if action == 'Create' %}Create Payment Record{% else %}Update Payment Record{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get form elements
+    const subContractorInput = document.getElementById('id_sub_contractor_name');
+    const serviceTypeSelect = document.getElementById('id_service_type');
+    const projectSelect = document.getElementById('id_project');
+    const unitSelect = document.getElementById('id_project_unit');
+    const contractAmountInput = document.getElementById('id_contract_amount');
+    const paidAmountInput = document.getElementById('id_actual_paid_amount');
+    const startDateInput = document.getElementById('id_start_date');
+    const endDateInput = document.getElementById('id_end_date');
+    const statusSelect = document.getElementById('id_status');
+
+    // Summary elements
+    const summarySubContractor = document.getElementById('summarySubContractor');
+    const summaryServiceType = document.getElementById('summaryServiceType');
+    const summaryProject = document.getElementById('summaryProject');
+    const summaryContractAmount = document.getElementById('summaryContractAmount');
+    const summaryPaidAmount = document.getElementById('summaryPaidAmount');
+    const summaryBalance = document.getElementById('summaryBalance');
+    const summaryStartDate = document.getElementById('summaryStartDate');
+    const summaryEndDate = document.getElementById('summaryEndDate');
+    const summaryDuration = document.getElementById('summaryDuration');
+    const summaryStatus = document.getElementById('summaryStatus');
+
+    // Financial display elements
+    const contractAmountDisplay = document.getElementById('contractAmountDisplay');
+    const paidAmountDisplay = document.getElementById('paidAmountDisplay');
+    const balanceDueDisplay = document.getElementById('balanceDueDisplay');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const durationDisplay = document.getElementById('durationDisplay');
+
+    // Update summary when inputs change
+    function updateSummary() {
+        // Sub-contractor name
+        if (subContractorInput && subContractorInput.value) {
+            summarySubContractor.textContent = subContractorInput.value;
+        } else {
+            summarySubContractor.textContent = 'Not set';
+        }
+
+        // Service type
+        if (serviceTypeSelect && serviceTypeSelect.value) {
+            summaryServiceType.textContent = serviceTypeSelect.options[serviceTypeSelect.selectedIndex].text;
+        } else {
+            summaryServiceType.textContent = 'Not set';
+        }
+
+        // Project
+        if (projectSelect && projectSelect.value) {
+            summaryProject.textContent = projectSelect.options[projectSelect.selectedIndex].text;
+        } else {
+            summaryProject.textContent = 'Not set';
+        }
+
+        // Financial summary
+        const contractAmount = contractAmountInput ? parseFloat(contractAmountInput.value || 0) : 0;
+        const paidAmount = paidAmountInput ? parseFloat(paidAmountInput.value || 0) : 0;
+        const balance = contractAmount - paidAmount;
+
+        summaryContractAmount.textContent = '$' + contractAmount.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        summaryPaidAmount.textContent = '$' + paidAmount.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        summaryBalance.textContent = '$' + balance.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        // Financial display
+        contractAmountDisplay.textContent = '$' + contractAmount.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        paidAmountDisplay.textContent = '$' + paidAmount.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        balanceDueDisplay.textContent = '$' + balance.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        // Progress bar
+        let progressPercentage = 0;
+        if (contractAmount > 0) {
+            progressPercentage = (paidAmount / contractAmount) * 100;
+        }
+
+        if (progressBar) {
+            progressBar.style.width = progressPercentage + '%';
+            progressText.textContent = progressPercentage.toFixed(2) + '% paid';
+
+            // Update progress bar color based on percentage
+            if (progressPercentage < 30) {
+                progressBar.className = 'progress-bar bg-danger';
+            } else if (progressPercentage < 70) {
+                progressBar.className = 'progress-bar bg-warning';
+            } else if (progressPercentage < 100) {
+                progressBar.className = 'progress-bar bg-info';
+            } else {
+                progressBar.className = 'progress-bar bg-success';
+            }
+        }
+
+        // Timeline
+        if (startDateInput && startDateInput.value) {
+            const startDate = new Date(startDateInput.value);
+            summaryStartDate.textContent = startDate.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        } else {
+            summaryStartDate.textContent = 'Not set';
+        }
+
+        if (endDateInput && endDateInput.value) {
+            const endDate = new Date(endDateInput.value);
+            summaryEndDate.textContent = endDate.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        } else {
+            summaryEndDate.textContent = 'Not set';
+        }
+
+        // Calculate duration
+        if (startDateInput && startDateInput.value && endDateInput && endDateInput.value) {
+            const start = new Date(startDateInput.value);
+            const end = new Date(endDateInput.value);
+            const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+
+            summaryDuration.textContent = duration + ' days';
+            if (durationDisplay) durationDisplay.textContent = duration + ' days';
+        } else {
+            summaryDuration.textContent = '0 days';
+            if (durationDisplay) durationDisplay.textContent = '0 days';
+        }
+
+        // Status
+        if (statusSelect && statusSelect.value) {
+            const statusText = statusSelect.options[statusSelect.selectedIndex].text;
+            summaryStatus.textContent = statusText;
+
+            // Set badge color based on status
+            const statusColors = {
+                'active': 'bg-warning',
+                'completed': 'bg-success',
+                'cancelled': 'bg-danger'
+            };
+
+            summaryStatus.className = 'badge ' + (statusColors[statusSelect.value] || 'bg-secondary');
+        } else {
+            summaryStatus.textContent = 'Not set';
+            summaryStatus.className = 'badge bg-secondary';
+        }
+    }
+
+    // Add event listeners to all form fields
+    const formElements = [
+        subContractorInput, serviceTypeSelect, projectSelect, unitSelect,
+        contractAmountInput, paidAmountInput, startDateInput, endDateInput, statusSelect
+    ];
+
+    formElements.forEach(element => {
+        if (element) {
+            element.addEventListener('change', updateSummary);
+            element.addEventListener('input', updateSummary);
+        }
+    });
+
+    // Dynamic unit loading based on project selection - FIXED
+    if (projectSelect && unitSelect) {
+        projectSelect.addEventListener('change', function() {
+            const projectId = this.value;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            if (projectId) {
+                // Disable unit select while loading
+                unitSelect.disabled = true;
+                unitSelect.innerHTML = '<option value="">Loading units...</option>';
+
+                // Fetch units via AJAX with proper headers
+                fetch(`/ajax/get-units-by-project2/?project_id=${projectId}`, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': csrfToken
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Units loaded:', data); // Debug log
+                    unitSelect.innerHTML = '<option value="">Select Unit (Optional)</option>';
+
+                    if (data && data.length > 0) {
+                        data.forEach(unit => {
+                            const option = document.createElement('option');
+                            option.value = unit.id;
+                            option.textContent = `Unit ${unit.unit_number}`;
+                            if (unit.base_price) {
+                                option.textContent += ` - $${parseFloat(unit.base_price).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                            }
+                            unitSelect.appendChild(option);
+                        });
+                    } else {
+                        const option = document.createElement('option');
+                        option.value = "";
+                        option.textContent = "No units found for this project";
+                        unitSelect.appendChild(option);
+                    }
+
+                    unitSelect.disabled = false;
+                    updateSummary();
+                })
+                .catch(error => {
+                    console.error('Error loading units:', error);
+                    unitSelect.innerHTML = '<option value="">Error loading units</option>';
+                    unitSelect.disabled = false;
+
+                    // Show error message
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'alert alert-danger mt-2';
+                    errorDiv.textContent = 'Failed to load units. Please try again.';
+                    unitSelect.parentNode.appendChild(errorDiv);
+                });
+            } else {
+                unitSelect.innerHTML = '<option value="">Select project first</option>';
+                unitSelect.disabled = true;
+                updateSummary();
+            }
+        });
+    }
+
+    // Validate dates
+    if (startDateInput && endDateInput) {
+        function validateDates() {
+            if (startDateInput.value && endDateInput.value) {
+                const start = new Date(startDateInput.value);
+                const end = new Date(endDateInput.value);
+
+                if (end < start) {
+                    endDateInput.setCustomValidity('End date cannot be before start date');
+                } else {
+                    endDateInput.setCustomValidity('');
+                }
+            }
+        }
+
+        startDateInput.addEventListener('change', validateDates);
+        endDateInput.addEventListener('change', validateDates);
+    }
+
+    // Validate amounts
+    if (contractAmountInput && paidAmountInput) {
+        function validateAmounts() {
+            const contractAmount = parseFloat(contractAmountInput.value || 0);
+            const paidAmount = parseFloat(paidAmountInput.value || 0);
+
+            if (paidAmount > contractAmount) {
+                paidAmountInput.setCustomValidity('Paid amount cannot exceed contract amount');
+            } else {
+                paidAmountInput.setCustomValidity('');
+            }
+        }
+
+        contractAmountInput.addEventListener('input', validateAmounts);
+        paidAmountInput.addEventListener('input', validateAmounts);
+    }
+
+    // Initialize summary
+    updateSummary();
+
+    // Initialize project change if project is pre-selected
+    if (projectSelect && projectSelect.value) {
+        projectSelect.dispatchEvent(new Event('change'));
+    }
+
+    // Auto-fill today's date for start date if not set
+    if (startDateInput && !startDateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        startDateInput.value = today;
+
+        // Set end date to 30 days from today
+        const endDate = new Date();
+        endDate.setDate(endDate.getDate() + 30);
+        const endDateString = endDate.toISOString().split('T')[0];
+
+        if (endDateInput && !endDateInput.value) {
+            endDateInput.value = endDateString;
+        }
+
+        updateSummary();
+    }
+});
+</script>
+{% endblock %}

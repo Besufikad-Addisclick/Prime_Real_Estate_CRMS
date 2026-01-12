@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #FFD700; color: #000; padding: 20px; text-align: center; }
+        .content { padding: 20px; background-color: #f9f9f9; }
+        .footer { text-align: center; padding: 20px; font-size: 12px; color: #666; }
+        .payment-details { background-color: #fff; padding: 15px; border: 1px solid #ddd; margin: 15px 0; }
+        .button { display: inline-block; padding: 10px 20px; background-color: #FFD700; color: #000; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Payment Request</h1>
+            <p>EstatePro - Real Estate Management</p>
+        </div>
+
+        <div class="content">
+            <h2>Dear {{ unit.client_name }},</h2>
+
+            <p>A new payment request has been generated for your unit:</p>
+
+            <div class="payment-details">
+                <h3>Payment Details</h3>
+                <p><strong>Reference Number:</strong> {{ payment_request.reference_number }}</p>
+                <p><strong>Project:</strong> {{ project.name }} ({{ project.code }})</p>
+                <p><strong>Unit:</strong> {{ unit.unit_number }}</p>
+                <p><strong>Payment Type:</strong> {{ payment_request.payment_trigger.name }}</p>
+                <p><strong>Amount Due:</strong> ${{ payment_request.amount }}</p>
+                <p><strong>Due Date:</strong> {{ due_date|date:"F d, Y" }}</p>
+            </div>
+
+            <p>Please make the payment before the due date to avoid any delays.</p>
+
+            <div style="text-align: center; margin: 25px 0;">
+                <a href="#" class="button">View Payment Details</a>
+            </div>
+
+            <p>If you have any questions, please contact your sales agent or our customer service.</p>
+
+            <p>Best regards,<br>
+            EstatePro Management Team</p>
+        </div>
+
+        <div class="footer">
+            <p>This is an automated email. Please do not reply to this message.</p>
+            <p>&copy; {{ current_year }} EstatePro. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

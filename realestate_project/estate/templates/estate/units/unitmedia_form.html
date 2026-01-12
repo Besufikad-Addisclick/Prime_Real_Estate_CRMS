@@ -1,0 +1,231 @@
+{% extends 'estate/base.html' %}
+{% load static %}
+
+{% block title %}Upload Media - {{ unit.unit_number }}{% endblock %}
+{% block page_title %}Upload Media{% endblock %}
+{% block page_subtitle %}{{ unit.project.name }} • Unit {{ unit.unit_number }}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'unit_detail' unit.pk %}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Unit
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-dark">
+                <h5 class="mb-0"><i class="fas fa-cloud-upload-alt me-2"></i>Upload Media</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="mediaForm">
+                    {% csrf_token %}
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <strong>Please correct the errors below:</strong>
+                        <ul>
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <li>{{ field|title }}: {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <!-- Media Type Selection -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="{{ form.media_type.id_for_label }}" class="form-label">Media Type *</label>
+                                {{ form.media_type }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Common Fields -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="{{ form.title.id_for_label }}" class="form-label">Title *</label>
+                                {{ form.title }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                                {{ form.description }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Fields based on Media Type -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <!-- Image Upload Field -->
+                            <div class="form-group" id="imageField">
+                                <label for="{{ form.image.id_for_label }}" class="form-label">Image</label>
+                                {{ form.image }}
+                            </div>
+
+                            <!-- Video URL Field -->
+                            <div class="form-group" id="videoField" style="display: none;">
+                                <label for="{{ form.video_url.id_for_label }}" class="form-label">Video URL</label>
+                                {{ form.video_url }}
+                                <small class="form-text text-muted">Enter YouTube, Vimeo, or other video URL</small>
+                            </div>
+
+                            <!-- File Upload Field -->
+                            <div class="form-group" id="fileField" style="display: none;">
+                                <label for="{{ form.file.id_for_label }}" class="form-label">File</label>
+                                {{ form.file }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="form-check mb-3">
+                                {{ form.is_floor_plan }}
+                                <label for="{{ form.is_floor_plan.id_for_label }}" class="form-check-label">
+                                    Mark as Floor Plan
+                                </label>
+                            </div>
+                            <div class="form-check mb-3">
+                                {{ form.is_featured }}
+                                <label for="{{ form.is_featured.id_for_label }}" class="form-check-label">
+                                    Mark as Featured
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.sequence.id_for_label }}" class="form-label">Display Order</label>
+                                {{ form.sequence }}
+                                <small class="form-text text-muted">Lower numbers appear first</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Buttons -->
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'unit_detail' unit.pk %}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-1"></i> Cancel
+                                </a>
+                                <div>
+                                    <button type="submit" class="btn btn-success me-2">
+                                        <i class="fas fa-save me-1"></i> Save
+                                    </button>
+                                    <button type="submit" name="add_another" class="btn btn-primary">
+                                        <i class="fas fa-plus me-1"></i> Save & Add Another
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Tips -->
+        <div class="card mt-4">
+            <div class="card-header bg-dark">
+                <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Tips</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-image text-info me-2"></i>Photos</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>Max size: 10MB</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Formats: JPG, PNG, GIF</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-film text-warning me-2"></i>Videos</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>YouTube URLs supported</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Vimeo URLs supported</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Dynamic Fields -->
+<script>
+    function toggleFields() {
+        const mediaType = document.getElementById('{{ form.media_type.id_for_label }}').value;
+        const imageField = document.getElementById('imageField');
+        const videoField = document.getElementById('videoField');
+        const fileField = document.getElementById('fileField');
+
+        // Hide all fields first
+        imageField.style.display = 'none';
+        videoField.style.display = 'none';
+        fileField.style.display = 'none';
+
+        // Show relevant field based on media type
+        if (mediaType === 'photo' || mediaType === 'floor_plan') {
+            imageField.style.display = 'block';
+        } else if (mediaType === 'video') {
+            videoField.style.display = 'block';
+        } else if (mediaType === 'document' || mediaType === 'other') {
+            fileField.style.display = 'block';
+        }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleFields();
+
+        // Add event listener for media type change
+        document.getElementById('{{ form.media_type.id_for_label }}').addEventListener('change', toggleFields);
+    });
+</script>
+
+<style>
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--light-text);
+    }
+
+    .form-control, .form-select {
+        background-color: var(--dark-bg);
+        border: 1px solid #495057;
+        color: var(--light-text);
+    }
+
+    .form-control:focus, .form-select:focus {
+        background-color: var(--dark-bg);
+        border-color: var(--golden-primary);
+        color: var(--light-text);
+        box-shadow: 0 0 0 0.25rem rgba(212, 175, 55, 0.25);
+    }
+
+    .form-check-input:checked {
+        background-color: var(--golden-primary);
+        border-color: var(--golden-primary);
+    }
+
+    .alert-danger {
+        background-color: rgba(220, 53, 69, 0.1);
+        border-color: #dc3545;
+    }
+</style>
+{% endblock %}

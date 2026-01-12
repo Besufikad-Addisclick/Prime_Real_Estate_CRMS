@@ -1,0 +1,294 @@
+<!-- estate/templates/estate/payments/paymentschedule_edit.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'paymentschedule_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to List
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-golden text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>Edit Payment Schedule
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Schedule Information Card -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6 class="card-title text-golden">Schedule Information</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <small class="text-muted">Schedule #</small>
+                                <p class="mb-2">
+                                    <strong>#{{ schedule.schedule_number }}</strong>
+                                    <span class="badge bg-secondary ms-2">{{ schedule.percentage_of_total|floatformat:1 }}% of total</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">Client</small>
+                                <p class="mb-2">
+                                    <a href="{% url 'client_detail' schedule.client.pk %}">
+                                        {{ schedule.client.get_full_name }}
+                                    </a>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">Unit</small>
+                                <p class="mb-2">
+                                    <a href="{% url 'unit_detail' schedule.unit.pk %}">
+                                        {{ schedule.unit.unit_number }} - {{ schedule.unit.project.name }}
+                                    </a>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">Original Amount</small>
+                                <p class="mb-2 text-golden">
+                                    <strong>${{ schedule.amount|floatformat:2|intcomma }}</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Form -->
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                        {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.description.id_for_label }}" class="form-label">
+                                {{ form.description.label }}
+                                {% if form.description.field.required %}<span class="text-danger">*</span>{% endif %}
+                            </label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.description.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ form.amount.id_for_label }}" class="form-label">
+                                {{ form.amount.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.amount }}
+                            </div>
+                            <small class="form-text text-muted">
+                                Original: ${{ schedule.amount|floatformat:2|intcomma }}
+                                {% if schedule.percentage_of_total %}
+                                ({{ schedule.percentage_of_total|floatformat:1 }}% of unit price)
+                                {% endif %}
+                            </small>
+                            {% if form.amount.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.amount.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.due_date.id_for_label }}" class="form-label">
+                                {{ form.due_date.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.due_date }}
+                            <small class="form-text text-muted">
+                                Original: {{ schedule.due_date|date:"M d, Y" }}
+                                {% if schedule.is_overdue %}
+                                <span class="text-danger">(Overdue)</span>
+                                {% endif %}
+                            </small>
+                            {% if form.due_date.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.due_date.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ form.status.id_for_label }}" class="form-label">
+                                {{ form.status.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.status }}
+                            <small class="form-text text-muted">
+                                Current:
+                                <span class="badge bg-{% if schedule.status == 'paid' %}success{% elif schedule.status == 'overdue' %}danger{% elif schedule.status == 'due' %}warning{% else %}secondary{% endif %}">
+                                    {{ schedule.get_status_display }}
+                                </span>
+                            </small>
+                            {% if form.status.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.status.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Payment Request Information -->
+                    {% if schedule.payment_request %}
+                    <div class="alert alert-info mb-4">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-file-invoice-dollar me-1"></i>
+                            Linked Payment Request
+                        </h6>
+                        <p class="mb-1">
+                            <strong>Reference:</strong>
+                            <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}">
+                                {{ schedule.payment_request.reference_number }}
+                            </a>
+                        </p>
+                        <p class="mb-1">
+                            <strong>Status:</strong>
+                            <span class="badge bg-{% if schedule.payment_request.status == 'paid' %}success{% elif schedule.payment_request.status == 'overdue' %}danger{% elif schedule.payment_request.status == 'sent' %}info{% else %}secondary{% endif %}">
+                                {{ schedule.payment_request.get_status_display }}
+                            </span>
+                        </p>
+                        <p class="mb-0">
+                            <strong>Amount Paid:</strong> ${{ schedule.payment_request.amount_paid|floatformat:2|intcomma }}
+                            {% if schedule.payment_request.amount_paid > 0 %}
+                            ({{ schedule.payment_request.percentage|floatformat:1 }}% of request)
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Warning about linked payment request -->
+                    {% if schedule.payment_request and schedule.amount != schedule.payment_request.amount %}
+                    <div class="alert alert-warning mb-4">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> Changing the amount will also update the linked payment request
+                        ({{ schedule.payment_request.reference_number }}) from ${{ schedule.payment_request.amount|floatformat:2 }}
+                        to ${{ schedule.amount|floatformat:2 }}.
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'paymentschedule_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-save me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar with Stats -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2 text-golden"></i>Schedule Details</h6>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Created:</dt>
+                    <dd class="col-sm-7">{{ schedule.created_at|date:"M d, Y" }}</dd>
+
+                    <dt class="col-sm-5">Last Updated:</dt>
+                    <dd class="col-sm-7">{{ schedule.updated_at|date:"M d, Y" }}</dd>
+
+                    <dt class="col-sm-5">Created By:</dt>
+                    <dd class="col-sm-7">{{ schedule.created_by.get_full_name|default:"Unknown" }}</dd>
+
+                    <dt class="col-sm-5">Unit Price:</dt>
+                    <dd class="col-sm-7">${{ schedule.unit.base_price|floatformat:2|intcomma }}</dd>
+
+                    <dt class="col-sm-5">Percentage:</dt>
+                    <dd class="col-sm-7">{{ schedule.percentage_of_total|floatformat:1 }}%</dd>
+
+                    {% if schedule.payment_request %}
+                    <dt class="col-sm-5">Payment Request:</dt>
+                    <dd class="col-sm-7">
+                        <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
+                           class="badge bg-info text-decoration-none">
+                            {{ schedule.payment_request.reference_number }}
+                        </a>
+                    </dd>
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bolt me-2 text-golden"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if can_update_status %}
+                    <form method="post" action="{% url 'paymentschedule_update_status' schedule.pk %}" class="mb-2">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <select name="status" class="form-select" onchange="this.form.submit()">
+                                <option value="">Quick Status Update</option>
+                                {% for value, label in schedule.PAYMENT_STATUS_CHOICES %}
+                                <option value="{{ value }}" {% if schedule.status == value %}selected{% endif %}>
+                                    Mark as {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                    {% endif %}
+
+                    {% if schedule.can_create_payment_request and perms.estate.can_send_payment_requests %}
+                    <a href="{% url 'create_payment_request' schedule.pk %}" class="btn btn-outline-success">
+                        <i class="fas fa-file-invoice-dollar me-1"></i> Create Payment Request
+                    </a>
+                    {% endif %}
+
+                    {% if schedule.payment_request %}
+                    <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
+                       class="btn btn-outline-info">
+                        <i class="fas fa-external-link-alt me-1"></i> View Payment Request
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control:focus, .form-select:focus {
+        border-color: var(--golden-primary);
+        box-shadow: 0 0 0 0.25rem rgba(255, 215, 0, 0.25);
+    }
+</style>
+{% endblock %}

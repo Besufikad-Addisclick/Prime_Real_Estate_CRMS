@@ -1,0 +1,551 @@
+<!-- estate/templates/estate/payments/paymentschedule_detail.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load custom_filters %}
+
+{% block title %}Payment Schedule #{{ schedule.schedule_number }}{% endblock %}
+{% block page_title %}Payment Schedule Details{% endblock %}
+{% block page_subtitle %}View complete details of payment schedule{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'paymentschedule_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to List
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-invoice me-2"></i>Schedule Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Status Alert -->
+                <div class="alert alert-{% if schedule.status == 'paid' %}success{% elif schedule.status == 'overdue' %}danger{% elif schedule.status == 'due' %}warning{% else %}info{% endif %} mb-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="alert-heading mb-1">Status: {{ schedule.get_status_display }}</h6>
+                            <p class="mb-0 small">
+                                {% if schedule.status == 'paid' %}
+                                <i class="fas fa-check-circle me-1"></i>This payment has been completed.
+                                {% elif schedule.status == 'overdue' %}
+                                <i class="fas fa-exclamation-circle me-1"></i>This payment is overdue.
+                                {% elif schedule.status == 'due' %}
+                                <i class="fas fa-clock me-1"></i>This payment is currently due.
+                                {% elif schedule.status == 'pending' %}
+                                <i class="fas fa-clock me-1"></i>This payment is pending.
+                                {% elif schedule.status == 'upcoming' %}
+                                <i class="fas fa-calendar me-1"></i>This payment is upcoming.
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-{% if schedule.status == 'paid' %}success{% elif schedule.status == 'overdue' %}danger{% elif schedule.status == 'due' %}warning{% else %}secondary{% endif %} fs-6">
+                                {{ schedule.get_status_display|upper }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basic Information -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-calendar-alt me-2 text-golden"></i>Schedule Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Schedule #</dt>
+                                    <dd class="col-sm-7">
+                                        <strong>#{{ schedule.schedule_number }}</strong>
+                                        <span class="badge bg-secondary ms-2">{{ schedule.percentage_of_total|floatformat:1 }}% of total</span>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Description</dt>
+                                    <dd class="col-sm-7">{{ schedule.description }}</dd>
+
+                                    <dt class="col-sm-5">Amount</dt>
+                                    <dd class="col-sm-7 text-golden">
+                                        <strong>${{ schedule.amount|floatformat:2|intcomma }}</strong>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Due Date</dt>
+                                    <dd class="col-sm-7">
+                                        {{ schedule.due_date|date:"F d, Y" }}
+                                        {% if schedule.is_overdue %}
+                                        <span class="badge bg-danger ms-2">Overdue</span>
+                                        {% endif %}
+                                    </dd>
+
+                                    <dt class="col-sm-5">Days Remaining</dt>
+                                    <dd class="col-sm-7">
+                                        {% with days_remaining=schedule.days_remaining %}
+                                            {% if days_remaining > 0 %}
+                                                <span class="text-success">{{ days_remaining }} days</span>
+                                            {% elif days_remaining == 0 %}
+                                                <span class="text-warning">Due today</span>
+                                            {% else %}
+                                                <span class="text-danger">{{ days_remaining|abs }} days overdue</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-user me-2 text-golden"></i>Client Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Client</dt>
+                                    <dd class="col-sm-7">
+                                        <a href="{% url 'client_detail' schedule.client.pk %}" class="text-decoration-none">
+                                            {{ schedule.client.get_full_name }}
+                                        </a>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Email</dt>
+                                    <dd class="col-sm-7">
+                                        <a href="mailto:{{ schedule.client.email }}" class="text-decoration-none">
+                                            {{ schedule.client.email }}
+                                        </a>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Contact</dt>
+                                    <dd class="col-sm-7">{{ schedule.client.contact|default:"Not provided" }}</dd>
+
+                                    <dt class="col-sm-5">Client Status</dt>
+                                    <dd class="col-sm-7">
+                                        <span class="badge bg-{% if schedule.client.client_status == 'active' %}success{% elif schedule.client.client_status == 'inactive' %}warning{% else %}secondary{% endif %}">
+                                            {{ schedule.client.get_client_status_display|default:"Active" }}
+                                        </span>
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unit Information -->
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-building me-2 text-golden"></i>Unit Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Unit Number</dt>
+                                    <dd class="col-sm-7">
+                                        <a href="{% url 'unit_detail' schedule.unit.pk %}" class="text-decoration-none">
+                                            {{ schedule.unit.unit_number }}
+                                        </a>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Project</dt>
+                                    <dd class="col-sm-7">
+                                        <a href="{% url 'project_detail' schedule.unit.project.pk %}" class="text-decoration-none">
+                                            {{ schedule.unit.project.name }}
+                                        </a>
+                                        <small class="text-muted d-block">({{ schedule.unit.project.code }})</small>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Floor</dt>
+                                    <dd class="col-sm-7">Floor {{ schedule.unit.floor_number }}</dd>
+
+                                    <dt class="col-sm-5">Unit Type</dt>
+                                    <dd class="col-sm-7">{{ schedule.unit.unit_type_ref.name|default:"Not specified" }}</dd>
+                                </dl>
+                            </div>
+                            <div class="col-md-6">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Unit Price</dt>
+                                    <dd class="col-sm-7">${{ schedule.unit.base_price|floatformat:2|intcomma }}</dd>
+
+                                    <dt class="col-sm-5">Payment Plan</dt>
+                                    <dd class="col-sm-7">{{ schedule.unit.payment_plan.name|default:"Not specified" }}</dd>
+
+                                    <dt class="col-sm-5">Unit Status</dt>
+                                    <dd class="col-sm-7">
+                                        <span class="badge bg-{{ schedule.unit.get_status_color }}">
+                                            {{ schedule.unit.get_status_display }}
+                                        </span>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Unit Area</dt>
+                                    <dd class="col-sm-7">{{ schedule.unit.unit_area_sqft|floatformat:0 }} sqft</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linked Payment Request -->
+                {% if schedule.payment_request %}
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-file-invoice-dollar me-2"></i>Linked Payment Request
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Reference</dt>
+                                    <dd class="col-sm-7">
+                                        <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
+                                           class="text-decoration-none fw-bold">
+                                            {{ schedule.payment_request.reference_number }}
+                                        </a>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Title</dt>
+                                    <dd class="col-sm-7">{{ schedule.payment_request.title }}</dd>
+
+                                    <dt class="col-sm-5">Payment Type</dt>
+                                    <dd class="col-sm-7">{{ schedule.payment_request.get_payment_type_display }}</dd>
+
+                                    <dt class="col-sm-5">Request Amount</dt>
+                                    <dd class="col-sm-7 text-golden">
+                                        <strong>${{ schedule.payment_request.amount|floatformat:2|intcomma }}</strong>
+                                    </dd>
+                                </dl>
+                            </div>
+                            <div class="col-md-6">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Status</dt>
+                                    <dd class="col-sm-7">
+                                        <span class="badge bg-{% if schedule.payment_request.status == 'paid' %}success{% elif schedule.payment_request.status == 'overdue' %}danger{% elif schedule.payment_request.status == 'sent' %}info{% else %}secondary{% endif %}">
+                                            {{ schedule.payment_request.get_status_display }}
+                                        </span>
+                                    </dd>
+
+                                    <dt class="col-sm-5">Amount Paid</dt>
+                                    <dd class="col-sm-7">
+                                        ${{ schedule.payment_request.amount_paid|floatformat:2|intcomma }}
+                                        {% if schedule.payment_request.amount > 0 %}
+                                        <div class="progress mt-1" style="height: 8px;">
+                                            <div class="progress-bar bg-success"
+                                                 role="progressbar"
+                                                 style="width: {{ schedule.payment_request.amount_paid|divisibleby:schedule.payment_request.amount|multiply:100|floatformat:0 }}%"
+                                                 aria-valuenow="{{ schedule.payment_request.amount_paid|divisibleby:schedule.payment_request.amount|multiply:100|floatformat:0 }}"
+                                                 aria-valuemin="0"
+                                                 aria-valuemax="100">
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </dd>
+
+                                    <dt class="col-sm-5">Outstanding</dt>
+                                    <dd class="col-sm-7">${{ schedule.payment_request.outstanding_amount|floatformat:2|intcomma }}</dd>
+
+                                    <dt class="col-sm-5">Due Date</dt>
+                                    <dd class="col-sm-7">{{ schedule.payment_request.get_due_date|date:"F d, Y" }}</dd>
+                                </dl>
+                            </div>
+                        </div>
+
+                        {% if schedule.payment_request.description %}
+                        <div class="mt-3">
+                            <h6 class="text-muted mb-2">Description:</h6>
+                            <p class="mb-0">{{ schedule.payment_request.description }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-file-invoice-dollar me-2 text-golden"></i>Payment Request</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-info-circle fa-2x me-3"></i>
+                                <div>
+                                    <h6 class="alert-heading mb-1">No Payment Request Created</h6>
+                                    <p class="mb-2">This payment schedule does not have a linked payment request yet.</p>
+                                    {% if schedule.can_create_payment_request and perms.estate.can_send_payment_requests %}
+                                    <a href="{% url 'create_payment_request_from_schedule' schedule.pk %}" class="btn btn-sm btn-success">
+                                        <i class="fas fa-plus me-1"></i> Create Payment Request
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Timeline -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-history me-2 text-golden"></i>Timeline</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            <div class="timeline-item {% if schedule.created_at %}active{% endif %}">
+                                <div class="timeline-marker bg-success"></div>
+                                <div class="timeline-content">
+                                    <h6 class="mb-1">Schedule Created</h6>
+                                    <p class="text-muted mb-0">
+                                        {{ schedule.created_at|date:"F d, Y" }} at {{ schedule.created_at|time:"g:i A" }}
+                                        {% if schedule.created_by %}
+                                        <br><small>By {{ schedule.created_by.get_full_name }}</small>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {% if schedule.updated_at and schedule.updated_at != schedule.created_at %}
+                            <div class="timeline-item active">
+                                <div class="timeline-marker bg-info"></div>
+                                <div class="timeline-content">
+                                    <h6 class="mb-1">Last Updated</h6>
+                                    <p class="text-muted mb-0">
+                                        {{ schedule.updated_at|date:"F d, Y" }} at {{ schedule.updated_at|time:"g:i A" }}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if schedule.payment_request and schedule.payment_request.created_at %}
+                            <div class="timeline-item {% if schedule.payment_request %}active{% endif %}">
+                                <div class="timeline-marker bg-warning"></div>
+                                <div class="timeline-content">
+                                    <h6 class="mb-1">Payment Request Created</h6>
+                                    <p class="text-muted mb-0">
+                                        {{ schedule.payment_request.created_at|date:"F d, Y" }} at {{ schedule.payment_request.created_at|time:"g:i A" }}
+                                        {% if schedule.payment_request.created_by %}
+                                        <br><small>By {{ schedule.payment_request.created_by.get_full_name }}</small>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if schedule.payment_request and schedule.payment_request.sent_at %}
+                            <div class="timeline-item {% if schedule.payment_request.sent_at %}active{% endif %}">
+                                <div class="timeline-marker bg-primary"></div>
+                                <div class="timeline-content">
+                                    <h6 class="mb-1">Payment Request Sent</h6>
+                                    <p class="text-muted mb-0">
+                                        {{ schedule.payment_request.sent_at|date:"F d, Y" }} at {{ schedule.payment_request.sent_at|time:"g:i A" }}
+                                        {% if schedule.payment_request.email_sent %}
+                                        <br><small><i class="fas fa-check text-success"></i> Email sent to client</small>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <div class="timeline-item">
+                                <div class="timeline-marker {% if schedule.due_date < today %}bg-danger{% else %}bg-secondary{% endif %}"></div>
+                                <div class="timeline-content">
+                                    <h6 class="mb-1">Due Date</h6>
+                                    <p class="text-muted mb-0">
+                                        {{ schedule.due_date|date:"F d, Y" }}
+                                        {% if schedule.due_date < today %}
+                                        <br><small class="text-danger"><i class="fas fa-exclamation-circle"></i> Past due</small>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Financial Summary -->
+        <div class="card mb-4">
+            <div class="card-header bg-golden text-white">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Financial Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h6 class="text-muted mb-1">Unit Price</h6>
+                            <h4 class="text-golden mb-0">${{ schedule.unit.base_price|floatformat:2|intcomma }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h6 class="text-muted mb-1">This Payment</h6>
+                            <h4 class="text-golden mb-0">${{ schedule.amount|floatformat:2|intcomma }}</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Payment Progress</h6>
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>This Schedule: {{ schedule.percentage_of_total|floatformat:1 }}%</small>
+                        <small>Overall: {{ schedule.unit.get_payment_progress|floatformat:1 }}%</small>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-success" role="progressbar"
+                             style="width: {{ schedule.unit.get_payment_progress }}%"
+                             aria-valuenow="{{ schedule.unit.get_payment_progress }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-6">Total Paid</dt>
+                    <dd class="col-sm-6 text-success">${{ schedule.unit.total_paid|floatformat:2|intcomma }}</dd>
+
+                    <dt class="col-sm-6">Balance Due</dt>
+                    <dd class="col-sm-6 text-danger">${{ schedule.unit.balance_due|floatformat:2|intcomma }}</dd>
+
+                    <dt class="col-sm-6">Advance Paid</dt>
+                    <dd class="col-sm-6">
+                        {% if schedule.unit.advance_paid %}
+                        <span class="badge bg-success">Yes</span>
+                        {% else %}
+                        <span class="badge bg-warning">No</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bolt me-2 text-golden"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if perms.estate.can_edit_payment_schedules and schedule.can_be_edited %}
+                    <a href="{% url 'paymentschedule_edit' schedule.pk %}" class="btn btn-outline-warning">
+                        <i class="fas fa-edit me-1"></i> Edit Schedule
+                    </a>
+                    {% endif %}
+
+                    {% if schedule.can_create_payment_request and perms.estate.can_send_payment_requests %}
+                    <a href="{% url 'manual_payment_request_detail' schedule.pk %}" class="btn btn-outline-success">
+                        <i class="fas fa-file-invoice-dollar me-1"></i> Create Payment Request
+                    </a>
+                    {% endif %}
+
+                    {% if schedule.payment_request and schedule.payment_request.status != 'paid' %}
+                    <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
+                       class="btn btn-outline-primary">
+                        <i class="fas fa-external-link-alt me-1"></i> View Payment Request
+                    </a>
+                    {% endif %}
+
+                    <a href="{% url 'unit_detail' schedule.unit.pk %}" class="btn btn-outline-info">
+                        <i class="fas fa-building me-1"></i> View Unit
+                    </a>
+
+                    <a href="{% url 'client_detail' schedule.client.pk %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-user me-1"></i> View Client
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Information -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2 text-golden"></i>Status Information</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Created</span>
+                        <span class="text-muted">{{ schedule.created_at|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Updated</span>
+                        <span class="text-muted">{{ schedule.updated_at|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Due Date</span>
+                        <span class="text-muted">{{ schedule.due_date|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Schedule #</span>
+                        <span class="badge bg-secondary">#{{ schedule.schedule_number }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Percentage</span>
+                        <span class="badge bg-info">{{ schedule.percentage_of_total|floatformat:1 }}%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background-color: #e9ecef;
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+    }
+
+    .timeline-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -30px;
+        top: 0;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px #dee2e6;
+    }
+
+    .timeline-item.active .timeline-marker {
+        box-shadow: 0 0 0 2px var(--golden-primary);
+    }
+
+    .timeline-content {
+        padding-left: 15px;
+    }
+
+    .progress {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        border-radius: 10px;
+    }
+</style>
+{% endblock %}

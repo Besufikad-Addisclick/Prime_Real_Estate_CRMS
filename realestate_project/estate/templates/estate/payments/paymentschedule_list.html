@@ -1,0 +1,590 @@
+<!-- estate/templates/estate/payments/paymentschedule_list.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+
+{% block title %}Payment Schedules{% endblock %}
+{% block page_title %}Payment Schedules{% endblock %}
+{% block page_subtitle %}Manage payment schedules for clients{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'paymentschedule_create' %}" class="btn btn-golden">
+    <i class="fas fa-plus me-1"></i> Create Schedule
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Schedules</h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">Client ({{ clients.count }})</label>
+                    <select name="client" id="clientFilter" class="form-select">
+                        <option value="">All Clients</option>
+                        {% for client in clients %}
+                        <option value="{{ client.id }}" {% if filter_client == client.id|stringformat:"i" %}selected{% endif %}>
+                            {{ client.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">Project ({{ projects.count }})</label>
+                    <select name="project" id="projectFilter" class="form-select">
+                        <option value="">All Projects</option>
+                        {% for project in projects %}
+                        <option value="{{ project.id }}" {% if filter_project == project.id|stringformat:"i" %}selected{% endif %}>
+                            {{ project.name }} ({{ project.code }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">Unit ({{ units.count }})</label>
+                    <select name="unit" id="unitFilter" class="form-select">
+                        <option value="">All Units</option>
+                        {% for unit in units %}
+                        <option value="{{ unit.id }}" {% if filter_unit == unit.id|stringformat:"i" %}selected{% endif %}>
+                            {{ unit.unit_number }} - {{ unit.project.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1 d-block">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if filter_status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">Floor</label>
+                <input type="number" name="floor" class="form-control" placeholder="Floor"
+                       value="{{ filter_floor }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ filter_date_from }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ filter_date_to }}">
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-golden w-100 h-100 d-flex align-items-center justify-content-center"
+                        style="min-height: 42px;">
+                    <i class="fas fa-search me-2"></i> Filter
+                </button>
+            </div>
+
+            <div class="col-md-1">
+                <a href="{% url 'paymentschedule_list' %}"
+                   class="btn btn-outline-secondary w-100 h-100 d-flex align-items-center justify-content-center"
+                   style="min-height: 42px;">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Amount</h6>
+                        <h3 class="stats-value mb-0">${{ total_amount|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card green h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Paid Amount</h6>
+                        <h3 class="stats-value mb-0">${{ paid_amount|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card golden h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Pending Amount</h6>
+                        <h3 class="stats-value mb-0">${{ pending_amount|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card red h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Overdue</h6>
+                        <h3 class="stats-value mb-0">{{ overdue_count|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Schedules Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Schedule #</th>
+                        <th>Client</th>
+                        <th>Unit</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Payment Request</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr class="{% if schedule.is_overdue %}table-danger{% elif schedule.status == 'due' %}table-warning{% endif %}">
+                        <td>
+                            <strong>#{{ schedule.schedule_number }}</strong>
+                            <br>
+                            <small class="text-muted">{{ schedule.percentage_of_total|floatformat:1 }}%</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'client_detail' schedule.client.pk %}">
+                                {{ schedule.client.get_full_name|truncatechars:20 }}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{% url 'unit_detail' schedule.unit.pk %}">
+                                {{ schedule.unit.unit_number }}
+                            </a>
+                            <br>
+                            <small class="text-muted">{{ schedule.unit.project.name }}</small>
+                        </td>
+                        <td>{{ schedule.description }}</td>
+                        <td class="text-golden">
+                            <strong>${{ schedule.amount|floatformat:2|intcomma }}</strong>
+                        </td>
+                        <td>
+                            {{ schedule.due_date|date:"M d, Y" }}
+                            {% if schedule.is_overdue %}
+                            <br>
+                            <small class="text-danger">
+                                <i class="fas fa-exclamation-circle"></i> Overdue
+                            </small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if schedule.status == 'paid' %}success{% elif schedule.status == 'overdue' %}danger{% elif schedule.status == 'due' %}warning{% else %}secondary{% endif %}">
+                                {{ schedule.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if schedule.payment_request %}
+                            <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
+                               class="badge bg-info text-decoration-none">
+                                {{ schedule.payment_request.reference_number }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <!-- Create Payment Request Button -->
+                                {% if schedule.can_create_payment_request and perms.estate.can_send_payment_requests %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success create-payment-request-btn"
+                                        data-schedule-id="{{ schedule.pk }}"
+                                        data-schedule-number="{{ schedule.schedule_number }}"
+                                        data-client-name="{{ schedule.client.get_full_name }}"
+                                        data-unit-number="{{ schedule.unit.unit_number }}"
+                                        data-amount="{{ schedule.amount|floatformat:2 }}"
+                                        data-due-date="{{ schedule.due_date|date:'M d, Y' }}"
+                                        data-bs-toggle="tooltip"
+                                        title="Create Payment Request">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </button>
+                                {% endif %}
+
+                                <!-- Edit Button - Only show if schedule can be edited -->
+                                {% if schedule.can_be_edited and perms.estate.can_edit_payment_schedules %}
+                                <a href="{% url 'paymentschedule_edit' schedule.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   data-bs-toggle="tooltip"
+                                   title="Edit Schedule">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+
+                                <!-- View/Detail Button - Always show if user has view permission -->
+                                {% if perms.estate.can_view_payment_schedules %}
+                                <a href="{% url 'paymentschedule_detail' schedule.pk %}"
+                                   class="btn btn-sm btn-outline-info"
+                                   data-bs-toggle="tooltip"
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4">
+                            <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                            <h5>No payment schedules found</h5>
+                            <p class="text-muted">Try adjusting your filters or create a new schedule</p>
+                            <a href="{% url 'paymentschedule_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Create Schedule
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link bg-golden border-golden">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Confirmation Modal - MOVE THIS OUTSIDE THE TABLE AND BEFORE CLOSING CONTENT BLOCK -->
+<div class="modal fade" id="confirmPaymentRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-golden text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-file-invoice-dollar me-2"></i>Create Payment Request
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to create a payment request for this schedule?</p>
+                <div class="alert alert-info">
+                    <small>
+                        <i class="fas fa-info-circle me-1"></i>
+                        This will create a payment request that can be sent to the client.
+                    </small>
+                </div>
+                <div id="scheduleDetails" class="mt-3"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
+                <form id="confirmPaymentRequestForm" method="post" action="" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-check me-1"></i> Yes, Create Payment Request
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stats-card.red {
+        background: linear-gradient(135deg, #e74a3b 0%, #be2617 100%);
+        color: white;
+    }
+</style>
+<style>
+    /* Loading indicator for dependent filters */
+    .select-loading {
+        position: relative;
+    }
+
+    .select-loading::after {
+        content: '';
+        position: absolute;
+        right: 30px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        border: 2px solid #f3f3f3;
+        border-top: 2px solid var(--golden-primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: translateY(-50%) rotate(0deg); }
+        100% { transform: translateY(-50%) rotate(360deg); }
+    }
+
+    /* Hover effects for table rows */
+    .table-hover tbody tr:hover {
+        background-color: rgba(255, 215, 0, 0.05);
+    }
+
+    /* Status badges */
+    .badge.bg-secondary { background-color: #6c757d !important; }
+    .badge.bg-warning { background-color: #ffc107 !important; color: #000 !important; }
+    .badge.bg-danger { background-color: #dc3545 !important; }
+    .badge.bg-success { background-color: #28a745 !important; }
+
+    /* Tooltip styling */
+    .tooltip-inner {
+        background-color: var(--golden-primary);
+        color: #000;
+    }
+
+    .tooltip-arrow::before {
+        border-top-color: var(--golden-primary) !important;
+    }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Bootstrap tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Payment request confirmation modal
+    const confirmModal = new bootstrap.Modal(document.getElementById('confirmPaymentRequestModal'));
+    const scheduleDetails = document.getElementById('scheduleDetails');
+    const confirmForm = document.getElementById('confirmPaymentRequestForm');
+
+    // Store the current schedule ID
+    let currentScheduleId = null;
+
+    // Handle create payment request buttons
+    document.querySelectorAll('.create-payment-request-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+
+            currentScheduleId = this.dataset.scheduleId;
+            const scheduleNumber = this.dataset.scheduleNumber;
+            const clientName = this.dataset.clientName;
+            const unitNumber = this.dataset.unitNumber;
+            const amount = this.dataset.amount;
+            const dueDate = this.dataset.dueDate;
+
+            // Update modal content
+            scheduleDetails.innerHTML = `
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title">Schedule Details</h6>
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">Schedule #</small>
+                                <p class="mb-1">${scheduleNumber}</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Amount</small>
+                                <p class="mb-1 text-golden fw-bold">$${amount}</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Client</small>
+                                <p class="mb-1">${clientName}</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Unit</small>
+                                <p class="mb-1">${unitNumber}</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Due Date</small>
+                                <p class="mb-1">${dueDate}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Update form action
+            confirmForm.action = `/payment-schedules/${currentScheduleId}/create-request/`;
+
+            // Show modal
+            confirmModal.show();
+        });
+    });
+
+    // Dependent filters functionality
+    const clientSelect = document.querySelector('select[name="client"]');
+    const projectSelect = document.querySelector('select[name="project"]');
+    const unitSelect = document.querySelector('select[name="unit"]');
+
+    // Initialize with current values
+    updateDependentFilters();
+
+    // Add event listeners for dependent filters
+    if (clientSelect) {
+        clientSelect.addEventListener('change', function() {
+            updateDependentFilters();
+        });
+    }
+
+    if (projectSelect) {
+        projectSelect.addEventListener('change', function() {
+            updateDependentFilters();
+        });
+    }
+
+    // Function to update dependent filters
+    async function updateDependentFilters() {
+        const clientId = clientSelect ? clientSelect.value : '';
+        const projectId = projectSelect ? projectSelect.value : '';
+
+        // Update projects based on selected client
+        if (clientId && projectSelect) {
+            try {
+                const response = await fetch(`/ajax/get-client-projects/${clientId}/`);
+                if (response.ok) {
+                    const data = await response.json();
+                    updateSelectOptions(projectSelect, data.projects, 'Select Project', projectId);
+                }
+            } catch (error) {
+                console.error('Error fetching client projects:', error);
+            }
+        } else if (projectSelect) {
+            // If no client selected, show all active projects
+            try {
+                const response = await fetch('/ajax/get-all-projects/');
+                if (response.ok) {
+                    const data = await response.json();
+                    updateSelectOptions(projectSelect, data.projects, 'Select Project', projectId);
+                }
+            } catch (error) {
+                console.error('Error fetching all projects:', error);
+            }
+        }
+
+        // Update units based on selected client and/or project
+        if (unitSelect) {
+            try {
+                let url = '/ajax/get-units/';
+                const params = new URLSearchParams();
+
+                if (clientId) params.append('client_id', clientId);
+                if (projectId) params.append('project_id', projectId);
+
+                if (params.toString()) {
+                    url += `?${params.toString()}`;
+                }
+
+                const response = await fetch(url);
+                if (response.ok) {
+                    const data = await response.json();
+                    updateSelectOptions(unitSelect, data.units, 'Select Unit', '{{ filter_unit }}');
+                }
+            } catch (error) {
+                console.error('Error fetching units:', error);
+            }
+        }
+    }
+
+    // Function to update select options
+    function updateSelectOptions(selectElement, options, defaultLabel, selectedValue) {
+        // Store current value
+        const currentValue = selectElement.value;
+
+        // Clear existing options
+        selectElement.innerHTML = `<option value="">${defaultLabel}</option>`;
+
+        // Add new options
+        options.forEach(option => {
+            const optionElement = document.createElement('option');
+            optionElement.value = option.id;
+            optionElement.textContent = option.name || option.text;
+            if (option.id == selectedValue) {
+                optionElement.selected = true;
+            }
+            selectElement.appendChild(optionElement);
+        });
+
+        // Restore previous value if it still exists in new options
+        if (currentValue && Array.from(selectElement.options).some(opt => opt.value === currentValue)) {
+            selectElement.value = currentValue;
+        }
+    }
+
+    // Initialize tooltips
+    $('[data-bs-toggle="tooltip"]').tooltip();
+});
+</script>
+{% endblock %}

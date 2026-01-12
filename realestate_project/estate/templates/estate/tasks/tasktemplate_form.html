@@ -1,0 +1,153 @@
+<!-- estate/templates/estate/tasks/tasktemplate_form.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{% if form.instance.pk %}Edit Task Template{% else %}Create Task Template{% endif %}{% endblock %}
+{% block page_title %}<i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>{% if form.instance.pk %}Edit Task Template{% else %}Create Task Template{% endif %}{% endblock %}
+{% block page_subtitle %}Create reusable task templates{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'tasktemplate_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back
+</a>
+<button type="submit" form="taskTemplateForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update{% else %}Create{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <form method="post" id="taskTemplateForm">
+        {% csrf_token %}
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Task Template Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Task List *</label>
+                                {{ form.task_list }}
+                                <small class="text-muted">Select a task list (must be marked as template)</small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Name *</label>
+                                {{ form.name }}
+                                <small class="text-muted">e.g., "Pour Foundation", "Install Windows"</small>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Description</label>
+                                {{ form.description }}
+                                <small class="text-muted">Describe what needs to be done in this task</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Default Duration</label>
+                                <div class="input-group">
+                                    {{ form.default_duration_days }}
+                                    <span class="input-group-text">days</span>
+                                </div>
+                                <small class="text-muted">Default number of days to complete</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Default Budget</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.default_budget }}
+                                </div>
+                                <small class="text-muted">Default budget for this task</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Sequence</label>
+                                {{ form.sequence }}
+                                <small class="text-muted">Order in task list (lower numbers first)</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>How to Use</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Task Lists:</strong> Must be marked as template in task list settings.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Defaults:</strong> Can be overridden when creating actual tasks.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Sequence:</strong> Determines order when applying multiple templates.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-lightbulb me-2 text-golden"></i>Template Ideas</h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <i class="fas fa-hammer text-primary me-1"></i>
+                                <small>Construction Phase Tasks</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-wrench text-warning me-1"></i>
+                                <small>Installation & Fitting</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-paint-roller text-success me-1"></i>
+                                <small>Finishing & Painting</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-info me-1"></i>
+                                <small>Quality Inspection</small>
+                            </li>
+                            <li>
+                                <i class="fas fa-file-signature text-secondary me-1"></i>
+                                <small>Documentation & Handover</small>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'tasktemplate_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update Template{% else %}Create Template{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

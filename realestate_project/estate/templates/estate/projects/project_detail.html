@@ -1,0 +1,679 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ project.name }} - Project Details{% endblock %}
+{% block page_title %}{{ project.name }}{% endblock %}
+{% block page_subtitle %}{{ project.code }} • {{ project.get_project_type_display }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'project_update' project.pk %}" class="btn btn-warning">
+        <i class="fas fa-edit me-1"></i> Edit
+    </a>
+    <a href="{% url 'project_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Projects
+    </a>
+{% if perms.add_projectunit %}
+<a href="{% url 'unit_create' project_pk=project.pk %}" class="btn btn-golden">
+    <i class="fas fa-plus me-1"></i> Add Unit
+</a>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Project Header -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                {% if project.main_image %}
+                <img src="{{ project.main_image.url }}" alt="{{ project.name }}" class="img-fluid rounded" style="max-height: 300px; object-fit: cover;">
+                {% else %}
+                <div class="bg-dark rounded d-flex align-items-center justify-content-center" style="height: 300px;">
+                    <i class="fas fa-building fa-4x text-golden"></i>
+                </div>
+                {% endif %}
+
+                <!-- Quick Stats -->
+                <div class="mt-3">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <h5 class="mb-0">{{ total_units }}</h5>
+                                <small class="text-muted">Total Units</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <h5 class="mb-0">{{ sold_units }}</h5>
+                                <small class="text-muted">Sold</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <h5 class="mb-0">{{ available_units }}</h5>
+                                <small class="text-muted">Available</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4>{{ project.name }}</h4>
+                        <p class="text-muted mb-1">
+                            <i class="fas fa-map-marker-alt me-1"></i>
+                            {{ project.address }}
+                            {% if project.sub_city %}, {{ project.sub_city }}{% endif %}
+                            {% if project.area %}, {{ project.area.name }}{% endif %}
+                            {% if project.city %}, {{ project.city.name }}{% endif %}
+                            {% if project.country %}, {{ project.country.name }}{% endif %}
+                        </p>
+
+                        <div class="mb-2">
+                            <span class="badge bg-{% if project.status == 'active' %}success{% elif project.status == 'completed' %}info{% elif project.status == 'planning' %}primary{% else %}warning{% endif %} me-2">
+                                {{ project.get_status_display }}
+                            </span>
+                            <span class="badge bg-secondary me-2">{{ project.get_project_type_display }}</span>
+                            {% if project.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Budget Status -->
+                    <div class="text-end">
+                        <h5 class="text-golden">${{ total_value|floatformat:2|intcomma }}</h5>
+                        <small class="text-muted">Total Project Value</small>
+                    </div>
+                </div>
+
+                <!-- Project Description -->
+                <div class="mt-3">
+                    <h6>Description</h6>
+                    <p class="mb-0">{{ project.description|default:"No description provided." }}</p>
+                </div>
+
+                <!-- Developer Info -->
+                {% if project.developer_name %}
+                <div class="mt-3">
+                    <h6>Developer Information</h6>
+                    <p class="mb-0">
+                        <strong>{{ project.developer_name }}</strong>
+                        {% if project.developer_contact %}
+                        <br><small class="text-muted"><i class="fas fa-phone me-1"></i>{{ project.developer_contact }}</small>
+                        {% endif %}
+                    </p>
+                </div>
+                {% endif %}
+
+                <!-- Timeline -->
+                <div class="mt-3">
+                    <h6>Project Timeline</h6>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <small class="text-muted">Start Date</small>
+                            <p class="mb-0">{{ project.start_date|default:"Not set" }}</p>
+                        </div>
+                        <div>
+                            <small class="text-muted">Expected Completion</small>
+                            <p class="mb-0">{{ project.expected_completion_date|default:"Not set" }}</p>
+                        </div>
+                        <div>
+                            <small class="text-muted">Days Remaining</small>
+                            <p class="mb-0">{{ days_remaining|default:"-" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <!-- Overall Progress -->
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Overall Progress</h6>
+                        <h3 class="stats-value mb-0">{{ project.overall_progress|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                </div>
+                <div class="progress mt-2" style="height: 6px;">
+                    <div class="progress-bar" role="progressbar" style="width: {{ project.overall_progress }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Conversion -->
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card green h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Sales Conversion</h6>
+                        <h3 class="stats-value mb-0">{{ sales_conversion_rate|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+                <small class="text-white-50">{{ sold_units }} of {{ total_units }} units sold</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget Utilization -->
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card golden h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Budget Utilization</h6>
+                        <h3 class="stats-value mb-0">{{ budget_utilization|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                </div>
+                <small class="text-white-50">${{ project.spent_budget|intcomma }} of ${{ project.allocated_budget|intcomma }}</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card purple h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Sales</h6>
+                        <h3 class="stats-value mb-0">${{ total_sales|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+                <small class="text-white-50">Potential: ${{ potential_sales|floatformat:2|intcomma }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Visualizations -->
+<div class="row mb-4">
+    <!-- Unit Status Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2 text-golden"></i>Unit Status Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <canvas id="unitStatusChart" width="300" height="300"></canvas>
+                    </div>
+                    <div class="col-6">
+                        <div class="mt-3">
+                            {% for status in unit_statuses %}
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>
+                                    <span class="badge bg-{% if status.status == 'sold' %}danger{% elif status.status == 'available' %}success{% elif status.status == 'reserved' %}warning{% else %}secondary{% endif %} me-2">{{ status.status|title }}</span>
+                                </span>
+                                <strong>{{ status.count }}</strong>
+                            </div>
+                            {% empty %}
+                            <p class="text-muted text-center">No units data available</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unit Type Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-bar me-2 text-golden"></i>Unit Types</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Total</th>
+                                <th>Available</th>
+                                <th>Sold</th>
+                                <th>Price Range</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for type in unit_types %}
+                            <tr>
+                                <td>{{ type.unit_type|title }}</td>
+                                <td>{{ type.count }}</td>
+                                <td>{{ type.available }}</td>
+                                <td>{{ type.sold }}</td>
+                                <td>
+                                    {% if price_range.min_price and price_range.max_price %}
+                                    ${{ price_range.min_price|floatformat:0|intcomma }} - ${{ price_range.max_price|floatformat:0|intcomma }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No unit types data available</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Units Section -->
+<div class="row mb-4">
+    <!-- Recent Units -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="fas fa-home me-2 text-golden"></i>Recent Units</h6>
+                <a href="#" class="btn btn-sm btn-outline-golden">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for unit in recent_units %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0">Unit {{ unit.unit_number }}</h6>
+                                <small class="text-muted">{{ unit.get_unit_type_display }} • {{ unit.unit_area_sqft|floatformat:0 }} sqft</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{{ unit.get_status_color }}">{{ unit.get_status_display }}</span>
+                                <p class="mb-0 text-golden">${{ unit.base_price|intcomma }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">No units found</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Featured Units -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-star me-2 text-golden"></i>Featured Units</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for unit in featured_units %}
+                    <div class="col-12">
+                        <div class="border rounded p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">Unit {{ unit.unit_number }}</h6>
+                                    <p class="mb-1 small">{{ unit.get_unit_type_display }}</p>
+                                    <p class="mb-0 text-golden">${{ unit.base_price|intcomma }}</p>
+                                </div>
+                                <a href="{% url 'projectunit_detail' unit.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12 text-center text-muted">
+                        <i class="fas fa-star fa-2x mb-2"></i>
+                        <p>No featured units</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Media Section -->
+<div class="row mb-4">
+    <!-- Project Photos -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="fas fa-images me-2 text-golden"></i>Project Photos</h6>
+                <a href="#" class="btn btn-sm btn-outline-golden" data-bs-toggle="modal" data-bs-target="#addPhotoModal">
+                    <i class="fas fa-plus"></i> Add
+                </a>
+            </div>
+            <div class="card-body">
+                {% if photos %}
+                <div class="row g-2">
+                    {% for photo in photos|slice:":4" %}
+                    <div class="col-6">
+                        <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="img-fluid rounded" style="height: 150px; width: 100%; object-fit: cover;">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if photos.count > 4 %}
+                <div class="text-center mt-3">
+                    <a href="#" class="btn btn-sm btn-outline-secondary">View All {{ photos.count }} Photos</a>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-images fa-3x mb-3"></i>
+                    <p>No photos uploaded yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Unit Media -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-film me-2 text-golden"></i>Unit Media</h6>
+            </div>
+            <div class="card-body">
+                {% if unit_media %}
+                <div class="row g-2">
+                    {% for media in unit_media %}
+                    <div class="col-4">
+                        <div class="border rounded p-2 text-center">
+                            {% if media.media_type == 'photo' or media.media_type == 'floor_plan' %}
+                            <i class="fas fa-image fa-2x text-primary mb-2"></i>
+                            {% elif media.media_type == 'video' %}
+                            <i class="fas fa-video fa-2x text-danger mb-2"></i>
+                            {% else %}
+                            <i class="fas fa-file fa-2x text-secondary mb-2"></i>
+                            {% endif %}
+                            <p class="small mb-0">{{ media.title|truncatechars:15 }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-film fa-3x mb-3"></i>
+                    <p>No unit media uploaded yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Documents Section -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="fas fa-file-alt me-2 text-golden"></i>Project Documents</h6>
+        <a href="#" class="btn btn-sm btn-outline-golden" data-bs-toggle="modal" data-bs-target="#addDocumentModal">
+            <i class="fas fa-plus"></i> Add Document
+        </a>
+    </div>
+    <div class="card-body">
+        {% if documents %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Uploaded By</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-secondary">{{ doc.get_document_type_display }}</span>
+                        </td>
+                        <td>{{ doc.title }}</td>
+                        <td>{{ doc.uploaded_by.get_full_name|default:doc.uploaded_by.username }}</td>
+                        <td>{{ doc.uploaded_at|date:"M d, Y" }}</td>
+                        <td>
+                            <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-download"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="fas fa-file-alt fa-3x mb-3"></i>
+            <p>No documents uploaded yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tasks Section -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="fas fa-tasks me-2 text-golden"></i>Project Tasks</h6>
+        <div>
+            <span class="badge bg-success me-2">{{ completed_tasks }} Completed</span>
+            <span class="badge bg-secondary">{{ total_tasks }} Total</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if tasks %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Assigned To</th>
+                        <th>Start Date</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks|slice:":5" %}
+                    <tr>
+                        <td>{{ task.name }}</td>
+                        <td>{{ task.assigned_to.get_full_name|default:"Unassigned" }}</td>
+                        <td>{{ task.start_date|date:"M d, Y" }}</td>
+                        <td>{{ task.expected_completion_date|date:"M d, Y" }}</td>
+                        <td>
+                            <span class="badge bg-{{ task.get_status_class }}">{{ task.get_status_display }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ task.get_priority_class }}">{{ task.get_priority_display }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if tasks.count > 5 %}
+        <div class="text-center mt-3">
+            <a href="{% url 'task_list' %}?project={{ project.pk }}" class="btn btn-sm btn-outline-golden">View All {{ tasks.count }} Tasks</a>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="fas fa-tasks fa-3x mb-3"></i>
+            <p>No tasks created yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Chart.js for Pie Chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Unit Status Distribution Pie Chart
+    const ctx = document.getElementById('unitStatusChart').getContext('2d');
+
+    // Prepare data for chart
+    const statusLabels = [];
+    const statusData = [];
+    const statusColors = [];
+    const statusHoverColors = [];
+
+    {% for status in unit_statuses %}
+        statusLabels.push('{{ status.status|title }}');
+        statusData.push({{ status.count }});
+
+        // Set colors based on status
+        {% if status.status == 'sold' %}
+            statusColors.push('#dc3545');
+            statusHoverColors.push('#bb2d3b');
+        {% elif status.status == 'available' %}
+            statusColors.push('#28a745');
+            statusHoverColors.push('#218838');
+        {% elif status.status == 'reserved' %}
+            statusColors.push('#ffc107');
+            statusHoverColors.push('#e0a800');
+        {% else %}
+            statusColors.push('#6c757d');
+            statusHoverColors.push('#5a6268');
+        {% endif %}
+    {% endfor %}
+
+    if (statusData.length > 0) {
+        const unitStatusChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusData,
+                    backgroundColor: statusColors,
+                    hoverBackgroundColor: statusHoverColors,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                const value = context.raw;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = Math.round((value / total) * 100);
+                                label += value + ' (' + percentage + '%)';
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+
+<style>
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card.blue {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        color: white;
+    }
+
+    .stats-card.green {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        color: white;
+    }
+
+    .stats-card.golden {
+        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        color: white;
+    }
+
+    .stats-card.purple {
+        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        color: white;
+    }
+
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .text-golden {
+        color: #daa520 !important;
+    }
+
+    .btn-outline-golden {
+        color: #daa520;
+        border-color: #daa520;
+    }
+
+    .btn-outline-golden:hover {
+        background-color: #daa520;
+        color: white;
+    }
+</style>
+{% endblock %}

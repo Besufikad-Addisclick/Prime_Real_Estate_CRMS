@@ -1,0 +1,177 @@
+# estate/templatetags/math_filters.py
+from decimal import Decimal
+
+from django import template
+
+register = template.Library()
+
+@register.filter
+def abs(value):
+    """Return absolute value"""
+    try:
+        return abs(float(value))
+    except (ValueError, TypeError):
+        return value
+
+@register.filter
+def absolute(value):
+    """Return absolute value"""
+    try:
+        return abs(float(value))
+    except (ValueError, TypeError):
+        return value
+
+@register.filter
+def multiply(value, arg):
+    """Multiply the value by the argument"""
+    try:
+        return float(value) * float(arg)
+    except (ValueError, TypeError):
+        return 0
+
+@register.filter
+def divide(value, arg):
+    """Divide the value by the argument"""
+    try:
+        return float(value) / float(arg)
+    except (ValueError, ZeroDivisionError, TypeError):
+        return 0
+
+
+@register.filter
+def add(value, arg):
+    """Add two values, handling Decimal and float types"""
+    try:
+        if isinstance(value, (int, float, Decimal)) and isinstance(arg, (int, float, Decimal)):
+            return Decimal(str(value)) + Decimal(str(arg))
+        return value
+    except:
+        return value
+
+@register.filter
+def to_decimal(value):
+    """Convert value to Decimal"""
+    try:
+        return Decimal(str(value))
+    except:
+        return Decimal('0')
+
+
+@register.filter
+def percentage(value, arg):
+    """Calculate percentage, handling Decimal and float types"""
+    try:
+        if isinstance(value, (int, float, Decimal)) and isinstance(arg, (int, float, Decimal)):
+            arg_decimal = Decimal(str(arg))
+            if arg_decimal != Decimal('0'):
+                return (Decimal(str(value)) / arg_decimal) * Decimal('100')
+        return Decimal('0')
+    except:
+        return Decimal('0')
+
+@register.filter
+def format_currency(value):
+    """Format value as currency"""
+    try:
+        return f"${Decimal(str(value)):,.2f}"
+    except:
+        return "$0.00"
+
+
+@register.simple_tag
+def calculate_performance_score(construction_progress, sales_progress, available_units):
+    """Calculate performance score"""
+    try:
+        construction = Decimal(str(construction_progress))
+        sales = Decimal(str(sales_progress))
+        available = int(available_units) if available_units else 0
+
+        # Weighted calculation
+        construction_weight = Decimal('0.4')
+        sales_weight = Decimal('0.4')
+        availability_weight = Decimal('0.2')
+
+        construction_score = construction * construction_weight
+        sales_score = sales * sales_weight
+        availability_score = Decimal('100') if available > 0 else Decimal('0')
+        availability_score = availability_score * availability_weight
+
+        total_score = construction_score + sales_score + availability_score
+        return total_score.quantize(Decimal('1'))
+    except:
+        return Decimal('0')
+
+
+@register.filter(name='format_currency_etb')
+def format_currency_etb(value):
+    """Format value as ETB currency with commas"""
+    try:
+        if value is None:
+            return "ETB 0"
+
+        # Convert to Decimal for proper formatting
+        from decimal import Decimal
+        decimal_value = Decimal(str(value))
+
+        # Format with commas and 2 decimal places
+        formatted = f"ETB {decimal_value:,.2f}"
+
+        # Remove .00 if whole number
+        if formatted.endswith('.00'):
+            formatted = formatted[:-3]
+
+        return formatted
+    except:
+        return "ETB 0"
+
+
+
+# Update your add_commas filter to work better with Decimal:
+@register.filter(name='add_commas')
+def add_commas(value):
+    """Add commas to numbers with proper decimal handling"""
+    try:
+        if value is None:
+            return ""
+
+        # Convert to string
+        value_str = str(value)
+
+        # Handle Decimal objects
+        if hasattr(value, 'quantize'):
+            value_str = format(value, 'f')
+
+        # Remove trailing zeros after decimal
+        if '.' in value_str:
+            value_str = value_str.rstrip('0').rstrip('.')
+
+        # Split integer and decimal parts
+        if '.' in value_str:
+            integer_part, decimal_part = value_str.split('.')
+        else:
+            integer_part, decimal_part = value_str, None
+
+        # Add commas to integer part
+        parts = []
+        for i in range(len(integer_part), 0, -3):
+            parts.append(integer_part[max(0, i - 3):i])
+
+        # Join parts
+        result = ','.join(reversed(parts))
+
+        # Add decimal part if exists
+        if decimal_part:
+            result += '.' + decimal_part
+
+        return result
+    except:
+        return str(value) if value is not None else ""
+
+
+@register.filter(name='filter_status')
+def filter_status(units, status):
+    """Filter units by status"""
+    try:
+        return [unit for unit in units if unit.status == status]
+    except:
+        return []

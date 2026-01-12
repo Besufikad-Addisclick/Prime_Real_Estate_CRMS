@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #17a2b8; color: #fff; padding: 20px; text-align: center; }
+        .content { padding: 20px; background-color: #f9f9f9; }
+        .confirmation { background-color: #d1ecf1; padding: 15px; border: 1px solid #bee5eb; margin: 15px 0; }
+        .payment-details { background-color: #fff; padding: 15px; border: 1px solid #ddd; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Payment Confirmation - Manager Alert</h1>
+            <p>EstatePro Management System</p>
+        </div>
+
+        <div class="content">
+            <div class="confirmation">
+                <h3 style="color: #0c5460;">Payment Completed Notification</h3>
+                <p>A payment has been marked as completed in the system.</p>
+            </div>
+
+            <h2>Payment Details</h2>
+
+            <div class="payment-details">
+                <p><strong>Reference:</strong> {{ payment_request.reference_number }}</p>
+                <p><strong>Project:</strong> {{ project.name }} ({{ project.code }})</p>
+                <p><strong>Unit:</strong> {{ unit.unit_number }}</p>
+                <p><strong>Client:</strong> {{ unit.client_name }}</p>
+                <p><strong>Amount:</strong> ${{ payment_request.amount }}</p>
+                <p><strong>Completed Date:</strong> {{ payment_request.updated_at|date:"F d, Y" }}</p>
+                <p><strong>Payment Trigger:</strong> {{ payment_request.payment_trigger.name }}</p>
+            </div>
+
+            <p><strong>System Notes:</strong></p>
+            <ul>
+                <li>This payment was triggered by task completion</li>
+                <li>Client has been notified via email</li>
+                <li>Payment record has been created in the system</li>
+                <li>Unit payment totals have been updated</li>
+            </ul>
+
+            <p>This is an automated notification for your records.</p>
+
+            <p>Regards,<br>
+            EstatePro Automated Payment System</p>
+        </div>
+
+        <div class="footer" style="text-align: center; padding: 20px; font-size: 12px; color: #666;">
+            <p>Automated system notification - No action required</p>
+            <p>&copy; {{ current_year }} EstatePro. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

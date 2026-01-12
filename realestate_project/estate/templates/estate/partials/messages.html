@@ -1,0 +1,90 @@
+{% if messages %}
+<div class="messages-container mb-4">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+        <div class="d-flex align-items-center">
+            <div class="flex-shrink-0">
+                {% if message.tags == 'success' %}
+                <i class="fas fa-check-circle fa-lg text-success"></i>
+                {% elif message.tags == 'error' or message.tags == 'danger' %}
+                <i class="fas fa-exclamation-circle fa-lg text-danger"></i>
+                {% elif message.tags == 'warning' %}
+                <i class="fas fa-exclamation-triangle fa-lg text-warning"></i>
+                {% elif message.tags == 'info' %}
+                <i class="fas fa-info-circle fa-lg text-info"></i>
+                {% else %}
+                <i class="fas fa-bell fa-lg text-golden"></i>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1 ms-3">
+                <strong>
+                    {% if message.tags == 'success' %}Success!
+                    {% elif message.tags == 'error' or message.tags == 'danger' %}Error!
+                    {% elif message.tags == 'warning' %}Warning!
+                    {% elif message.tags == 'info' %}Info!
+                    {% else %}Notice!
+                    {% endif %}
+                </strong>
+                {{ message }}
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+// Auto-dismiss alerts after 5 seconds
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+});
+</script>
+
+<style>
+.alert {
+    border: none;
+    border-radius: 10px;
+    border-left: 4px solid transparent;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+    border-left-color: var(--success-color);
+    color: #155724;
+}
+
+.alert-danger {
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+    border-left-color: var(--danger-color);
+    color: #721c24;
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    border-left-color: var(--warning-color);
+    color: #856404;
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #d1ecf1 0%, #c6e9f0 100%);
+    border-left-color: var(--info-color);
+    color: #0c5460;
+}
+
+.alert-primary {
+    background: linear-gradient(135deg, var(--golden-light) 0%, #ffefb3 100%);
+    border-left-color: var(--golden-primary);
+    color: var(--dark-bg);
+}
+
+.btn-close:focus {
+    box-shadow: 0 0 0 0.2rem rgba(255, 215, 0, 0.25);
+}
+</style>
+{% endif %}

@@ -1,0 +1,263 @@
+<!-- estate/templates/estate/tasks/tasklist_detail.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{{ tasklist.name }}{% endblock %}
+{% block page_title %}<i class="fas fa-list-alt me-2"></i>{{ tasklist.name }}{% endblock %}
+{% block page_subtitle %}{% if tasklist.is_template %}Template List{% else %}Task List{% endif %}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <a href="{% url 'tasklist_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Lists
+    </a>
+
+    {% if perms.estate.change_tasklist %}
+    <a href="{% url 'tasklist_update' pk=tasklist.pk %}" class="btn btn-outline-warning">
+        <i class="fas fa-edit me-1"></i> Edit
+    </a>
+    {% endif %}
+
+    {% if perms.estate.delete_tasklist %}
+    <a href="{% url 'tasklist_delete' pk=tasklist.pk %}" class="btn btn-outline-danger">
+        <i class="fas fa-trash me-1"></i> Delete
+    </a>
+    {% endif %}
+
+    {% if perms.estate.add_tasktemplate %}
+    <a href="{% url 'tasktemplate_create' %}?task_list={{ tasklist.pk }}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Add Template
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Task List Overview -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-golden text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Task List Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Name</h6>
+                            <p>{{ tasklist.name }}</p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6>Type</h6>
+                            <p>
+                                {% if tasklist.is_template %}
+                                <span class="badge bg-warning">Template List</span>
+                                <small class="d-block text-muted">Can be reused across projects</small>
+                                {% else %}
+                                <span class="badge bg-info">Standard List</span>
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6>Created By</h6>
+                            <p>
+                                {% if tasklist.created_by %}
+                                {{ tasklist.created_by.get_full_name }}
+                                {% else %}
+                                <span class="text-muted">System</span>
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6>Created Date</h6>
+                            <p>{{ tasklist.created_at|date:"F j, Y, g:i a" }}</p>
+                        </div>
+
+                        <div class="col-12">
+                            <h6>Description</h6>
+                            <p>{{ tasklist.description|linebreaksbr|default:"No description provided" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-golden text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Statistics
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        <h6>Task Templates</h6>
+                        <h1 class="display-4">{{ tasklist.templates.count }}</h1>
+                        <small class="text-muted">templates in this list</small>
+                    </div>
+
+                    {% if tasklist.is_template %}
+                    <div class="mb-4">
+                        <h6>Used in Tasks</h6>
+                        <h2>{{ tasks_using_template.count }}</h2>
+                        <small class="text-muted">tasks using this template</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4">
+                        <h6>Status</h6>
+                        {% if tasklist.is_template %}
+                        <span class="badge bg-warning fs-6 p-2">
+                            <i class="fas fa-clipboard-list me-1"></i> Template List
+                        </span>
+                        {% else %}
+                        <span class="badge bg-info fs-6 p-2">
+                            <i class="fas fa-tasks me-1"></i> Standard List
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Templates Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clipboard-list me-2"></i>Task Templates
+                    </h5>
+                    {% if perms.estate.add_tasktemplate %}
+                    <a href="{% url 'tasktemplate_create' %}?task_list={{ tasklist.pk }}" class="btn btn-golden btn-sm">
+                        <i class="fas fa-plus me-1"></i> Add Template
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if task_templates %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Sequence</th>
+                                    <th>Template Name</th>
+                                    <th>Description</th>
+                                    <th>Default Duration</th>
+                                    <th>Default Budget</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for template in task_templates %}
+                                <tr>
+                                    <td>{{ template.sequence }}</td>
+                                    <td>
+                                        <strong>{{ template.name }}</strong>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ template.description|truncatechars:80|default:"No description" }}</small>
+                                    </td>
+                                    <td>{{ template.default_duration_days }} days</td>
+                                    <td>${{ template.default_budget|floatformat:2 }}</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            {% if perms.estate.change_tasktemplate %}
+                                            <a href="{% url 'tasktemplate_update' pk=template.pk %}" class="btn btn-outline-warning">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                        <h5>No Task Templates</h5>
+                        <p class="text-muted">This task list doesn't have any templates yet.</p>
+                        {% if perms.estate.add_tasktemplate %}
+                        <a href="{% url 'tasktemplate_create' %}?task_list={{ tasklist.pk }}" class="btn btn-golden">
+                            <i class="fas fa-plus-circle me-1"></i> Add Your First Template
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tasks Using This Template (if template) -->
+    {% if tasklist.is_template and tasks_using_template %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>Tasks Using This Template
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Task</th>
+                                    <th>Project</th>
+                                    <th>Assigned To</th>
+                                    <th>Start Date</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for task in tasks_using_template %}
+                                <tr>
+                                    <td>{{ task.name }}</td>
+                                    <td>
+                                        <a href="{% url 'project_detail' pk=task.project.pk %}">
+                                            {{ task.project.name }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        {% if task.assigned_to %}
+                                        {{ task.assigned_to.get_full_name }}
+                                        {% else %}
+                                        <span class="text-muted">Unassigned</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ task.start_date|date:"M d, Y" }}</td>
+                                    <td>{{ task.expected_completion_date|date:"M d, Y" }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ task.get_status_class }}">
+                                            {{ task.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'task_detail' pk=task.pk %}" class="btn btn-outline-info btn-sm">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

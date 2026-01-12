@@ -1,0 +1,561 @@
+<!-- estate/templates/estate/tasks/task_list.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}Task Management{% endblock %}
+{% block page_title %}<i class="fas fa-tasks me-2"></i>Task Management{% endblock %}
+{% block page_subtitle %}View and manage all project tasks{% endblock %}
+
+{% block page_actions %}
+{% if perms.estate.add_projecttask %}
+<a href="{% url 'task_create' %}" class="btn btn-golden">
+    <i class="fas fa-plus-circle me-1"></i> New Task
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Filters Card -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-center">
+                <div class="col-md-3">
+                    <label class="form-label">Project</label>
+                    <select name="project" class="form-select">
+                        <option value="">All Projects</option>
+                        {% for project in projects %}
+                        <option value="{{ project.id }}" {% if request.GET.project == project.id|stringformat:"s" %}selected{% endif %}>
+                            {{ project.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        {% for status_code, status_name in status_choices %}
+                        <option value="{{ status_code }}" {% if request.GET.status == status_code %}selected{% endif %}>
+                            {{ status_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-select">
+                        <option value="">All Priorities</option>
+                        {% for priority_code, priority_name in priority_choices %}
+                        <option value="{{ priority_code }}" {% if request.GET.priority == priority_code %}selected{% endif %}>
+                            {{ priority_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Assigned To</label>
+                    <select name="assigned_to" class="form-select">
+                        <option value="">All Users</option>
+                        {% for user in users %}
+                        <option value="{{ user.id }}" {% if request.GET.assigned_to == user.id|stringformat:"s" %}selected{% endif %}>
+                            {{ user.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Search</label>
+                    <div class="input-group">
+                        <input type="text" name="search" class="form-control"
+                               placeholder="Search tasks..." value="{{ request.GET.search }}">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Total Tasks</h6>
+                            <h2 class="mb-0">{{ total_tasks }}</h2>
+                        </div>
+                        <i class="fas fa-tasks fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Completed</h6>
+                            <h2 class="mb-0">{{ completed_tasks }}</h2>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Overdue</h6>
+                            <h2 class="mb-0">{{ overdue_tasks }}</h2>
+                        </div>
+                        <i class="fas fa-exclamation-triangle fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">My Tasks</h6>
+                            <h2 class="mb-0">{% get_user_tasks_count request.user %}</h2>
+                        </div>
+                        <i class="fas fa-user-check fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tasks Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Task</th>
+                            <th>Project</th>
+                            <th>Assigned To</th>
+                            <th>Planned Hours</th>
+                            <th>Completed</th>
+                            <th>Weight</th>
+                            <th>Start Date</th>
+                            <th>Due Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in tasks %}
+                        <tr>
+                            <td>
+                                <strong>{{ task.name }}</strong>
+                                {% if task.payment_trigger %}
+                                <span class="badge bg-info ms-1" title="Triggers payment">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </span>
+                                {% endif %}
+                                <br>
+                                <small class="text-muted">{{ task.description|truncatechars:50 }}</small>
+                            </td>
+                            <td>
+                                <a href="{% url 'project_detail' pk=task.project.pk %}">
+                                    {{ task.project.name }}
+                                </a>
+                            </td>
+                            <td>
+                                {% if task.assigned_to %}
+                                {{ task.assigned_to.get_full_name }}
+                                {% else %}
+                                <span class="text-muted">Unassigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ task.planned_man_hours|floatformat:1 }}
+                                <small class="text-muted d-block">(×8 = {{ task.hourly_conversion }})</small>
+                            </td>
+                            <td>
+                                {{ task.completed_hours|floatformat:1 }}h
+                                <div class="progress" style="height: 5px;">
+                                    <div class="progress-bar bg-{{ task.get_status_class }}"
+                                         style="width: {{ task.task_completion_percentage }}%">
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">
+                                    {{ task.task_weight_percentage|floatformat:1 }}%
+                                </span>
+                            </td>
+                            <td>{{ task.start_date|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="{% if task.expected_completion_date < today %}text-danger{% endif %}">
+                                    {{ task.expected_completion_date|date:"M d, Y" }}
+                                </span>
+                                {% if task.expected_completion_date < today and task.status != 'completed' %}
+                                <span class="badge bg-danger">Overdue</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ task.get_priority_class }}">
+                                    {{ task.get_priority_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ task.get_status_class }}">
+                                    {{ task.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'task_detail' pk=task.pk %}" class="btn btn-outline-info" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if perms.estate.change_projecttask %}
+                                    <a href="{% url 'task_update' pk=task.pk %}" class="btn btn-outline-warning" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if perms.estate.delete_projecttask %}
+                                    <a href="{% url 'task_delete' pk=task.pk %}" class="btn btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if task.assigned_to == request.user and task.status != 'completed' and perms.estate.can_mark_task_complete %}
+                                    <button type="button"
+                                            class="btn btn-outline-success mark-complete-btn"
+                                            title="Mark Complete"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#markCompleteModal{{ task.id }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="11" class="text-center py-4">
+                                <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                                <h5>No tasks found</h5>
+                                <p class="text-muted">Try adjusting your filters or create a new task</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Create individual modals for each task that needs Mark Complete -->
+{% for task in tasks %}
+    {% if task.assigned_to == request.user and task.status != 'completed' and perms.estate.can_mark_task_complete %}
+    <!-- Mark Complete Modal for Task {{ task.id }} -->
+    <div class="modal fade" id="markCompleteModal{{ task.id }}" tabindex="-1" aria-labelledby="markCompleteModalLabel{{ task.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="markCompleteModalLabel{{ task.id }}">
+                        <i class="fas fa-check-circle me-2"></i>Mark Task as Complete
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-question-circle fa-4x text-warning mb-3"></i>
+                        <h4>Are you sure?</h4>
+                        <p class="mb-0">You are about to mark this task as completed:</p>
+                        <h5 class="text-primary mt-2">{{ task.name }}</h5>
+                    </div>
+
+                    <!-- Task Details -->
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-1">Project</h6>
+                                    <p class="mb-2">{{ task.project.name }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-1">Progress</h6>
+                                    <p class="mb-2">
+                                        <span class="badge bg-{{ task.get_status_class }}">
+                                            {{ task.get_status_display }}
+                                        </span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-1">Planned Hours</h6>
+                                    <p class="mb-2">{{ task.planned_man_hours }}h</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-1">Completed Hours</h6>
+                                    <p class="mb-2">{{ task.completed_hours }}h</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-1">Due Date</h6>
+                                    <p class="mb-2 {% if task.expected_completion_date < today %}text-danger{% endif %}">
+                                        {{ task.expected_completion_date|date:"M d, Y" }}
+                                        {% if task.expected_completion_date < today %}
+                                        <span class="badge bg-danger ms-1">Overdue</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-1">Task Weight</h6>
+                                    <p class="mb-2">{{ task.task_weight_percentage|floatformat:1 }}%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> This action cannot be undone. Once completed:
+                        <ul class="mb-0 mt-2">
+                            <li>Task status will change to "Completed"</li>
+                            <li>Completion date will be recorded</li>
+                            <li>Task progress will be set to 100%</li>
+                            {% if task.payment_trigger %}
+                            <li><strong class="text-danger">Payment trigger will be activated!</strong></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+
+                    {% if task.payment_trigger %}
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-money-bill-wave me-2"></i>Payment Trigger Warning</h6>
+                        <p class="mb-0">
+                            This task is linked to payment trigger: <strong>{{ task.payment_trigger.name }}</strong>.
+                            Completing this task will generate payment requests for all units in the project.
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <a href="#" class="btn btn-success confirm-mark-complete"
+                       data-task-id="{{ task.id }}"
+                       data-task-name="{{ task.name }}"
+                       data-payment-trigger="{{ task.payment_trigger.name|default:'' }}">
+                        <i class="fas fa-check me-1"></i> Yes, Mark as Complete
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+
+<!-- Global Script for handling modals -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle all mark complete buttons
+    const confirmButtons = document.querySelectorAll('.confirm-mark-complete');
+    const hourInputs = document.querySelectorAll('.completed-hours-input');
+
+    // Store original URLs
+    const originalUrls = {};
+
+    // Initialize each confirm button
+    confirmButtons.forEach(btn => {
+        const taskId = btn.getAttribute('data-task-id');
+        const taskName = btn.getAttribute('data-task-name');
+        const paymentTrigger = btn.getAttribute('data-payment-trigger');
+
+        // Set the base URL
+        const baseUrl = `{% url 'mark_task_complete' pk=0 %}`.replace('/0/', `/${taskId}/`);
+        originalUrls[taskId] = baseUrl;
+
+        // Update the href with initial value
+        btn.href = baseUrl;
+
+        // Add click handler
+        btn.addEventListener('click', function(e) {
+            // Check for payment trigger warning
+            if (paymentTrigger && paymentTrigger !== '') {
+                if (!confirm(`⚠️ WARNING: This will activate payment trigger "${paymentTrigger}". This will generate payment requests for all units in the project. Continue?`)) {
+                    e.preventDefault();
+                    return false;
+                }
+            }
+
+            // Get hours input for this task
+            const hoursInput = document.querySelector(`.completed-hours-input[data-task-id="${taskId}"]`);
+            if (hoursInput && hoursInput.value) {
+                const hours = parseFloat(hoursInput.value);
+                if (!isNaN(hours) && hours >= 0 && hours <= parseFloat(hoursInput.max)) {
+                    // Update URL with hours parameter
+                    const separator = btn.href.includes('?') ? '&' : '?';
+                    btn.href = `${originalUrls[taskId]}${separator}completed_hours=${hours}`;
+                }
+            }
+
+            // Close the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById(`markCompleteModal${taskId}`));
+            if (modal) {
+                modal.hide();
+            }
+
+            return true;
+        });
+    });
+
+    // Update URLs when hours input changes
+    hourInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const taskId = this.getAttribute('data-task-id');
+            const confirmBtn = document.querySelector(`.confirm-mark-complete[data-task-id="${taskId}"]`);
+            const hours = this.value;
+
+            if (confirmBtn && originalUrls[taskId]) {
+                // Update URL with hours parameter
+                const separator = confirmBtn.href.includes('?') ? '&' : '?';
+                confirmBtn.href = `${originalUrls[taskId]}${separator}completed_hours=${hours}`;
+            }
+        });
+    });
+
+    // Auto-submit filter form on change
+    const filterSelects = document.querySelectorAll('select[name="project"], select[name="status"], select[name="priority"], select[name="assigned_to"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-group-sm .btn');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+});
+
+// Function to quickly mark a task as complete (for bulk operations if needed)
+function quickMarkComplete(taskId, hours = null) {
+    let url = `/tasks/${taskId}/mark-complete/`;
+    if (hours !== null) {
+        url += `?completed_hours=${hours}`;
+    }
+
+    if (confirm('Mark this task as complete?')) {
+        window.location.href = url;
+    }
+}
+</script>
+
+<style>
+/* Additional styles for task list */
+.mark-complete-btn:hover {
+    background-color: #198754 !important;
+    border-color: #198754 !important;
+    color: white !important;
+}
+
+.progress {
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    transition: width 0.3s ease;
+}
+
+/* Responsive table adjustments */
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+
+    .btn-group-sm .btn {
+        padding: 0.25rem 0.4rem;
+        font-size: 0.75rem;
+    }
+
+    .badge {
+        font-size: 0.7rem;
+        padding: 0.2rem 0.4rem;
+    }
+}
+
+/* Modal animation */
+.modal.fade .modal-dialog {
+    transform: translate(0, -50px);
+    transition: transform 0.3s ease-out;
+}
+
+.modal.show .modal-dialog {
+    transform: translate(0, 0);
+}
+
+/* Task row hover effect */
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 0, 0, 0.02);
+    transition: background-color 0.2s ease;
+}
+</style>
+{% endblock %}

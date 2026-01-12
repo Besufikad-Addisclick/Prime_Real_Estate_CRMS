@@ -1,0 +1,184 @@
+<!-- estate/templates/estate/payments/paymenttrigger_list.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}Payment Triggers - {{ project.name }}{% endblock %}
+{% block page_title %}<i class="fas fa-money-bill-wave me-2"></i>Payment Triggers{% endblock %}
+{% block page_subtitle %}{{ project.name }}{% endblock %}
+
+{% block page_actions %}
+{% if project and project.pk %}
+<a href="{% url 'project_detail' pk=project.pk %}" class="btn btn-outline-secondary me-2">
+    <i class="fas fa-arrow-left me-1"></i> Back to Project
+</a>
+{% if perms.estate.can_manage_payment_triggers %}
+<a href="{% url 'paymenttrigger_create' project_pk=project.pk %}" class="btn btn-golden">
+    <i class="fas fa-plus-circle me-1"></i> New Payment Trigger
+</a>
+{% endif %}
+{% else %}
+<a href="{% url 'project_list' %}" class="btn btn-outline-secondary me-2">
+    <i class="fas fa-arrow-left me-1"></i> Back to Projects
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Info Card -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-info-circle me-2"></i>About Payment Triggers
+            </h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-0">
+                Payment triggers are automated tasks that generate payment requests when specific tasks are completed.
+                They help automate the payment collection process for sold/reserved units in this project.
+            </p>
+        </div>
+    </div>
+
+    <!-- Payment Triggers List -->
+    <div class="card">
+        <div class="card-body">
+            {% if payment_triggers %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Trigger Type</th>
+                            <th>Payment Percentage</th>
+                            <th>Sequence</th>
+                            <th>Linked Task</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trigger in payment_triggers %}
+                        <tr>
+                            <td>
+                                <strong>{{ trigger.name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ trigger.description|truncatechars:50 }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ trigger.trigger_type|default:'info' }}">
+                                    {{ trigger.get_trigger_type_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">
+                                    {{ trigger.payment_percentage }}%
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ trigger.sequence }}</span>
+                            </td>
+                            <td>
+                                {% if trigger.task_template %}
+                                <small>{{ trigger.task_template.name }}</small>
+                                {% elif trigger.associated_task_name %}
+                                <small>{{ trigger.associated_task_name }}</small>
+                                {% else %}
+                                <span class="text-muted">No specific task</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if trigger.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <!-- Note: You may want to add edit/delete views for payment triggers -->
+                                    {% if perms.estate.can_manage_payment_triggers %}
+                                    <a href="#" class="btn btn-outline-warning">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="#" class="btn btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-money-bill-wave fa-4x text-muted mb-3"></i>
+                <h5>No Payment Triggers Found</h5>
+                <p class="text-muted mb-4">
+                    No payment triggers have been created for this project yet.
+                    Create payment triggers to automate payment requests when tasks are completed.
+                </p>
+                {% if perms.estate.can_manage_payment_triggers %}
+                <a href="{% url 'paymenttrigger_create' project_pk=project.pk %}" class="btn btn-golden">
+                    <i class="fas fa-plus-circle me-1"></i> Create Your First Payment Trigger
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="card mt-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>How Payment Triggers Work</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="text-center mb-3">
+                        <div class="circle-icon bg-primary mb-2">
+                            <i class="fas fa-tasks fa-2x"></i>
+                        </div>
+                        <h6>1. Task Completion</h6>
+                        <small class="text-muted">A project task with a linked payment trigger is marked as complete</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center mb-3">
+                        <div class="circle-icon bg-warning mb-2">
+                            <i class="fas fa-cogs fa-2x"></i>
+                        </div>
+                        <h6>2. Trigger Activation</h6>
+                        <small class="text-muted">The system automatically activates the payment trigger</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center mb-3">
+                        <div class="circle-icon bg-success mb-2">
+                            <i class="fas fa-file-invoice-dollar fa-2x"></i>
+                        </div>
+                        <h6>3. Payment Request</h6>
+                        <small class="text-muted">Payment requests are generated for all sold/reserved units</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.circle-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    color: white;
+}
+</style>
+{% endblock %}

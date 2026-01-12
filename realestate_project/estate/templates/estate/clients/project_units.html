@@ -1,0 +1,423 @@
+<!-- estate/clients/project_units.html -->
+{% extends 'estate/base.html' %}
+{% load custom_filters %}
+{% load humanize %}
+
+{% block title %}{{ project.name }} - Available Units{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Project Header -->
+    <div class="card mb-4">
+        <div class="row g-0">
+            {% if project.main_image %}
+            <div class="col-md-4">
+                <img src="{{ project.main_image.url }}" class="img-fluid rounded-start" alt="{{ project.name }}" style="height: 250px; object-fit: cover;">
+            </div>
+            {% endif %}
+            <div class="col-md-{% if project.main_image %}8{% else %}12{% endif %}">
+                <div class="card-body">
+                    <h2 class="card-title">{{ project.name }}</h2>
+                    <p class="card-text text-muted">
+                        <i class="fas fa-map-marker-alt"></i>
+                        {{ project.address|default:"Address not specified" }}
+                    </p>
+                    <p class="card-text">{{ project.description|default:"No description available." }}</p>
+
+                    <!-- Project Stats -->
+                    <div class="row mt-3">
+                        <div class="col-6 col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-golden">{{ units|length }}</h4>
+                                <small class="text-muted">Available Units</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-golden">{{ project.number_of_floors|default:"N/A" }}</h4>
+                                <small class="text-muted">Floors</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-golden">{{ project.get_project_type_display }}</h4>
+                                <small class="text-muted">Project Type</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-golden">{{ project.overall_progress }}%</h4>
+                                <small class="text-muted">Progress</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label>Unit Type</label>
+                    <select name="unit_type" class="form-select">
+                        <option value="all">All Types</option>
+                        {% for ut in unit_types %}
+                        <option value="{{ ut.id }}" {% if current_filters.unit_type == ut.id|stringformat:"i" %}selected{% endif %}>
+                            {{ ut.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Floor</label>
+                    <select name="floor" class="form-select">
+                        <option value="all">All Floors</option>
+                        {% for floor in floors %}
+                        <option value="{{ floor }}" {% if current_filters.floor == floor|stringformat:"i" %}selected{% endif %}>
+                            Floor {{ floor }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Min Price (ETB)</label>
+                    <input type="number" name="min_price" class="form-control"
+                           value="{{ current_filters.min_price }}" placeholder="Min price">
+                </div>
+                <div class="col-md-3">
+                    <label>Max Price (ETB)</label>
+                    <input type="number" name="max_price" class="form-control"
+                           value="{{ current_filters.max_price }}" placeholder="Max price">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                    <a href="{% url 'client_project_units' project.pk %}" class="btn btn-outline-secondary">
+                        Clear Filters
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Units Grid -->
+    {% if units %}
+    <div class="row">
+        {% for unit in units %}
+        <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 unit-card">
+                <!-- Unit Image -->
+                {% with unit_photo=unit.media.first %}
+                {% if unit_photo and unit_photo.image %}
+                <img src="{{ unit_photo.image.url }}" class="card-img-top" alt="{{ unit.unit_number }}"
+                     style="height: 200px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top d-flex align-items-center justify-content-center bg-light"
+                     style="height: 200px;">
+                    <i class="fas fa-home fa-3x text-muted"></i>
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                <!-- Unit Status Badge -->
+                <div class="position-absolute top-0 end-0 m-2">
+                    <span class="badge {% if unit.status == 'available' %}bg-success{% else %}bg-secondary{% endif %}">
+                        {{ unit.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    <!-- Unit Number and Type -->
+                    <h5 class="card-title">
+                        Unit {{ unit.unit_number }}
+                        {% if unit.unit_type_ref %}
+                        <small class="text-muted">({{ unit.unit_type_ref.name }})</small>
+                        {% endif %}
+                    </h5>
+
+                    <!-- Unit Details -->
+                    <div class="mb-2">
+                        <small class="text-muted">
+                            <i class="fas fa-layer-group"></i> Floor {{ unit.floor_number }}
+                            {% if unit.block_number %} | Block {{ unit.block_number }}{% endif %}
+                        </small>
+                    </div>
+
+                    <!-- Size and Rooms -->
+                    <div class="mb-3">
+                        <div class="row g-1">
+                            <div class="col-6">
+                                <small>
+                                    <i class="fas fa-expand-arrows-alt text-golden"></i>
+                                    {{ unit.unit_area_sqft|floatformat:0 }} sqft
+                                </small>
+                            </div>
+                            <div class="col-6">
+                                <small>
+                                    <i class="fas fa-bed text-golden"></i>
+                                    {{ unit.bedrooms }} Bed
+                                </small>
+                            </div>
+                            <div class="col-6">
+                                <small>
+                                    <i class="fas fa-bath text-golden"></i>
+                                    {{ unit.bathrooms }} Bath
+                                </small>
+                            </div>
+                            <div class="col-6">
+                                <small>
+                                    <i class="fas fa-couch text-golden"></i>
+                                    {{ unit.living_rooms }} Living
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Price Information -->
+                    <div class="border-top pt-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted d-block">Total Price</small>
+                                <h5 class="mb-0 text-golden">ETB {{ unit.base_price|floatformat:0|add_commas }}</h5>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block">Price per sqft</small>
+                                <h6 class="mb-0">ETB {{ unit.price_per_sqft|floatformat:0 }}</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer with Actions -->
+                <div class="card-footer bg-transparent">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a href="{% url 'client_unit_detail' unit.pk %}"
+                               class="btn btn-outline-primary btn-sm w-100">
+                                <i class="fas fa-eye"></i> Details
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-golden btn-sm w-100"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#interestModal{{ unit.id }}">
+                                <i class="fas fa-envelope"></i> Interested
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interest Modal for this unit -->
+            <div class="modal fade" id="interestModal{{ unit.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="fas fa-envelope text-golden me-2"></i>
+                                Express Interest
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>You're expressing interest in <strong>Unit {{ unit.unit_number }}</strong>
+                               at <strong>{{ project.name }}</strong>.</p>
+
+                            <form id="interestForm{{ unit.id }}">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">Your Message to Sales Team</label>
+                                    <textarea class="form-control" name="message" rows="3"
+                                              placeholder="Tell us why you're interested in this unit..."
+                                              required></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Preferred Contact Method</label>
+                                    <select class="form-select" name="contact_preference">
+                                        <option value="email">Email</option>
+                                        <option value="phone">Phone Call</option>
+                                        <option value="whatsapp">WhatsApp</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Preferred Contact Time (Optional)</label>
+                                    <input type="text" class="form-control" name="preferred_time"
+                                           placeholder="e.g., Weekdays 9am-5pm">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Additional Notes (Optional)</label>
+                                    <textarea class="form-control" name="additional_notes" rows="2"
+                                              placeholder="Any additional information..."></textarea>
+                                </div>
+
+                                <div class="alert alert-info">
+                                    <small>
+                                        <i class="fas fa-info-circle"></i>
+                                        Our sales team will contact you within 24 hours.
+                                    </small>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-golden"
+                                    onclick="submitInterest({{ unit.id }})">
+                                <i class="fas fa-paper-plane"></i> Send Interest
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    Previous
+                </a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    {{ num }}
+                </a>
+            </li>
+            {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    Next
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-home fa-4x text-muted mb-3"></i>
+        <h4>No Units Available</h4>
+        <p class="text-muted">There are no available units in this project matching your criteria.</p>
+        <a href="{% url 'client_explore_projects' %}" class="btn btn-golden">
+            <i class="fas fa-arrow-left"></i> Back to Projects
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- JavaScript for interest form submission -->
+<script>
+function submitInterest(unitId) {
+    const form = document.getElementById(`interestForm${unitId}`);
+    const formData = new FormData(form);
+
+    fetch(`/client/express-interest/${unitId}/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal and show success message
+            const modal = bootstrap.Modal.getInstance(document.getElementById(`interestModal${unitId}`));
+            modal.hide();
+
+            // Show success toast/alert
+            showAlert('success', data.message || 'Interest submitted successfully!');
+        } else {
+            showAlert('error', data.error || 'Failed to submit interest.');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('error', 'An error occurred. Please try again.');
+    });
+}
+
+function showAlert(type, message) {
+    // Create alert element
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    // Add to page
+    document.querySelector('.container-fluid').insertBefore(alertDiv, document.querySelector('.container-fluid').firstChild);
+
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+</script>
+
+<style>
+.unit-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.unit-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.text-golden {
+    color: var(--golden-primary) !important;
+}
+
+.btn-golden {
+    background-color: var(--golden-primary);
+    border-color: var(--golden-primary);
+    color: var(--dark-bg);
+}
+
+.btn-golden:hover {
+    background-color: var(--golden-dark);
+    border-color: var(--golden-dark);
+    color: var(--dark-bg);
+}
+
+.unit-card .card-img-top {
+    border-bottom: 3px solid var(--golden-primary);
+}
+
+.unit-card .badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.modal-content {
+    border: 2px solid var(--golden-primary);
+}
+</style>
+{% endblock %}

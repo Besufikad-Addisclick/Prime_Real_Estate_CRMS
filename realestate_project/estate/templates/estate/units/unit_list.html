@@ -1,0 +1,369 @@
+              <!-- estate/templates/estate/units/unit_list.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}Units - {{ project.name|default:"All Projects" }}{% endblock %}
+{% block page_title %}Units{% endblock %}
+{% block page_subtitle %}{{ project.name|default:"All Projects" }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    {% if project and perms.estate.can_manage_units %}
+    <a href="{% url 'unit_create' project_pk=project.pk %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Add Unit
+    </a>
+    {% endif %}
+    {% if project and perms.estate.can_bulk_import_units %}
+    <a href="{% url 'unit_import' project_pk=project.pk %}" class="btn btn-outline-golden">
+        <i class="fas fa-upload me-1"></i> Import Units
+    </a>
+    {% endif %}
+    <a href="{% url 'unit_dashboard' %}" class="btn btn-outline-primary">
+        <i class="fas fa-tachometer-alt me-1"></i> Dashboard
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Units</h6>
+                        <h3 class="stats-value mb-0">{{ total_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-home"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card green h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Available</h6>
+                        <h3 class="stats-value mb-0">{{ available_units|default:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card golden h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Value</h6>
+                        <h3 class="stats-value mb-0">${{ total_value|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card purple h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Sold Value</h6>
+                        <h3 class="stats-value mb-0">${{ sold_value|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Units</h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1 d-block">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Unit number, client..."
+                       value="{{ request.GET.search }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">Unit Type</label>
+                <select name="unit_type" class="form-select">
+                    <option value="">All Types</option>
+                    {% for type in unit_types %}
+                    <option value="{{ type.id }}" {% if request.GET.unit_type == type.id|stringformat:"i" %}selected{% endif %}>
+                        {{ type.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">Floor</label>
+                <input type="number" name="floor" class="form-control" placeholder="Floor number"
+                       value="{{ request.GET.floor }}">
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-golden w-100 h-100 d-flex align-items-center justify-content-center"
+                        style="min-height: 42px;">
+                    <i class="fas fa-search me-2"></i> Filter
+                </button>
+            </div>
+
+            <div class="col-md-1">
+                <a href="{% if project %}{% url 'unit_list' project_pk=project.pk %}{% else %}{% url 'unit_dashboard' %}{% endif %}"
+                   class="btn btn-outline-secondary w-100 h-100 d-flex align-items-center justify-content-center"
+                   style="min-height: 42px;">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Units Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Unit</th>
+                        <th>Type</th>
+                        <th>Floor/Block</th>
+                        <th>Area</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Client</th>
+                        <th>Payment Progress</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit in units %}
+                    <tr>
+                        <td>
+                            <strong>{{ unit.unit_number }}</strong>
+                            {% if unit.is_featured %}
+                            <span class="badge bg-warning ms-1">Featured</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ unit.unit_type_ref.name|default:"-" }}</td>
+                        <td>
+                            <small>F{{ unit.floor_number }}</small>
+                            {% if unit.block_number %}
+                            <br><small class="text-muted">B{{ unit.block_number }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ unit.unit_area_sqft|floatformat:0|intcomma }} sqft</td>
+                        <td class="text-golden">
+                            <strong>${{ unit.base_price|floatformat:2|intcomma }}</strong>
+                            <br><small class="text-muted">${{ unit.price_per_spft|floatformat:2 }}/sqft</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ unit.get_status_color }}">
+                                {{ unit.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if unit.client_name %}
+                            {{ unit.client_name|truncatechars:20 }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                    <div class="progress-bar bg-success" role="progressbar"
+                                         style="width: {{ unit|unit_progress }}%">
+                                    </div>
+                                </div>
+                                <small class="fw-bold">{{ unit|unit_progress|floatformat:0 }}%</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'unit_detail' unit.pk %}"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if perms.estate.can_manage_units %}
+                                <a href="{% url 'unit_update' unit.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+<!--                                {% if perms.estate.can_record_payments %}-->
+<!--                                <a href="{% url 'unitpayment_create' unit_pk=unit.pk %}"-->
+<!--                                   class="btn btn-sm btn-outline-success"-->
+<!--                                   title="Record Payment">-->
+<!--                                    <i class="fas fa-money-bill-wave"></i>-->
+<!--                                </a>-->
+<!--                                {% endif %}-->
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4">
+                            <i class="fas fa-home fa-3x text-muted mb-3"></i>
+                            <h5>No units found</h5>
+                            <p class="text-muted">Try adjusting your filters or add a new unit</p>
+                            {% if project and perms.estate.can_manage_units %}
+                            <a href="{% url 'unit_create' project_pk=project.pk %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Add First Unit
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link bg-golden border-golden">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+
+    .border-golden {
+        border-color: var(--golden-primary) !important;
+    }
+
+    .page-link.active {
+        background-color: var(--golden-primary) !important;
+        border-color: var(--golden-primary) !important;
+        color: var(--dark-bg) !important;
+    }
+
+    /* Card colors */
+    .stats-card.blue {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        color: white;
+    }
+
+    .stats-card.green {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        color: white;
+    }
+
+    .stats-card.golden {
+        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        color: white;
+    }
+
+    .stats-card.purple {
+        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        color: white;
+    }
+
+    /* Stats styling */
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}

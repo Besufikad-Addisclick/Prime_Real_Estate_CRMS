@@ -1,0 +1,373 @@
+<!-- estate/templates/estate/users/client_list.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load humanize %}
+
+{% block title %}Clients{% endblock %}
+{% block page_title %}Clients{% endblock %}
+{% block page_subtitle %}Manage client information{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    {% if perms.auth.add_user %}
+    <a href="{% url 'user_create' %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Add Client
+    </a>
+    {% endif %}
+    <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Clients</h6>
+                        <h3 class="stats-value mb-0">{{ total_clients|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card green h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Active Clients</h6>
+                        <h3 class="stats-value mb-0">{{ active_clients|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card golden h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Corporate Clients</h6>
+                        <h3 class="stats-value mb-0">{{ corporate_clients|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-building"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card purple h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">VIP Clients</h6>
+                        <h3 class="stats-value mb-0">{{ vip_clients|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Collapse -->
+<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Clients</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                {% for field in filter_form %}
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+
+                <div class="col-md-12 mt-3">
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'client_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Clients Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Contact</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Units</th>
+                        <th>Payments</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if client.profile_picture %}
+                                <img src="{{ client.profile_picture.url }}" alt="{{ client.get_full_name }}"
+                                     class="rounded-circle me-3" width="40" height="40">
+                                {% else %}
+                                <div class="rounded-circle bg-secondary me-3 d-flex align-items-center justify-content-center"
+                                     style="width: 40px; height: 40px;">
+                                    <i class="fas fa-user text-white"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <strong>{{ client.get_full_name }}</strong>
+                                    {% if client.company_name %}
+                                    <br><small class="text-muted">{{ client.company_name }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <small class="d-block">{{ client.email }}</small>
+                                <small class="d-block">{{ client.contact|default:"-"|format_phone }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if client.client_category == 'corporate' %}info{% elif client.client_category == 'vip' %}warning{% else %}secondary{% endif %}">
+                                {{ client.get_client_category_display|default:"Individual" }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if client.client_status == 'active' %}success{% elif client.client_status == 'inactive' %}secondary{% elif client.client_status == 'suspended' %}warning{% else %}danger{% endif %}">
+                                {{ client.get_client_status_display|default:"Active" }}
+                            </span>
+                        </td>
+                        <td>
+                            {% with client_units_count=client_units|default:0 %}
+                            <span class="badge bg-primary">{{ client_units_count }}</span>
+                            {% endwith %}
+                        </td>
+                        <td>
+                            <small>
+                                {% with client_payments_count=client_payments|default:0 %}
+                                {{ client_payments_count }} payment(s)
+                                {% endwith %}
+                            </small>
+                        </td>
+                        <td>
+                            {{ client.date_joined|date:"M d, Y" }}
+                            {% if client.referred_by %}
+                            <br><small class="text-muted">Referred by {{ client.referred_by.get_full_name }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'client_detail' client.pk %}"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if perms.auth.change_user %}
+                                <a href="{% url 'user_update' client.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                                {% if perms.estate.can_manage_manual_payments %}
+                                <a href="{% url 'manual_payment_request_create' %}?client={{ client.pk }}"
+                                   class="btn btn-sm btn-outline-success"
+                                   title="Create Payment Request">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h5>No clients found</h5>
+                            <p class="text-muted">Try adjusting your filters or add a new client</p>
+                            {% if perms.auth.add_user %}
+                            <a href="{% url 'user_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Add First Client
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link bg-golden border-golden">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+        color: white;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card.blue {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    }
+
+    .stats-card.green {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    }
+
+    .stats-card.golden {
+        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+    }
+
+    .stats-card.purple {
+        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add JavaScript for toggling client/staff fields in user form
+    if (document.getElementById('id_is_client')) {
+        toggleUserFields();
+        document.getElementById('id_is_client').addEventListener('change', toggleUserFields);
+    }
+
+    function toggleUserFields() {
+        const isClient = document.getElementById('id_is_client').checked;
+        const clientFields = [
+            'company_name', 'company_registration_number', 'company_tax_number',
+            'company_website', 'contact', 'secondary_phone', 'whatsapp_number',
+            'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country',
+            'date_of_birth', 'nationality', 'occupation', 'employer',
+            'id_type', 'id_number', 'id_expiry_date', 'id_document',
+            'client_contract', 'other_documents', 'client_category',
+            'client_status', 'client_notes', 'preferred_contact_method',
+            'referred_by', 'referral_code'
+        ];
+
+        const staffFields = [
+            'position', 'salary', 'working_hours_per_day', 'working_days_per_week',
+            'start_date', 'contract_type', 'contract_notes', 'is_sales', 'location',
+            'emergency_contact', 'emergency_details', 'cv', 'is_active_employee'
+        ];
+
+        // Toggle client fields
+        clientFields.forEach(fieldId => {
+            const fieldElement = document.getElementById(`id_${fieldId}`);
+            if (fieldElement) {
+                fieldElement.closest('.form-group')?.classList.toggle('d-none', !isClient);
+                fieldElement.required = isClient && fieldElement.hasAttribute('data-required');
+            }
+        });
+
+        // Toggle staff fields
+        staffFields.forEach(fieldId => {
+            const fieldElement = document.getElementById(`id_${fieldId}`);
+            if (fieldElement) {
+                fieldElement.closest('.form-group')?.classList.toggle('d-none', isClient);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

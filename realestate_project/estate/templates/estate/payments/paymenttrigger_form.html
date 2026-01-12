@@ -1,0 +1,282 @@
+<!-- estate/templates/estate/payments/paymenttrigger_form.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{% if form.instance.pk %}Edit Payment Trigger{% else %}Create Payment Trigger{% endif %}{% endblock %}
+{% block page_title %}<i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>{% if form.instance.pk %}Edit Payment Trigger{% else %}Create Payment Trigger{% endif %}{% endblock %}
+{% block page_subtitle %}{% if project %}{{ project.name }}{% endif %}{% endblock %}
+
+{% block page_actions %}
+{% if project and project.pk %}
+<a href="{% url 'paymenttrigger_list' project_pk=project.pk %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back
+</a>
+{% else %}
+<a href="{% url 'project_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Projects
+</a>
+{% endif %}
+<button type="submit" form="paymentTriggerForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update{% else %}Create{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not project %}
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        Project information is missing. Please go back to the project page and try again.
+    </div>
+    {% else %}
+    <!-- Rest of your form content here -->
+    <form method="post" id="paymentTriggerForm">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Main Form -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Payment Trigger Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Name -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Trigger Name *</label>
+                                {{ form.name }}
+                                <small class="text-muted">Descriptive name for this payment trigger (e.g., "Foundation Completion Payment")</small>
+                                {% if form.name.errors %}
+                                <div class="text-danger small">{{ form.name.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Description</label>
+                                {{ form.description }}
+                                <small class="text-muted">Detailed description of when this trigger should activate</small>
+                            </div>
+
+                            <!-- Trigger Type -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Trigger Type *</label>
+                                {{ form.trigger_type }}
+                                <small class="text-muted">Type of payment being triggered</small>
+                                {% if form.trigger_type.errors %}
+                                <div class="text-danger small">{{ form.trigger_type.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Payment Percentage -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Payment Percentage *</label>
+                                <div class="input-group">
+                                    {{ form.payment_percentage }}
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <small class="text-muted">Percentage of remaining payment to collect when triggered</small>
+                                {% if form.payment_percentage.errors %}
+                                <div class="text-danger small">{{ form.payment_percentage.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Sequence -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Sequence</label>
+                                {{ form.sequence }}
+                                <small class="text-muted">Order in which triggers should be processed (lower numbers first)</small>
+                            </div>
+
+                            <!-- Active Status -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold d-block">Status</label>
+                                <div class="form-check form-switch">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                        Active
+                                    </label>
+                                </div>
+                                <small class="text-muted">Only active triggers will generate payment requests</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task Association -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-tasks me-2"></i>Task Association (Optional)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <small>You can link this payment trigger to a specific task template or task name. If not specified, tasks can manually select this trigger.</small>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- Task Template -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Task Template</label>
+                                {{ form.task_template }}
+                                <small class="text-muted">Link to a specific task template</small>
+                            </div>
+
+                            <!-- Associated Task Name -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Task Name Pattern</label>
+                                {{ form.associated_task_name }}
+                                <small class="text-muted">Or specify a task name pattern (e.g., "Foundation Work")</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Help & Examples -->
+            <div class="col-lg-4">
+                <!-- Help Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>How It Works</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Payment Percentage:</strong> Calculated from remaining payment amount after previous triggers.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Sequence:</strong> Triggers with lower sequence numbers are processed first.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Example:</strong> "Foundation Completion" trigger at 20% → collects 20% of remaining payment when foundation task is done.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trigger Types Guide -->
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-tags me-2 text-golden"></i>Trigger Types</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <span class="badge bg-primary">Advance</span>
+                            <small class="d-block text-muted">Initial payment upon booking/reservation</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-info">Milestone</span>
+                            <small class="d-block text-muted">Payment at major project milestones</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-warning">Stage</span>
+                            <small class="d-block text-muted">Payment at completion of construction stages</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="badge bg-success">Final</span>
+                            <small class="d-block text-muted">Final payment upon project completion</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project Info -->
+                {% if project %}
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-building me-2 text-golden"></i>Project Info</h6>
+                    </div>
+                    <div class="card-body">
+                        <h6>{{ project.name }}</h6>
+                        <p class="small text-muted">{{ project.description|truncatechars:100 }}</p>
+                        <div class="small">
+                            <div class="mb-1">
+                                <i class="fas fa-map-marker-alt me-1"></i>
+                                {{ project.city.name }}, {{ project.country.name }}
+                            </div>
+                            <div class="mb-1">
+                                <i class="fas fa-home me-1"></i>
+                                {{ project.units.count }} units
+                            </div>
+                            <div>
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {{ project.start_date|date:"M Y" }} - {{ project.expected_completion_date|date:"M Y" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    {% if project and project.pk %}
+                    <a href="{% url 'paymenttrigger_list' project_pk=project.pk %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    {% else %}
+                    <a href="{% url 'project_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update Trigger{% else %}Create Trigger{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+    {% endif %}  <!-- End of if project -->
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Validate payment percentage
+    const paymentPercentageInput = document.getElementById('id_payment_percentage');
+
+    if (paymentPercentageInput) {
+        paymentPercentageInput.addEventListener('change', function() {
+            const value = parseFloat(this.value);
+            if (value < 0 || value > 100) {
+                alert('Payment percentage must be between 0 and 100');
+                this.value = '';
+                this.focus();
+            }
+        });
+    }
+
+    // Auto-calculate sequence if not set
+    const sequenceInput = document.getElementById('id_sequence');
+    if (sequenceInput && !sequenceInput.value) {
+        // Set a default sequence number
+        sequenceInput.value = 10;
+    }
+});
+</script>
+{% endblock %}

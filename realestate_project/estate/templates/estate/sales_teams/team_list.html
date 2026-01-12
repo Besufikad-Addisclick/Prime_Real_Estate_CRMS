@@ -1,0 +1,460 @@
+<!-- estate/templates/estate/sales_teams/team_list.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load humanize %}
+
+{% block page_title %}Sales Teams{% endblock %}
+{% block page_subtitle %}Manage and monitor sales teams performance{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    {% if perms.estate.can_manage_sales_teams %}
+    <a href="{% url 'sales_team_create' %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Create Team
+    </a>
+    {% endif %}
+
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Teams</h6>
+                        <h3 class="stats-value mb-0">{{ total_teams|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card green h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Active Teams</h6>
+                        <h3 class="stats-value mb-0">{{ active_teams|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card golden h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Target Sales</h6>
+                        <h3 class="stats-value mb-0">${{ total_target_sales|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card purple h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Achieved Sales</h6>
+                        <h3 class="stats-value mb-0">${{ total_achieved_sales|floatformat:2|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Collapse -->
+<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Teams</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.search.label }}</label>
+                    {{ filter_form.search }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.team_name.label }}</label>
+                    {{ filter_form.team_name }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.is_active.label }}</label>
+                    {{ filter_form.is_active }}
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.min_members.label }}</label>
+                    {{ filter_form.min_members }}
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.max_members.label }}</label>
+                    {{ filter_form.max_members }}
+                </div>
+
+                <div class="col-md-12 mt-3">
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Teams Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Team</th>
+                        <th>Team Leader</th>
+                        <th>Members</th>
+                        <th>Performance</th>
+                        <th>Active Projects</th>
+                        <th>Sales Summary</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for team in teams %}
+                    <tr>
+                        <td>
+                            <strong class="d-block">{{ team.get_name_display }}</strong>
+                            <small class="text-muted">{{ team.code }}</small>
+                            {% if team.description %}
+                            <br><small class="text-muted">{{ team.description|truncatechars:50 }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if team.team_leader %}
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-circle-sm me-2">
+                                    {% if team.team_leader.profile_picture %}
+                                    <img src="{{ team.team_leader.profile_picture.url }}"
+                                         alt="{{ team.team_leader.get_full_name }}"
+                                         class="avatar-img">
+                                    {% else %}
+                                    <div class="avatar-placeholder">
+                                        {{ team.team_leader.first_name|first }}{{ team.team_leader.last_name|first }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <strong>{{ team.team_leader.get_full_name }}</strong><br>
+                                    <small class="text-muted">{{ team.team_leader.position.name|default:"Sales Agent" }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">Not assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-primary me-2">{{ team.total_members }}</span>
+                                <div class="avatar-group">
+                                    {% for member in team.members.all|slice:":3" %}
+                                    <div class="avatar-circle-xs" title="{{ member.get_full_name }}">
+                                        {% if member.profile_picture %}
+                                        <img src="{{ member.profile_picture.url }}"
+                                             alt="{{ member.get_full_name }}"
+                                             class="avatar-img">
+                                        {% else %}
+                                        <div class="avatar-placeholder-sm">
+                                            {{ member.first_name|first }}{{ member.last_name|first }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                    {% if team.members.count > 3 %}
+                                    <div class="avatar-circle-xs more-count">
+                                        +{{ team.members.count|add:"-3" }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <div class="progress" style="width: 80px; height: 20px;">
+                                        <div class="progress-bar bg-{{ team.get_performance_color }}"
+                                             style="width: {{ team.success_rate }}%"
+                                             role="progressbar">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <strong>{{ team.success_rate|floatformat:1 }}%</strong><br>
+                                    <small class="text-muted">{{ team.get_performance_status|title }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <strong>{{ team.active_projects_count }}</strong>
+                            <br>
+                            <a href="{% url 'team_assignment_list' %}?sales_team={{ team.id }}"
+                               class="small text-primary">
+                                View assignments
+                            </a>
+                        </td>
+                        <td>
+                            <small class="d-block">
+                                Target: <strong>${{ team.target_sales|floatformat:2|intcomma }}</strong>
+                            </small>
+                            <small class="d-block">
+                                Achieved: <strong>${{ team.achieved_sales|floatformat:2|intcomma }}</strong>
+                            </small>
+                            <small class="d-block">
+                                Units Sold: <strong>{{ team.total_units_sold }}</strong>
+                            </small>
+                        </td>
+                        <td>
+                            {% if team.is_active %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i> Active
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">
+                                <i class="fas fa-times-circle me-1"></i> Inactive
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'sales_team_detail' team.pk %}"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+
+                                {% if perms.estate.can_manage_sales_teams %}
+                                <a href="{% url 'sales_team_update' team.pk %}"
+                                   class="btn btn-sm btn-outline-warning"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+
+                                <a href="{% url 'sales_team_delete' team.pk %}"
+                                   class="btn btn-sm btn-outline-danger"
+                                   title="Delete"
+                                   onclick="return confirm('Are you sure you want to delete this team?');">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+
+                                {% if perms.estate.can_assign_team_projects %}
+                                <a href="{% url 'team_assignment_create' %}?team_id={{ team.pk }}"
+                                   class="btn btn-sm btn-outline-info"
+                                   title="Assign Project">
+                                    <i class="fas fa-project-diagram"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h5>No sales teams found</h5>
+                            <p class="text-muted">Create your first sales team to get started</p>
+                            {% if perms.estate.can_manage_sales_teams %}
+                            <a href="{% url 'sales_team_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Create First Team
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link bg-golden border-golden">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.stats-card {
+    min-height: 120px;
+    border: none;
+    border-radius: 10px;
+    transition: transform 0.3s;
+    color: white;
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+
+.stats-card.blue {
+    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+}
+
+.stats-card.green {
+    background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+}
+
+.stats-card.golden {
+    background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+}
+
+.stats-card.purple {
+    background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+}
+
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.avatar-circle-sm {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border: 2px solid #dee2e6;
+}
+
+.avatar-circle-xs {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border: 2px solid #dee2e6;
+    margin-left: -10px;
+}
+
+.avatar-circle-xs:first-child {
+    margin-left: 0;
+}
+
+.avatar-placeholder {
+    font-size: 14px;
+    font-weight: bold;
+    color: #495057;
+}
+
+.avatar-placeholder-sm {
+    font-size: 12px;
+    font-weight: bold;
+    color: #495057;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-group {
+    display: flex;
+}
+
+.more-count {
+    background-color: #6c757d;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    border: 2px solid white;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,414 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}My Profile - Real Estate Management System{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}Manage your personal information and preferences{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Profile Sidebar -->
+    <div class="col-md-4 col-lg-3">
+        <div class="card mb-4">
+            <div class="card-header bg-golden text-white text-center">
+                <h5 class="mb-0">My Profile</h5>
+            </div>
+            <div class="card-body text-center">
+                <!-- Profile Picture -->
+                <div class="mb-3">
+                    <div class="profile-picture mx-auto mb-2" style="width: 150px; height: 150px; border-radius: 50%; overflow: hidden; background: #f8f9fa; border: 3px solid var(--golden-primary);">
+                        {% if user.profile_picture %}
+                            <img src="{{ user.profile_picture.url }}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center h-100">
+                                <i class="fas fa-user fa-4x text-muted"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">Click to update</small>
+                </div>
+
+                <!-- Client Info -->
+                <h5 class="mb-1">{{ user.get_full_name }}</h5>
+                <p class="text-muted mb-2">
+                    <i class="fas fa-user-tag me-1"></i>
+                    {{ user.get_client_category_display|default:"Client" }}
+                </p>
+
+                <!-- Status Badge -->
+                <span class="badge {% if user.client_status == 'active' %}bg-success{% else %}bg-warning{% endif %} mb-3">
+                    {{ user.get_client_status_display|default:"Active" }}
+                </span>
+
+                <!-- Quick Stats -->
+                <div class="border-top pt-3 mt-3">
+                    <div class="row">
+                        <div class="col-6">
+                            <h6 class="mb-1">{{ client_units.count }}</h6>
+                            <small class="text-muted">Properties</small>
+                        </div>
+                        <div class="col-6">
+                            <h6 class="mb-1">{{ payment_requests.count }}</h6>
+                            <small class="text-muted">Payments</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="card">
+            <div class="card-header bg-light">
+                <h6 class="mb-0">Quick Links</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'dashboard' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2 text-golden"></i>Dashboard
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="fas fa-home me-2 text-golden"></i>My Properties
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="fas fa-file-invoice-dollar me-2 text-golden"></i>Payment History
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="fas fa-bell me-2 text-golden"></i>Notifications
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="fas fa-lock me-2 text-golden"></i>Change Password
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Form -->
+    <div class="col-md-8 col-lg-9">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-user-edit me-2 text-golden"></i>Edit Profile</h5>
+                    <span class="badge bg-golden">Client ID: {{ user.referral_code }}</span>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Profile Picture Upload -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <div class="profile-picture-preview" style="width: 80px; height: 80px; border-radius: 50%; overflow: hidden; background: #f8f9fa; border: 2px solid var(--golden-primary);">
+                                        {% if user.profile_picture %}
+                                            <img src="{{ user.profile_picture.url }}" alt="Profile" id="profilePreview" style="width: 100%; height: 100%; object-fit: cover;">
+                                        {% else %}
+                                            <div class="d-flex align-items-center justify-content-center h-100" id="profilePreview">
+                                                <i class="fas fa-user fa-2x text-muted"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="{{ form.profile_picture.id_for_label }}" class="btn btn-outline-golden btn-sm">
+                                        <i class="fas fa-camera me-1"></i> Change Photo
+                                    </label>
+                                    {{ form.profile_picture }}
+                                    <div class="form-text">JPG, PNG or GIF. Max 2MB.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Two Column Layout -->
+                    <div class="row">
+                        <!-- Left Column -->
+                        <div class="col-md-6">
+                            <!-- Personal Information -->
+                            <div class="card border mb-4">
+                                <div class="card-header bg-light py-2">
+                                    <h6 class="mb-0 text-golden">
+                                        <i class="fas fa-id-card me-2"></i>Personal Information
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for field in form %}
+                                        {% if field.name in 'first_name,last_name,grand_father_name,gender,date_of_birth,nationality,occupation,employer' %}
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">{{ field.label }}</label>
+                                                {{ field }}
+                                                {% if field.help_text %}
+                                                    <small class="form-text text-muted">{{ field.help_text }}</small>
+                                                {% endif %}
+                                                {% if field.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in field.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Contact Information -->
+                            <div class="card border mb-4">
+                                <div class="card-header bg-light py-2">
+                                    <h6 class="mb-0 text-golden">
+                                        <i class="fas fa-phone me-2"></i>Contact Information
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for field in form %}
+                                        {% if field.name in 'email,contact,secondary_phone,whatsapp_number,preferred_contact_method' %}
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">{{ field.label }}</label>
+                                                {{ field }}
+                                                {% if field.help_text %}
+                                                    <small class="form-text text-muted">{{ field.help_text }}</small>
+                                                {% endif %}
+                                                {% if field.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in field.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column -->
+                        <div class="col-md-6">
+                            <!-- Address Information -->
+                            <div class="card border mb-4">
+                                <div class="card-header bg-light py-2">
+                                    <h6 class="mb-0 text-golden">
+                                        <i class="fas fa-home me-2"></i>Address Information
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for field in form %}
+                                        {% if field.name in 'address_line1,address_line2,city,state,postal_code,country' %}
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">{{ field.label }}</label>
+                                                {{ field }}
+                                                {% if field.help_text %}
+                                                    <small class="form-text text-muted">{{ field.help_text }}</small>
+                                                {% endif %}
+                                                {% if field.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in field.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Identification -->
+                            <div class="card border mb-4">
+                                <div class="card-header bg-light py-2">
+                                    <h6 class="mb-0 text-golden">
+                                        <i class="fas fa-passport me-2"></i>Identification
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for field in form %}
+                                        {% if field.name in 'id_type,id_number,id_expiry_date,id_document' %}
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">{{ field.label }}</label>
+                                                {{ field }}
+                                                {% if field.help_text %}
+                                                    <small class="form-text text-muted">{{ field.help_text }}</small>
+                                                {% endif %}
+                                                {% if field.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in field.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Company Information (Conditional) -->
+                            {% if user.client_category == 'corporate' %}
+                            <div class="card border mb-4">
+                                <div class="card-header bg-light py-2">
+                                    <h6 class="mb-0 text-golden">
+                                        <i class="fas fa-building me-2"></i>Company Information
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for field in form %}
+                                        {% if field.name in 'company_name,company_registration_number,company_tax_number,company_website' %}
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">{{ field.label }}</label>
+                                                {{ field }}
+                                                {% if field.help_text %}
+                                                    <small class="form-text text-muted">{{ field.help_text }}</small>
+                                                {% endif %}
+                                                {% if field.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in field.errors %}
+                                                            {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <button type="reset" class="btn btn-outline-secondary">
+                                    <i class="fas fa-redo me-1"></i> Reset Changes
+                                </button>
+                                <div>
+                                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary me-2">
+                                        Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-golden">
+                                        <i class="fas fa-save me-1"></i> Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .profile-picture-preview {
+        transition: all 0.3s ease;
+    }
+
+    .profile-picture-preview:hover {
+        transform: scale(1.05);
+        cursor: pointer;
+    }
+
+    .card.border {
+        border-color: rgba(255, 215, 0, 0.2) !important;
+    }
+
+    .card-header.bg-light {
+        background-color: rgba(255, 215, 0, 0.05) !important;
+        border-bottom: 1px solid rgba(255, 215, 0, 0.1) !important;
+    }
+
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+
+    .badge.bg-golden {
+        background-color: var(--golden-primary) !important;
+        color: #000;
+        font-weight: 600;
+    }
+
+    .list-group-item-action:hover {
+        background-color: rgba(255, 215, 0, 0.05);
+        border-left: 3px solid var(--golden-primary);
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Profile picture preview
+    const profilePictureInput = document.getElementById('{{ form.profile_picture.id_for_label }}');
+    const profilePreview = document.getElementById('profilePreview');
+
+    if (profilePictureInput && profilePreview) {
+        profilePictureInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (profilePreview.tagName === 'IMG') {
+                        profilePreview.src = e.target.result;
+                    } else {
+                        // Replace the icon with an image
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.alt = 'Profile Preview';
+                        img.style.width = '100%';
+                        img.style.height = '100%';
+                        img.style.objectFit = 'cover';
+
+                        profilePreview.parentNode.replaceChild(img, profilePreview);
+                        img.id = 'profilePreview';
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Click profile preview to trigger file input
+    const profilePreviewContainer = document.querySelector('.profile-picture-preview');
+    if (profilePreviewContainer && profilePictureInput) {
+        profilePreviewContainer.addEventListener('click', function() {
+            profilePictureInput.click();
+        });
+    }
+
+    // Form validation
+    const form = document.querySelector('form.needs-validation');
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    }
+
+    // Set date inputs type
+    const dateInputs = document.querySelectorAll('input[id*="date"]');
+    dateInputs.forEach(input => {
+        if (input.type !== 'date') {
+            input.type = 'date';
+        }
+    });
+
+    // Format phone numbers on blur
+    const phoneInputs = document.querySelectorAll('input[id*="contact"], input[id*="phone"]');
+    phoneInputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            let value = this.value.replace(/\D/g, '');
+            if (value.length === 10) {
+                this.value = `(${value.substring(0,3)}) ${value.substring(3,6)}-${value.substring(6)}`;
+            } else if (value.length === 12 && value.startsWith('251')) {
+                this.value = `+251 ${value.substring(3,5)} ${value.substring(5,8)} ${value.substring(8)}`;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
