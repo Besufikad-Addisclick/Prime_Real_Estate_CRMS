@@ -15,10 +15,15 @@ from .views import CustomLoginView, ProjectDetailView, UnitDetailView, UnitUpdat
     GetClientProjectsView, ResendPaymentRequestView, get_team_assignments, get_sales_team_members, \
     TeamProjectAssignmentDeleteView, TeamProjectAssignmentUpdateView, TeamProjectAssignmentDetailView, \
     TeamProjectAssignmentCreateView, TeamProjectAssignmentListView, SalesTeamDeleteView, SalesTeamUpdateView, \
-    SalesTeamDetailView, SalesTeamCreateView, SalesTeamListView,    SalesLeadListView, SalesLeadCreateView, \
+    SalesTeamDetailView, SalesTeamCreateView, SalesTeamListView, SalesLeadListView, SalesLeadCreateView, \
     SalesLeadDetailView, SalesLeadDeleteView, LeadFollowUpCreateView, LeadDocumentCreateView, SalesLeadUpdateView, \
     LeadConvertView, LeadBulkAssignView, LeadExportView, LeadDashboardView, get_lead_stats, update_lead_status, \
-    get_leads_by_project, get_leads_by_team
+    get_leads_by_project, get_leads_by_team, UpdateTaskHoursView, AddTaskExpenseView, DeleteTaskExpenseView, \
+    mark_notification_read, mark_all_notifications_read, CommissionRecordListView, CommissionRecordDetailView, \
+    CollectCommissionView, SalesPerformanceAPIView, ExportSalesReportView, TeamSalesReportView, \
+    IndividualSalesReportView, SalesPerformanceDashboard, SalesReportAPIView, ExportFinancialSalesReportView, \
+    FinancialSalesReportView, InventoryReportView, ExportInventoryReportView, get_project_blocks, get_project_floors, \
+    UserProfileView, UserProfileUpdateView
 
 urlpatterns = [
     # Authentication
@@ -65,6 +70,18 @@ urlpatterns = [
     path('units/<int:pk>/', UnitDetailView.as_view(), name='unit_detail'),
     path('units/<int:pk>/update/', UnitUpdateView.as_view(), name='unit_update'),
     path('units/<int:pk>/delete/', UnitDeleteView.as_view(), name='unit_delete'),
+    # Commission AJAX URLs
+    path('ajax/get-commission-agents/<int:commission_type_id>/',
+         views.get_commission_agents,
+         name='get_commission_agents'),
+
+    path('ajax/get-commission-type/<int:commission_type_id>/',
+         views.get_commission_type_details,
+         name='get_commission_type_details'),
+    # Commission URLs
+    path('commissions/', CommissionRecordListView.as_view(), name='commission_list'),
+    path('commissions/<int:pk>/', CommissionRecordDetailView.as_view(), name='commission_detail'),
+    path('commissions/<int:pk>/collect/', CollectCommissionView.as_view(), name='collect_commission'),
 
     # Unit Media
     path('units/<int:unit_pk>/media/create/', UnitMediaCreateView.as_view(), name='unitmedia_create'),
@@ -94,6 +111,9 @@ urlpatterns = [
     path('tasks/<int:pk>/', views.TaskDetailView.as_view(), name='task_detail'),
     path('tasks/<int:pk>/update/', views.TaskUpdateView.as_view(), name='task_update'),
     path('tasks/<int:pk>/delete/', views.TaskDeleteView.as_view(), name='task_delete'),
+    path('task/<int:pk>/update-hours/', UpdateTaskHoursView.as_view(), name='update_task_hours'),
+    path('task/<int:pk>/expense/add/', AddTaskExpenseView.as_view(), name='add_task_expense'),
+    path('expense/<int:pk>/delete/', DeleteTaskExpenseView.as_view(), name='delete_task_expense'),
     # AJAX Endpoints
     path('ajax/get-unit-type-prices/', get_unit_type_prices, name='get_unit_type_prices'),
     path('tasks/<int:pk>/mark-complete/', mark_task_complete, name='mark_task_complete'),
@@ -146,6 +166,7 @@ urlpatterns = [
 
     path('payment-schedules/<int:schedule_id>/create-request/', CreatePaymentRequestFromScheduleView.as_view(),
          name='create_payment_request_from_schedule'),
+    path('ajax/get-client-units/<int:client_id>/', views.get_client_units, name='get_client_units'),
     path('clients/<int:pk>/schedules/', ClientPaymentScheduleView.as_view(), name='client_payment_schedules'),
     # Client Dashboard and Features
     path('client/dashboard/', views.ClientDashboardView.as_view(), name='client_dashboard'),
@@ -211,6 +232,8 @@ urlpatterns = [
     path('leads/<int:pk>/edit/', SalesLeadUpdateView.as_view(), name='lead_update'),
     path('leads/<int:pk>/delete/', SalesLeadDeleteView.as_view(), name='lead_delete'),
     path('leads/<int:pk>/convert/', LeadConvertView.as_view(), name='lead_convert'),
+    path('notification/<int:pk>/read/', mark_notification_read, name='mark_notification_read'),
+    path('notifications/mark-all-read/', mark_all_notifications_read, name='mark_all_notifications_read'),
 
     # Lead Follow-up URLs
     path('leads/<int:lead_pk>/followup/create/', LeadFollowUpCreateView.as_view(), name='lead_followup_create'),
@@ -224,6 +247,44 @@ urlpatterns = [
 
     # Dashboard
     path('leads/dashboard/', LeadDashboardView.as_view(), name='lead_dashboard'),
+
+    path('sales-performance/', SalesPerformanceDashboard.as_view(),
+         name='sales_performance_dashboard'),
+
+    path('sales-performance/individual/', IndividualSalesReportView.as_view(),
+         name='individual_sales_report'),
+
+    path('sales-performance/team/', TeamSalesReportView.as_view(),
+         name='team_sales_report'),
+
+    path('sales-performance/export/', ExportSalesReportView.as_view(),
+         name='export_sales_report'),
+
+    path('api/sales-performance/', SalesPerformanceAPIView.as_view(),
+         name='sales_performance_api'),
+
+    # Financial Reports
+    path('reports/financial-sales/', FinancialSalesReportView.as_view(),
+         name='financial_sales_report'),
+    path('reports/financial-sales/export/', ExportFinancialSalesReportView.as_view(),
+         name='export_financial_sales_report'),
+    path('api/financial-sales/', SalesReportAPIView.as_view(),
+         name='financial_sales_api'),
+
+    # Inventory Reports
+    path('reports/inventory/', InventoryReportView.as_view(),
+         name='inventory_report'),
+    path('reports/inventory/export/', ExportInventoryReportView.as_view(),
+         name='export_inventory_report'),
+    # API endpoints
+    path('api/project/<int:project_id>/floors/', get_project_floors, name='api_project_floors'),
+    path('api/project/<int:project_id>/blocks/', get_project_blocks, name='api_project_blocks'),
+
+    # User Profile URLs
+    path('profile/', UserProfileView.as_view(), name='user_profile'),
+    path('profile/<int:pk>/', UserProfileView.as_view(), name='user_profile_detail'),
+    path('profile/update/', UserProfileUpdateView.as_view(), name='user_profile_update'),
+    path('profile/<int:pk>/update/', UserProfileUpdateView.as_view(), name='user_profile_update_pk'),
 
     # AJAX URLs
     path('ajax/get-lead-stats/', get_lead_stats, name='get_lead_stats'),

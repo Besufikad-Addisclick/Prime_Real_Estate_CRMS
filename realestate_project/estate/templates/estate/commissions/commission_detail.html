@@ -1,0 +1,282 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load custom_filters %}
+
+{% block title %}Commission Details - {{ commission }}{% endblock %}
+{% block page_title %}<i class="fas fa-percentage me-2"></i>Commission Details{% endblock %}
+{% block page_subtitle %}View commission details and collection history{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'commission_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to List
+</a>
+{% if commission.outstanding_amount > 0 %}
+<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#collectModal">
+    <i class="fas fa-money-bill-wave me-1"></i> Collect Payment
+</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="row">
+        <!-- Left Column - Commission Details -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-golden text-white">
+                    <h5 class="mb-0">Commission Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Unit:</th>
+                                    <td>
+                                        <strong>{{ commission.unit.unit_number }}</strong><br>
+                                        <small>{{ commission.unit.project.name }}</small>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Agent:</th>
+                                    <td>{{ commission.agent.get_full_name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Commission Type:</th>
+                                    <td>{{ commission.commission_type.get_commission_type_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Sale Date:</th>
+                                    <td>{{ commission.sale_date }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Base Price:</th>
+                                    <td class="fw-bold">ETB {{ commission.unit_base_price|floatformat:2|add_commas }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Commission %:</th>
+                                    <td>{{ commission.commission_percentage }}%</td>
+                                </tr>
+                                <tr>
+                                    <th>Calculated Commission:</th>
+                                    <td class="fw-bold text-primary">ETB {{ commission.calculated_commission|floatformat:2|add_commas }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status:</th>
+                                    <td>
+                                        <span class="badge bg-{% if commission.status == 'pending' %}warning{% elif commission.status == 'partially_collected' %}info{% elif commission.status == 'fully_collected' %}success{% else %}secondary{% endif %}">
+                                            {{ commission.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mt-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Collection Progress</span>
+                            <span>{{ commission.collection_percentage|floatformat:1 }}%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 style="width: {{ commission.collection_percentage }}%">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-success">ETB {{ commission.collected_amount|floatformat:2|add_commas }} Collected</small>
+                            <small class="text-warning">ETB {{ commission.outstanding_amount|floatformat:2|add_commas }} Outstanding</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- In commission_detail.html - Update the collection history section: -->
+            <!-- Collection History -->
+            <div class="card">
+                <div class="card-header bg-golden text-white">
+                    <h5 class="mb-0">Collection History</h5>
+                </div>
+                <div class="card-body">
+                    {% if collection_logs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                    <th>Collected By</th>
+                                    <th>Notes</th>
+                                    <th>Running Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% with total=0 %}
+                                {% for log in collection_logs %}
+                                {% with total=total|add:log.collected_amount %}
+                                <tr>
+                                    <td>{{ log.collection_date }}</td>
+                                    <td class="text-success">ETB {{ log.collected_amount|floatformat:2|add_commas }}</td>
+                                    <td>{% if log.collected_by %}{{ log.collected_by.get_full_name }}{% else %}System{% endif %}</td>
+                                    <td>{{ log.notes|default:"-" }}</td>
+                                    <td class="fw-bold">ETB {{ total|floatformat:2|add_commas }}</td>
+                                </tr>
+                                {% endwith %}
+                                {% endfor %}
+                                {% endwith %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-active">
+                                    <th colspan="4" class="text-end">Total Collected:</th>
+                                    <th class="text-success">ETB {{ commission.collected_amount|floatformat:2|add_commas }}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-history fa-2x mb-2"></i><br>
+                        No collection history available
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Unit & Agent Info -->
+        <div class="col-lg-4">
+            <!-- Unit Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-building me-2"></i>Unit Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th>Unit Number:</th>
+                            <td>{{ commission.unit.unit_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>Project:</th>
+                            <td>{{ commission.unit.project.name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Floor:</th>
+                            <td>{{ commission.unit.floor_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>Block:</th>
+                            <td>{{ commission.unit.block_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>Area:</th>
+                            <td>{{ commission.unit.unit_area_sqft|floatformat:2 }} m²</td>
+                        </tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                <span class="badge bg-{{ commission.unit.get_status_color }}">
+                                    {{ commission.unit.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                    <a href="{% url 'unit_detail' commission.unit.pk %}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-external-link-alt me-1"></i> View Unit Details
+                    </a>
+                </div>
+            </div>
+
+            <!-- Agent Information -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-user-tie me-2"></i>Agent Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th>Name:</th>
+                            <td>{{ commission.agent.get_full_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td>{{ commission.agent.email }}</td>
+                        </tr>
+                        <tr>
+                            <th>Phone:</th>
+                            <td>{{ commission.agent.contact|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Type:</th>
+                            <td>
+                                {% if commission.agent.is_salesagent %}
+                                <span class="badge bg-warning">Sales Agent</span>
+                                {% else %}
+                                <span class="badge bg-info">Internal Sales</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Collection Modal -->
+<div class="modal fade" id="collectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-golden text-white">
+                <h5 class="modal-title">Collect Commission Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'collect_commission' commission.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Agent</label>
+                        <input type="text" class="form-control" value="{{ commission.agent.get_full_name }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unit</label>
+                        <input type="text" class="form-control" value="{{ commission.unit.unit_number }} - {{ commission.unit.project.name }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Commission</label>
+                        <input type="text" class="form-control" value="ETB {{ commission.calculated_commission|floatformat:2|add_commas }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Outstanding Amount</label>
+                        <input type="text" class="form-control" value="ETB {{ commission.outstanding_amount|floatformat:2|add_commas }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount to Collect *</label>
+                        <input type="number"
+                               name="collected_amount"
+                               class="form-control"
+                               step="0.01"
+                               min="0.01"
+                               max="{{ commission.outstanding_amount }}"
+                               required>
+                        <small class="text-muted">Max: ETB {{ commission.outstanding_amount|floatformat:2|add_commas }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes (Optional)</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Collect Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

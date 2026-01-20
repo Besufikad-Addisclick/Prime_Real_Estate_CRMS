@@ -951,3 +951,16 @@ def first_photo(unit):
     """Get first photo from unit media"""
     first = unit.media.filter(media_type='photo').first()
     return first if first else None
+
+
+@register.filter
+def success_rate_color(rate):
+    """Return color class for success rate"""
+    if rate >= 80:
+        return 'success'
+    elif rate >= 60:
+        return 'info'
+    elif rate >= 40:
+        return 'warning'
+    else:
+        return 'danger'

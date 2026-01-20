@@ -266,18 +266,17 @@
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label fw-bold">Price per sqft</label>
+                                <label class="form-label fw-bold">Price per m2</label>
                                 <div class="input-group">
-                                    <span class="input-group-text bg-golden text-dark">$</span>
+                                    <span class="input-group-text bg-golden text-dark">ETB </span>
                                     {{ form.price_per_sqft }}
                                 </div>
-                                <small class="text-muted" id="pricePerSqm">Price per m²: $0.00</small>
                             </div>
 
                             <div class="col-md-4">
                                 <label class="form-label fw-bold">Total Budget</label>
                                 <div class="input-group">
-                                    <span class="input-group-text bg-golden text-dark">$</span>
+                                    <span class="input-group-text bg-golden text-dark">ETB </span>
                                     {{ form.total_budget }}
                                 </div>
                                 <small class="text-muted">Total project budget</small>
@@ -286,9 +285,8 @@
                             <div class="col-md-4">
                                 <label class="form-label fw-bold">Estimated Project Value</label>
                                 <div class="form-control bg-light">
-                                    <strong id="estimatedProjectValue" class="text-success">$0.00</strong>
+                                    <strong id="estimatedProjectValue" class="text-success">ETB 0.00</strong>
                                 </div>
-                                <small class="text-muted">Price per sqft × Units × Avg area (1000 sqft)</small>
                             </div>
 
                             <div class="col-md-4">
@@ -454,7 +452,7 @@
                         <hr>
                         <div>
                             <small class="text-muted">Estimated Value</small>
-                            <h4 class="text-success mb-0" id="summaryValue">$0.00</h4>
+                            <h4 class="text-success mb-0" id="summaryValue">ETB 0.00</h4>
                         </div>
                     </div>
                 </div>

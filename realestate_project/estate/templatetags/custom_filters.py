@@ -175,3 +175,12 @@ def filter_status(units, status):
         return [unit for unit in units if unit.status == status]
     except:
         return []
+
+
+@register.filter
+def running_total(value, arg):
+    """Calculate running total"""
+    try:
+        return value + arg
+    except (TypeError, ValueError):
+        return value

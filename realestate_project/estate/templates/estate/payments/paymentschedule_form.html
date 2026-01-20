@@ -67,7 +67,7 @@
                             <div class="col-md-4">
                                 <label class="form-label fw-bold">Amount</label>
                                 <div class="input-group">
-                                    <span class="input-group-text">$</span>
+                                    <span class="input-group-text">ETB </span>
                                     {{ form.amount }}
                                 </div>
                                 <small class="text-muted">Payment amount</small>
@@ -171,35 +171,113 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Filter units when client is selected
+    // Elements
     const clientSelect = document.getElementById('id_client');
     const unitSelect = document.getElementById('id_unit');
+    const amountInput = document.getElementById('id_amount');
 
-    if (clientSelect && unitSelect) {
-        // Get initial units (all sold/reserved units)
-        function loadUnits(clientId = null) {
-            if (clientId) {
-                // In a real implementation, you would use AJAX to fetch units for this client
-                // For now, we'll just enable the unit dropdown
-                unitSelect.disabled = false;
+    // CSRF token for AJAX requests
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
             }
         }
-
-        clientSelect.addEventListener('change', function() {
-            loadUnits(this.value);
-        });
-
-        // Initial load
-        loadUnits(clientSelect.value);
+        return cookieValue;
     }
 
-    // Format amount input
-    const amountInput = document.getElementById('id_amount');
+    // Format currency
+    function formatCurrency(value) {
+        return parseFloat(value).toFixed(2);
+    }
+
+    // Load units for selected client
+    async function loadClientUnits(clientId) {
+        if (!clientId) {
+            // Clear units if no client selected
+            unitSelect.innerHTML = '<option value="">---------</option>';
+            unitSelect.disabled = true;
+            return;
+        }
+
+        try {
+            // Show loading state
+            unitSelect.disabled = true;
+            unitSelect.innerHTML = '<option value="">Loading units...</option>';
+
+            // Fetch units via AJAX
+            const response = await fetch(`/ajax/get-client-units/${clientId}/`);
+            const data = await response.json();
+
+            if (data.success) {
+                // Clear existing options
+                unitSelect.innerHTML = '<option value="">Select a unit...</option>';
+
+                // Add new options
+                data.units.forEach(unit => {
+                    const option = document.createElement('option');
+                    option.value = unit.id;
+                    option.textContent = unit.text;
+                    unitSelect.appendChild(option);
+                });
+
+                // Enable the select
+                unitSelect.disabled = false;
+
+                // If editing an existing schedule, select the current unit
+                const currentUnitId = '{{ form.instance.unit.id|default:"" }}';
+                if (currentUnitId) {
+                    unitSelect.value = currentUnitId;
+                }
+            } else {
+                unitSelect.innerHTML = '<option value="">Error loading units</option>';
+            }
+        } catch (error) {
+            console.error('Error loading units:', error);
+            unitSelect.innerHTML = '<option value="">Error loading units</option>';
+        }
+    }
+
+    // Event listener for client change
+    if (clientSelect) {
+        // Initial load if client is already selected
+        if (clientSelect.value) {
+            loadClientUnits(clientSelect.value);
+        }
+
+        // Change event
+        clientSelect.addEventListener('change', function() {
+            loadClientUnits(this.value);
+        });
+    }
+
+    // Format amount input on blur
     if (amountInput) {
         amountInput.addEventListener('blur', function() {
             const value = parseFloat(this.value);
             if (!isNaN(value)) {
-                this.value = value.toFixed(2);
+                this.value = formatCurrency(value);
+            }
+        });
+    }
+
+    // Prevent form submission if no unit is selected
+    const form = document.getElementById('scheduleForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const selectedClient = clientSelect.value;
+            const selectedUnit = unitSelect.value;
+
+            if (selectedClient && !selectedUnit) {
+                e.preventDefault();
+                alert('Please select a unit for the selected client.');
+                unitSelect.focus();
             }
         });
     }

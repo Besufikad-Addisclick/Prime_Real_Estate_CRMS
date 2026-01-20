@@ -156,7 +156,7 @@
                             <th>Weight</th>
                             <th>Start Date</th>
                             <th>Due Date</th>
-                            <th>Priority</th>
+                            <th>Progress %</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -212,10 +212,8 @@
                                 <span class="badge bg-danger">Overdue</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <span class="badge bg-{{ task.get_priority_class }}">
-                                    {{ task.get_priority_display }}
-                                </span>
+                            <td class="text-center">
+                                {{ task.task_completion_percentage|floatformat:1 }}%
                             </td>
                             <td>
                                 <span class="badge bg-{{ task.get_status_class }}">
@@ -227,6 +225,26 @@
                                     <a href="{% url 'task_detail' pk=task.pk %}" class="btn btn-outline-info" title="View">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    <button type="button"
+                                        class="btn btn-outline-primary update-hours-btn"
+                                        title="Update Hours"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#updateHoursModal{{ task.id }}"
+                                        data-task-id="{{ task.id }}"
+                                        data-task-name="{{ task.name }}"
+                                        data-current-hours="{{ task.completed_hours }}"
+                                        data-planned-hours="{{ task.planned_man_hours }}">
+                                    <i class="fas fa-clock"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary add-expense-btn"
+                                            title="Add Expense"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#addExpenseModal{{ task.id }}"
+                                            data-task-id="{{ task.id }}"
+                                            data-task-name="{{ task.name }}">
+                                        <i class="fas fa-receipt"></i>
+                                    </button>
                                     {% if perms.estate.change_projecttask %}
                                     <a href="{% url 'task_update' pk=task.pk %}" class="btn btn-outline-warning" title="Edit">
                                         <i class="fas fa-edit"></i>
@@ -403,6 +421,307 @@
     </div>
     {% endif %}
 {% endfor %}
+
+<!-- Add this modal for each task after the existing mark complete modal -->
+{% for task in tasks %}
+<!-- Update Hours Modal for Task {{ task.id }} -->
+<div class="modal fade" id="updateHoursModal{{ task.id }}" tabindex="-1"
+     aria-labelledby="updateHoursModalLabel{{ task.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="updateHoursModalLabel{{ task.id }}">
+                    <i class="fas fa-clock me-2"></i>Update Completed Hours
+                </h5>
+                <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'update_task_hours' pk=task.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-clock fa-3x text-primary mb-2"></i>
+                        <h4>Update Hours for Task</h4>
+                        <h5 class="text-primary">{{ task.name }}</h5>
+                        <p class="text-muted mb-0">Project: {{ task.project.name }}</p>
+                    </div>
+
+                    <!-- Task Statistics -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h6 class="text-muted mb-1">Planned Hours</h6>
+                                    <h4 class="mb-0 text-primary">{{ task.planned_man_hours|floatformat:1 }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h6 class="text-muted mb-1">Current Completed</h6>
+                                    <h4 class="mb-0 text-success">{{ task.completed_hours|floatformat:1 }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Task Progress</span>
+                            <span>{{ task.task_completion_percentage|floatformat:1 }}%</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-success"
+                                 style="width: {{ task.task_completion_percentage }}%">
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ task.completed_hours|floatformat:1 }}h of {{ task.planned_man_hours|floatformat:1 }}h
+                        </small>
+                    </div>
+
+                    <!-- Hours Input -->
+                    <div class="mb-3">
+                        <label for="completed_hours_{{ task.id }}" class="form-label">
+                            <strong>Enter New Completed Hours:</strong>
+                        </label>
+                        <div class="input-group">
+                            <input type="number"
+                                   class="form-control"
+                                   id="completed_hours_{{ task.id }}"
+                                   name="completed_hours"
+                                   value="{{ task.completed_hours|floatformat:1 }}"
+                                   min="0"
+                                   max="{{ task.planned_man_hours|add:50 }}"  <!-- Allow some overage -->
+                                   step="0.5"
+                                   required>
+                            <span class="input-group-text">hours</span>
+                        </div>
+                        <div class="form-text">
+                            Enter the total completed hours (not additional hours).
+                            Maximum allowed: {{ task.planned_man_hours|floatformat:1 }}h
+                        </div>
+                    </div>
+
+                    <!-- Preview of new progress -->
+                    <div class="alert alert-info" id="progressPreview{{ task.id }}">
+                        <i class="fas fa-chart-line me-2"></i>
+                        <strong>Preview:</strong>
+                        <span id="previewText{{ task.id }}">
+                            Current: {{ task.task_completion_percentage|floatformat:1 }}%
+                        </span>
+                    </div>
+
+                    <!-- Weight Information -->
+                    <div class="alert alert-secondary">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <i class="fas fa-weight-hanging me-2"></i>
+                                <strong>Task Weight:</strong>
+                            </div>
+                            <div>
+                                <span class="badge bg-info">
+                                    {{ task.task_weight_percentage|floatformat:1 }}%
+                                </span>
+                            </div>
+                        </div>
+                        <small class="text-muted mt-2 d-block">
+                            This task contributes {{ task.task_weight_percentage|floatformat:1 }}%
+                            to the overall project progress.
+                        </small>
+                    </div>
+
+                    <!-- Hidden redirect field -->
+                    <input type="hidden" name="redirect_url" value="task_list">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Update Hours
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+
+<!-- Add this modal after the update hours modal for each task -->
+{% for task in tasks %}
+<!-- Add Expense Modal -->
+<div class="modal fade" id="addExpenseModal{{ task.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'add_task_expense' pk=task.pk %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-receipt me-2"></i>Add Expense
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Expense Name *</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Category *</label>
+                            <select name="category" class="form-control" required>
+                                <option value="">Select Category</option>
+                                <option value="labor">Labor</option>
+                                <option value="materials">Materials</option>
+                                <option value="equipment">Equipment</option>
+                                <option value="transport">Transport</option>
+                                <option value="permits">Permits & Licenses</option>
+                                <option value="subcontractor">Subcontractor</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date *</label>
+                            <input type="date" name="date" class="form-control" value="{% now 'Y-m-d' %}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Amount *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" name="amount" class="form-control" step="0.01" min="0" required>
+                        </div>
+                        <small class="text-muted">
+                            Task Budget: ${{ task.allocated_budget|floatformat:2 }}
+                            | Remaining: ${{ task.remaining_budget|floatformat:2 }}
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Receipt Image (Optional)</label>
+                        <input type="file" name="receipt_image" class="form-control" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info">Add Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+    // Add this script to your existing JavaScript section
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle hours input changes for preview
+    document.querySelectorAll('input[name="completed_hours"]').forEach(input => {
+        input.addEventListener('input', function() {
+            const modalId = this.closest('.modal').id;
+            const taskId = modalId.replace('updateHoursModal', '');
+
+            // Get planned hours from button data
+            const btn = document.querySelector(`.update-hours-btn[data-task-id="${taskId}"]`);
+            if (!btn) return;
+
+            const plannedHours = parseFloat(btn.getAttribute('data-planned-hours'));
+            const currentHours = parseFloat(this.value);
+
+            if (!isNaN(plannedHours) && plannedHours > 0) {
+                const newPercentage = (currentHours / plannedHours) * 100;
+                const previewElement = document.getElementById(`previewText${taskId}`);
+
+                if (previewElement) {
+                    let previewText = `New progress: ${newPercentage.toFixed(1)}%`;
+
+                    if (newPercentage > 100) {
+                        previewText += ' (Over 100%)';
+                    } else if (newPercentage === 100) {
+                        previewText += ' (Task will be marked as completed)';
+                    }
+
+                    previewElement.textContent = previewText;
+
+                    // Update progress bar preview
+                    const progressBar = this.closest('.modal-content').querySelector('.progress-bar');
+                    if (progressBar) {
+                        progressBar.style.width = `${Math.min(newPercentage, 100)}%`;
+                        if (newPercentage > 100) {
+                            progressBar.classList.remove('bg-success');
+                            progressBar.classList.add('bg-warning');
+                        } else {
+                            progressBar.classList.remove('bg-warning');
+                            progressBar.classList.add('bg-success');
+                        }
+                    }
+                }
+            }
+        });
+    });
+
+    // Initialize modal with current data
+    document.querySelectorAll('.update-hours-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const taskId = this.getAttribute('data-task-id');
+            const taskName = this.getAttribute('data-task-name');
+            const currentHours = this.getAttribute('data-current-hours');
+            const plannedHours = this.getAttribute('data-planned-hours');
+
+            // Update modal title if needed
+            const modal = document.getElementById(`updateHoursModal${taskId}`);
+            if (modal) {
+                const title = modal.querySelector('.modal-title');
+                if (title) {
+                    title.innerHTML = `<i class="fas fa-clock me-2"></i>Update Hours: ${taskName}`;
+                }
+            }
+        });
+    });
+});
+</script>
+<style>
+    /* Add to your existing styles */
+.update-hours-btn:hover {
+    background-color: #0d6efd !important;
+    border-color: #0d6efd !important;
+    color: white !important;
+}
+
+/* Modal styles */
+.modal-body .card {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.modal-body .progress {
+    border-radius: 5px;
+}
+
+.modal-body .alert {
+    border-radius: 8px;
+}
+
+/* Input styling */
+.input-group input[type="number"] {
+    border-radius: 6px 0 0 6px !important;
+}
+
+.input-group-text {
+    border-radius: 0 6px 6px 0 !important;
+}
+</style>
 
 <!-- Global Script for handling modals -->
 <script>

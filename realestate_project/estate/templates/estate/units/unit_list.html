@@ -1,7 +1,10 @@
               <!-- estate/templates/estate/units/unit_list.html -->
 {% extends 'estate/base.html' %}
 {% load humanize %}
+
 {% load estate_tags %}
+{% load custom_filters %}
+
 
 {% block title %}Units - {{ project.name|default:"All Projects" }}{% endblock %}
 {% block page_title %}Units{% endblock %}
@@ -34,7 +37,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Total Units</h6>
-                        <h3 class="stats-value mb-0">{{ total_units|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">{{ total_units|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-home"></i>
@@ -50,7 +53,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Available</h6>
-                        <h3 class="stats-value mb-0">{{ available_units|default:0|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">{{ available_units|default:0|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-shopping-cart"></i>
@@ -66,7 +69,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Total Value</h6>
-                        <h3 class="stats-value mb-0">${{ total_value|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ total_value|floatformat:2|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-dollar-sign"></i>
@@ -82,7 +85,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Sold Value</h6>
-                        <h3 class="stats-value mb-0">${{ sold_value|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ sold_value|floatformat:2|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-check-circle"></i>
@@ -188,10 +191,10 @@
                             <br><small class="text-muted">B{{ unit.block_number }}</small>
                             {% endif %}
                         </td>
-                        <td>{{ unit.unit_area_sqft|floatformat:0|intcomma }} sqft</td>
+                        <td>{{ unit.unit_area_sqft|floatformat:0|intcomma }} m2</td>
                         <td class="text-golden">
-                            <strong>${{ unit.base_price|floatformat:2|intcomma }}</strong>
-                            <br><small class="text-muted">${{ unit.price_per_spft|floatformat:2 }}/sqft</small>
+                            <strong>ETB {{ unit.base_price|floatformat:2|add_commas }}</strong>
+                            <br><small class="text-muted">ETB {{ unit.price_per_spft|floatformat:2 }}/m2</small>
                         </td>
                         <td>
                             <span class="badge bg-{{ unit.get_status_color }}">

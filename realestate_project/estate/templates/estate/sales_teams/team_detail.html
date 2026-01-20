@@ -156,14 +156,14 @@
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(28, 200, 138, 0.1);">
                                 <h6 class="text-success">Target Sales</h6>
-                                <h3 class="fw-bold">${{ object.target_sales|floatformat:2|intcomma }}</h3>
+                                <h3 class="fw-bold">ETB {{ object.target_sales|floatformat:2|intcomma }}</h3>
                             </div>
                         </div>
 
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(218, 165, 32, 0.1);">
                                 <h6 class="text-warning">Achieved Sales</h6>
-                                <h3 class="fw-bold">${{ object.achieved_sales|floatformat:2|intcomma }}</h3>
+                                <h3 class="fw-bold">ETB {{ object.achieved_sales|floatformat:2|intcomma }}</h3>
                             </div>
                         </div>
 
@@ -203,7 +203,7 @@
                             <div class="col-md-6">
                                 <div class="alert alert-success">
                                     <h6 class="mb-2"><i class="fas fa-money-bill-wave me-2"></i>Total Sales Value</h6>
-                                    <div class="display-4 text-center">${{ total_sales_value|floatformat:0|intcomma }}</div>
+                                    <div class="display-4 text-center">ETB {{ total_sales_value|floatformat:0|intcomma }}</div>
                                     <p class="text-center mb-0">Total sales value generated</p>
                                 </div>
                             </div>
@@ -401,11 +401,11 @@
 
                     <div class="row text-center">
                         <div class="col-6">
-                            <div class="h5 mb-1">${{ object.target_sales|floatformat:0|intcomma }}</div>
+                            <div class="h5 mb-1">ETB {{ object.target_sales|floatformat:0|intcomma }}</div>
                             <small class="text-muted">Target</small>
                         </div>
                         <div class="col-6">
-                            <div class="h5 mb-1">${{ object.achieved_sales|floatformat:0|intcomma }}</div>
+                            <div class="h5 mb-1">ETB {{ object.achieved_sales|floatformat:0|intcomma }}</div>
                             <small class="text-muted">Achieved</small>
                         </div>
                     </div>
@@ -448,7 +448,7 @@
                                 </div>
                                 <div class="text-end">
                                     <div class="h6 mb-1">{{ member_data.units_sold }} units</div>
-                                    <small class="text-muted">${{ member_data.sales_value|floatformat:0|intcomma }}</small>
+                                    <small class="text-muted">ETB {{ member_data.sales_value|floatformat:0|intcomma }}</small>
                                 </div>
                             </div>
                         </div>

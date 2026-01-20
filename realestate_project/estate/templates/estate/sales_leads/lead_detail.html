@@ -167,8 +167,8 @@
                             <div class="alert alert-light">
                                 {% if object.budget_range_min and object.budget_range_max %}
                                 <strong>
-                                    ${{ object.budget_range_min|floatformat:2|intcomma }} -
-                                    ${{ object.budget_range_max|floatformat:2|intcomma }}
+                                    ETB {{ object.budget_range_min|floatformat:2|intcomma }} -
+                                    ETB {{ object.budget_range_max|floatformat:2|intcomma }}
                                 </strong>
                                 {% else %}
                                 <span class="text-muted">Budget not specified</span>

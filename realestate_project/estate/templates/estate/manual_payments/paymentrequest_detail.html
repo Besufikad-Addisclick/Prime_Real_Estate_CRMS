@@ -130,20 +130,20 @@
                             <div class="col-md-4">
                                 <div class="border rounded p-3 text-center">
                                     <h6 class="mb-1">Total Amount</h6>
-                                    <h4 class="text-golden">${{ payment_request.amount|floatformat:2|intcomma }}</h4>
+                                    <h4 class="text-golden">ETB {{ payment_request.amount|floatformat:2|intcomma }}</h4>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="border rounded p-3 text-center">
                                     <h6 class="mb-1">Amount Paid</h6>
-                                    <h4 class="text-success">${{ payment_request.amount_paid|floatformat:2|intcomma }}</h4>
+                                    <h4 class="text-success">ETB {{ payment_request.amount_paid|floatformat:2|intcomma }}</h4>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="border rounded p-3 text-center">
                                     <h6 class="mb-1">Outstanding</h6>
                                     <h4 class="{% if payment_request.outstanding_amount > 0 %}text-danger{% else %}text-info{% endif %}">
-                                        ${{ payment_request.outstanding_amount|floatformat:2|intcomma }}
+                                        ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}
                                     </h4>
                                 </div>
                             </div>
@@ -165,11 +165,11 @@
                                 {% with progress=payment_request.amount_paid|divide:payment_request.amount|multiply:100 %}
                                 <div class="progress-bar bg-success" role="progressbar"
                                      style="width: {{ progress }}%">
-                                    ${{ payment_request.amount_paid|floatformat:2|intcomma }} Paid
+                                    ETB {{ payment_request.amount_paid|floatformat:2|intcomma }} Paid
                                 </div>
                                 <div class="progress-bar bg-warning" role="progressbar"
                                      style="width: {{ 100|subtract:progress }}%">
-                                    ${{ payment_request.outstanding_amount|floatformat:2|intcomma }} Due
+                                    ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }} Due
                                 </div>
                                 {% endwith %}
                             </div>
@@ -260,7 +260,7 @@
                         </p>
                         <p class="mb-1">
                             <i class="fas fa-dollar-sign me-1 text-muted"></i>
-                            Unit Price: ${{ payment_request.unit.base_price|floatformat:2|intcomma }}
+                            Unit Price: ETB {{ payment_request.unit.base_price|floatformat:2|intcomma }}
                         </p>
                         <p class="mb-1">
                             <i class="fas fa-percentage me-1 text-muted"></i>
@@ -305,7 +305,7 @@
                             {% for payment in related_payments %}
                             <tr>
                                 <td>{{ payment.payment_date|date:"M d, Y" }}</td>
-                                <td class="text-success">${{ payment.amount|floatformat:2|intcomma }}</td>
+                                <td class="text-success">ETB {{ payment.amount|floatformat:2|intcomma }}</td>
                                 <td>
                                     <span class="badge bg-info">{{ payment.get_payment_method_display }}</span>
                                 </td>
@@ -427,7 +427,7 @@
                         <div class="timeline-content">
                             <h6>Collected</h6>
                             <p class="mb-0">{{ payment_request.collected_date|date:"M d, Y" }}</p>
-                            <small class="text-muted">Amount: ${{ payment_request.collected_amount|floatformat:2 }}</small>
+                            <small class="text-muted">Amount: ETB {{ payment_request.collected_amount|floatformat:2 }}</small>
                         </div>
                     </div>
                     {% endif %}
@@ -488,7 +488,7 @@
                 <div class="alert alert-{% if payment_request.collection_difference > 0 %}warning{% else %}info{% endif %}">
                     <small>
                         <i class="fas fa-info-circle me-1"></i>
-                        Collection difference: ${{ payment_request.collection_difference|floatformat:2 }}
+                        Collection difference: ETB {{ payment_request.collection_difference|floatformat:2 }}
                         {% if payment_request.collection_difference > 0 %}
                         (overpayment)
                         {% else %}
@@ -547,7 +547,7 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <p class="mb-1"><strong>Amount:</strong></p>
-                                <p>${{ payment_request.amount|floatformat:2|intcomma }}</p>
+                                <p>ETB {{ payment_request.amount|floatformat:2|intcomma }}</p>
                             </div>
                             <div class="col-md-6">
                                 <p class="mb-1"><strong>Due Date:</strong></p>
@@ -626,7 +626,7 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <p class="mb-1"><strong>Outstanding:</strong></p>
-                                <p>${{ payment_request.outstanding_amount|floatformat:2|intcomma }}</p>
+                                <p>ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</p>
                             </div>
                             <div class="col-md-6">
                                 <p class="mb-1"><strong>Due Date:</strong></p>
@@ -688,7 +688,7 @@
                             <div class="card border-primary">
                                 <div class="card-body text-center">
                                     <h6 class="card-title">Total Amount</h6>
-                                    <h4 class="text-primary">${{ payment_request.amount|floatformat:2|intcomma }}</h4>
+                                    <h4 class="text-primary">ETB {{ payment_request.amount|floatformat:2|intcomma }}</h4>
                                 </div>
                             </div>
                         </div>
@@ -696,7 +696,7 @@
                             <div class="card border-success">
                                 <div class="card-body text-center">
                                     <h6 class="card-title">Paid</h6>
-                                    <h4 class="text-success">${{ payment_request.amount_paid|floatformat:2|intcomma }}</h4>
+                                    <h4 class="text-success">ETB {{ payment_request.amount_paid|floatformat:2|intcomma }}</h4>
                                 </div>
                             </div>
                         </div>
@@ -704,7 +704,7 @@
                             <div class="card border-danger">
                                 <div class="card-body text-center">
                                     <h6 class="card-title">Outstanding</h6>
-                                    <h4 class="text-danger">${{ payment_request.outstanding_amount|floatformat:2|intcomma }}</h4>
+                                    <h4 class="text-danger">ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</h4>
                                 </div>
                             </div>
                         </div>
@@ -720,7 +720,7 @@
                                    step="0.01"
                                    max="{{ payment_request.outstanding_amount|floatformat:2 }}"
                                    required>
-                            <small class="text-muted">Maximum: ${{ payment_request.outstanding_amount|floatformat:2 }}</small>
+                            <small class="text-muted">Maximum: ETB {{ payment_request.outstanding_amount|floatformat:2 }}</small>
                         </div>
 
                         <div class="col-md-6">

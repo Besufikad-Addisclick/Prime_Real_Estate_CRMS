@@ -1,0 +1,535 @@
+<!-- estate/templates/estate/sales_performance/team_report.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block page_title %}Team Sales Performance Report{% endblock %}
+{% block page_subtitle %}Detailed analysis of sales team performance{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" type="button" id="teamDropdown" data-bs-toggle="dropdown">
+            <i class="fas fa-users me-1"></i>
+            {% if team %}{{ team.name }}{% else %}Select Team{% endif %}
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="?">All Teams</a></li>
+        {% for sales_team in all_teams %}
+        <li>
+            <a class="dropdown-item" href="?team_id={{ sales_team.id }}{% if start_date %}&start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&end_date={{ end_date|date:'Y-m-d' }}{% endif %}">
+                {{ sales_team.get_name_display }}  <!-- CHANGED HERE -->
+            </a>
+        </li>
+        {% endfor %}
+        </ul>
+    </div>
+
+    {% if team %}
+    <a href="{% url 'export_sales_report' %}?type=team&team_id={{ team.id }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&format=csv"
+       class="btn btn-outline-primary">
+        <i class="fas fa-file-csv me-1"></i> Export CSV
+    </a>
+    <a href="{% url 'export_sales_report' %}?type=team&team_id={{ team.id }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&format=excel"
+       class="btn btn-outline-success">
+        <i class="fas fa-file-excel me-1"></i> Export Excel
+    </a>
+    {% endif %}
+
+    <button type="button" class="btn btn-outline-info" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Date Filter -->
+<div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <input type="hidden" name="team_id" value="{{ request.GET.team_id }}">
+
+                <div class="col-md-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control"
+                           value="{{ start_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control"
+                           value="{{ end_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3 align-self-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-1"></i> Apply
+                    </button>
+                    <a href="{% url 'team_sales_report' %}{% if request.GET.team_id %}?team_id={{ request.GET.team_id }}{% endif %}"
+                       class="btn btn-outline-secondary">
+                        Clear Dates
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if not team %}
+<!-- Team Selection Prompt -->
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-users fa-4x text-muted mb-3"></i>
+        <h4>Select a Sales Team</h4>
+        <p class="text-muted">Please select a sales team from the dropdown above to view their performance report.</p>
+    </div>
+</div>
+{% else %}
+<!-- Team Information -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <h4>{{ team.name }}</h4>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-user-tie me-1"></i>
+                    Team Leader: {{ team.team_leader.get_full_name|default:"Not assigned" }}
+                </p>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-users me-1"></i>
+                    Total Members: {{ team.total_members }}
+                </p>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-calendar-alt me-1"></i>
+                    Report Period: {{ start_date|date:"M d, Y" }} to {{ end_date|date:"M d, Y" }}
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="team-performance-badge">
+                    <div class="badge-circle bg-{{ team_performance.success_rate|success_rate_color }}">
+                        {{ team_performance.success_rate|floatformat:0 }}%
+                    </div>
+                    <small class="text-muted d-block mt-2">Success Rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Team Performance Summary -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Team Units Sold</h6>
+                        <h3 class="stats-value mb-0">{{ team_performance.total_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-home"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Team Sales Value</h6>
+                        <h3 class="stats-value mb-0">ETB {{ team_performance.total_value|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Team Conversion Rate</h6>
+                        <h3 class="stats-value mb-0">{{ team_performance.conversion_rate|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-danger text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Overdue Follow-ups</h6>
+                        <h3 class="stats-value mb-0">{{ team_performance.overdue_followups|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Team Member Performance -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-user-friends me-2"></i>Team Member Performance</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Role</th>
+                                <th>Units Sold</th>
+                                <th>Sales Value</th>
+                                <th>Leads Assigned</th>
+                                <th>Success Rate</th>  <!-- Changed from "Conversion Rate" -->
+                                <th>Overdue Follow-ups</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for member in member_performance %}
+                            <tr>
+                                <td>
+                                    <strong>{{ member.member.get_full_name }}</strong>
+                                    {% if member.member == team.team_leader %}
+                                    <span class="badge bg-warning ms-1">Leader</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ member.role }}</td>
+                                <td>{{ member.total_units }}</td>
+                                <td>ETB {{ member.total_value|floatformat:0|intcomma }}</td>
+                                <td>{{ member.leads_assigned }}</td>
+                                <td>
+                                    <span class="badge bg-{% if member.conversion_rate >= 30 %}success{% elif member.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                        {{ member.conversion_rate|floatformat:1 }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if member.overdue_followups == 0 %}bg-success{% elif member.overdue_followups <= 2 %}bg-warning{% else %}bg-danger{% endif %}">
+                                        {{ member.overdue_followups }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    No team members found
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lead Analysis -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Lead Source Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Source</th>
+                                <th>Total Leads</th>
+                                <th>Converted</th>
+                                <th>Conversion Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for source in team_lead_analysis.lead_sources %}
+                            <tr>
+                                <td>{{ source.source }}</td>  <!-- Now using display value -->
+                                <td>{{ source.total }}</td>
+                                <td>{{ source.converted }}</td>
+                                <td>
+                                    <span class="badge bg-{% if source.conversion_rate >= 30 %}success{% elif source.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                        {{ source.conversion_rate|floatformat:1 }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">
+                                    No lead data available
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-funnel-dollar me-2"></i>Lead Status Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Count</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for status in team_lead_analysis.status_distribution %}
+                            <tr>
+                                <td>{{ status.status }}</td>  <!-- Now using display value -->
+                                <td>{{ status.count }}</td>
+                                <td>
+                                    {% with total=team_performance.total_leads %}
+                                    {% if total > 0 %}
+                                    {{ status.count|divide:total|multiply:100|floatformat:1 }}%
+                                    {% else %}
+                                    0%
+                                    {% endif %}
+                                    {% endwith %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3">
+                                    No status data available
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lead Aging Analysis -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Lead Aging Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-2 mb-3">
+                        <div class="aging-stat">
+                            <h4 class="text-success">{{ team_lead_analysis.lead_aging.0_3_days }}</h4>
+                            <small class="text-muted">0-3 Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="aging-stat">
+                            <h4 class="text-info">{{ team_lead_analysis.lead_aging.4_7_days }}</h4>
+                            <small class="text-muted">4-7 Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="aging-stat">
+                            <h4 class="text-warning">{{ team_lead_analysis.lead_aging.8_14_days }}</h4>
+                            <small class="text-muted">8-14 Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="aging-stat">
+                            <h4 class="text-warning">{{ team_lead_analysis.lead_aging.15_30_days }}</h4>
+                            <small class="text-muted">15-30 Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="aging-stat">
+                            <h4 class="text-danger">{{ team_lead_analysis.lead_aging.30_plus_days }}</h4>
+                            <small class="text-muted">30+ Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="aging-stat">
+                            <h4 class="text-dark">{{ team_lead_analysis.lost_leads_analysis|length }}</h4>
+                            <small class="text-muted">Lost Leads</small>
+                        </div>
+                    </div>
+                </div>
+
+                {% if team_lead_analysis.lost_leads_analysis %}
+                <hr>
+                <h6 class="mb-3">Lost Leads Analysis (by Source)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Source</th>
+                                <th>Lost Leads</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lost in team_lead_analysis.lost_leads_analysis %}
+                            <tr>
+                                <td>{{ lost.source }}</td>  <!-- Now using display value -->
+                                <td>{{ lost.count }}</td>
+                                <td>
+                                    {% with total_lost=team_lead_analysis.lost_leads_analysis|first %}
+                                    {% if total_lost.count > 0 %}
+                                    {{ lost.count|divide:total_lost.count|multiply:100|floatformat:1 }}%
+                                    {% else %}
+                                    0%
+                                    {% endif %}
+                                    {% endwith %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Project Performance -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-building me-2"></i>Project Performance</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Units Sold</th>
+                                <th>Sales Value</th>
+                                <th>Average Deal Size</th>
+                                <th>Percentage of Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in project_performance %}
+                            <tr>
+                                <td>{{ project.project__name }}</td>
+                                <td>{{ project.units_sold }}</td>
+                                <td>ETB {{ project.sales_value|floatformat:0|intcomma }}</td>
+                                <td>ETB {{ project.avg_deal_size|floatformat:0|intcomma }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar"
+                                             style="width: {{ project.sales_value|divide:team_performance.total_value|multiply:100 }}%">
+                                            {{ project.sales_value|divide:team_performance.total_value|multiply:100|floatformat:1 }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">
+                                    No project data available
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+<style>
+.stats-card {
+    border-radius: 10px;
+    transition: transform 0.3s;
+}
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+.badge-circle {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+}
+.aging-stat h4 {
+    margin-bottom: 5px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Date picker validation
+    const startDateInput = document.querySelector('input[name="start_date"]');
+    const endDateInput = document.querySelector('input[name="end_date"]');
+
+    if (startDateInput && endDateInput) {
+        startDateInput.max = new Date().toISOString().split('T')[0];
+        endDateInput.max = new Date().toISOString().split('T')[0];
+
+        startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value;
+        });
+
+        endDateInput.addEventListener('change', function() {
+            startDateInput.max = this.value;
+        });
+    }
+});
+</script>
+{% endblock %}

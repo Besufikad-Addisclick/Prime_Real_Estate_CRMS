@@ -4,7 +4,8 @@ from django.contrib.contenttypes.models import ContentType
 from .models import Project, ProjectTask, CustomUser, ProjectUnit, UnitStatusUpdate, UnitMedia, UnitAmenity, \
     ClientUnitAccess, UnitStatusType, PaymentTriggerTask, PaymentRequest, UnitPayment, PaymentPlan, UnitType, \
     UnitImportTemplate, TaskList, ManualPaymentRequest, PaymentSchedule, SubContractorPayment, TeamPerformanceLog, \
-    TeamProjectAssignment, SalesTeam, LeadDocument, LeadActivityLog, LeadSource, LeadFollowUp, SalesLead
+    TeamProjectAssignment, SalesTeam, LeadDocument, LeadActivityLog, LeadSource, LeadFollowUp, SalesLead, \
+    CommissionType, CommissionRecord
 
 
 def create_custom_permissions():
@@ -39,6 +40,9 @@ def create_custom_permissions():
     leadsource_ct = ContentType.objects.get_for_model(LeadSource)
     leadactivitylog_ct = ContentType.objects.get_for_model(LeadActivityLog)
     leaddocument_ct = ContentType.objects.get_for_model(LeadDocument)
+    # ADD Commission related content types
+    commissionrecord_ct = ContentType.objects.get_for_model(CommissionRecord)
+    commissiontype_ct = ContentType.objects.get_for_model(CommissionType)  # Add if you have CommissionType model
 
     # Define custom permissions
     custom_permissions = [
@@ -143,6 +147,12 @@ def create_custom_permissions():
         ('can_view_all_leads', 'Can view all leads', saleslead_ct),
         ('can_convert_lead', 'Can convert lead to client', saleslead_ct),
         ('can_export_leads', 'Can export leads data', saleslead_ct),
+
+        # Commission Record permissions (from your model's Meta class)
+        ('can_manage_commissions', 'Can manage commission records', commissionrecord_ct),
+        ('can_view_commissions', 'Can view commission records', commissionrecord_ct),
+        ('can_collect_commissions', 'Can collect commission payments', commissionrecord_ct),
+
     ]
 
     # Create permissions

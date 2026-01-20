@@ -1,0 +1,482 @@
+<!-- estate/templates/estate/financial_reports/sales_report.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block page_title %}Financial Sales Report{% endblock %}
+{% block page_subtitle %}Detailed sales transactions with payment information{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+
+    <div class="dropdown">
+        <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown">
+            <i class="fas fa-download me-1"></i> Export
+        </button>
+        <ul class="dropdown-menu">
+            <li>
+                <a class="dropdown-item" href="{% url 'export_financial_sales_report' %}?format=csv{% for key, value in request.GET.items %}&{{ key }}={{ value }}{% endfor %}">
+                    <i class="fas fa-file-csv me-2"></i> Export as CSV
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" href="{% url 'export_financial_sales_report' %}?format=pdf{% for key, value in request.GET.items %}&{{ key }}={{ value }}{% endfor %}">
+                    <i class="fas fa-file-pdf me-2"></i> Export as PDF
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <button type="button" class="btn btn-info" id="refreshReport">
+        <i class="fas fa-sync-alt me-1"></i> Refresh
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Sales Value</h6>
+                        <h3 class="stats-value mb-0">ETB {{ total_sales|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Amount Collected</h6>
+                        <h3 class="stats-value mb-0">ETB {{ total_paid|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-cash-register"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Outstanding Amount</h6>
+                        <h3 class="stats-value mb-0">ETB {{ total_outstanding|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Payment Completion</h6>
+                        <h3 class="stats-value mb-0">{{ payment_completion_rate|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Status Distribution -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Payment Status Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="payment-stat">
+                            <h4 class="text-success">{{ payment_status_distribution.fully_paid }}</h4>
+                            <small class="text-muted">Fully Paid Units</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="payment-stat">
+                            <h4 class="text-warning">{{ payment_status_distribution.partially_paid }}</h4>
+                            <small class="text-muted">Partially Paid Units</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="payment-stat">
+                            <h4 class="text-danger">{{ payment_status_distribution.not_paid }}</h4>
+                            <small class="text-muted">Not Paid Units</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>Filter Report</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control"
+                           value="{{ start_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control"
+                           value="{{ end_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Client</label>
+                    <select name="client" class="form-select">
+                        <option value="">All Clients</option>
+                        {% for client in all_clients %}
+                        <option value="{{ client.id }}" {% if selected_client == client.id|stringformat:"i" %}selected{% endif %}>
+                            {{ client.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Project</label>
+                    <select name="project" class="form-select">
+                        <option value="">All Projects</option>
+                        {% for project in all_projects %}
+                        <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>
+                            {{ project.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Unit Type</label>
+                    <select name="unit_type" class="form-select">
+                        <option value="">All Unit Types</option>
+                        {% for unit_type in all_unit_types %}
+                        <option value="{{ unit_type.id }}" {% if selected_unit_type == unit_type.id|stringformat:"i" %}selected{% endif %}>
+                            {{ unit_type.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Payment Status</label>
+                    <select name="payment_status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="fully_paid" {% if selected_payment_status == 'fully_paid' %}selected{% endif %}>Fully Paid</option>
+                        <option value="partially_paid" {% if selected_payment_status == 'partially_paid' %}selected{% endif %}>Partially Paid</option>
+                        <option value="not_paid" {% if selected_payment_status == 'not_paid' %}selected{% endif %}>Not Paid</option>
+                        <option value="overdue" {% if selected_payment_status == 'overdue' %}selected{% endif %}>Overdue Payments</option>
+                    </select>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'financial_sales_report' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear Filters
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Report Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Sales Transactions</h6>
+        <small class="text-muted">{{ sold_units.count }} units found</small>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="salesReportTable">
+                <thead>
+                    <tr>
+                        <th width="50">#</th>  <!-- Added counter column -->
+                        <th>Sale Date</th>
+                        <th>Client</th>
+                        <th>Project</th>
+                        <th>Unit Details</th>
+                        <th>Financial Details</th>
+                        <th>Payment Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit in sold_units %}
+                    <tr class="{% if unit.balance_due == 0 %}table-success{% elif unit.balance_due == unit.base_price %}table-danger{% else %}table-warning{% endif %}">
+                        <!-- Counter Column -->
+                        <td class="text-center fw-bold">
+                            {{ forloop.counter }}
+                        </td>
+
+                        <td>
+                            <strong>{{ unit.sale_date|date:"M d, Y"|default:"N/A" }}</strong>
+                        </td>
+                        <td>
+                            <strong>{{ unit.client.get_full_name|default:"N/A" }}</strong><br>
+                            <small class="text-muted">{{ unit.client.email|default:"" }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ unit.project.name }}</strong><br>
+                            <small class="text-muted">{{ unit.project.code }}</small>
+                        </td>
+                        <td>
+                            <strong>Unit {{ unit.unit_number }}</strong><br>
+                            <small class="text-muted">{{ unit.unit_type_ref.name|default:"N/A" }}</small><br>
+                            <small class="text-muted">{{ unit.unit_area_sqft|default:0|floatformat:2 }} m²</small>
+                        </td>
+                        <td>
+                            <div class="financial-details">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <small class="text-muted">Base Price:</small><br>
+                                        <strong>ETB {{ unit.base_price|floatformat:0|intcomma }}</strong>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Price/m²:</small><br>
+                                        <strong>ETB {{ unit.price_per_spft|default:0|floatformat:0|intcomma }}</strong>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-6">
+                                        <small class="text-muted">Paid:</small><br>
+                                        <strong class="text-success">ETB {{ unit.total_paid|floatformat:0|intcomma }}</strong>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Due:</small><br>
+                                        <strong class="text-danger">ETB {{ unit.balance_due|floatformat:0|intcomma }}</strong>
+                                    </div>
+                                </div>
+                                {% if unit.payment_plan %}
+                                <div class="row mt-1">
+                                    <div class="col-12">
+                                        <small class="text-muted">Plan:</small><br>
+                                        <span class="badge bg-info">{{ unit.payment_plan.get_percentage_display }}</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if unit.balance_due == 0 %}
+                            <span class="badge bg-success">Fully Paid</span>
+                            {% elif unit.total_paid > 0 %}
+                            <span class="badge bg-warning">Partially Paid</span>
+                            <br>
+                            <small class="text-muted">{{ unit.total_paid|divide:unit.base_price|multiply:100|floatformat:1 }}% paid</small>
+                            {% else %}
+                            <span class="badge bg-danger">Not Paid</span>
+                            {% endif %}
+
+                            {% if unit.advance_paid %}
+                            <br>
+                            <span class="badge bg-info small mt-1">Advance Paid</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'unit_detail' unit.pk %}" class="btn btn-sm btn-outline-primary" title="View Unit">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+
+                                {% if perms.estate.can_view_payment_schedules %}
+                                <a href="{% url 'paymentschedule_list' %}?unit={{ unit.id }}" class="btn btn-sm btn-outline-info" title="View Schedule">
+                                    <i class="fas fa-calendar-alt"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">  <!-- Changed colspan from 7 to 8 -->
+                            <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+                            <h5>No sales transactions found</h5>
+                            <p class="text-muted">Try adjusting your filters or check back later</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Section -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Report Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Financial Summary</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td>Total Sales Value:</td>
+                                <td class="text-end"><strong>ETB {{ total_sales|floatformat:0|intcomma }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Total Amount Collected:</td>
+                                <td class="text-end"><strong class="text-success">ETB {{ total_paid|floatformat:0|intcomma }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Total Outstanding:</td>
+                                <td class="text-end"><strong class="text-danger">ETB {{ total_outstanding|floatformat:0|intcomma }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Payment Completion Rate:</td>
+                                <td class="text-end"><strong>{{ payment_completion_rate|floatformat:1 }}%</strong></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Transaction Summary</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td>Total Units Sold:</td>
+                                <td class="text-end"><strong>{{ sold_units.count }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Fully Paid Units:</td>
+                                <td class="text-end"><strong class="text-success">{{ payment_status_distribution.fully_paid }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Partially Paid Units:</td>
+                                <td class="text-end"><strong class="text-warning">{{ payment_status_distribution.partially_paid }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Not Paid Units:</td>
+                                <td class="text-end"><strong class="text-danger">{{ payment_status_distribution.not_paid }}</strong></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stats-card {
+    border-radius: 10px;
+    transition: transform 0.3s;
+}
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+.payment-stat h4 {
+    margin-bottom: 5px;
+}
+.financial-details {
+    font-size: 0.9rem;
+}
+.financial-details .row {
+    margin-bottom: 2px;
+}
+.table-success {
+    background-color: rgba(40, 167, 69, 0.1) !important;
+}
+.table-warning {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+}
+.table-danger {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Date picker validation
+    const startDateInput = document.querySelector('input[name="start_date"]');
+    const endDateInput = document.querySelector('input[name="end_date"]');
+
+    if (startDateInput && endDateInput) {
+        startDateInput.max = new Date().toISOString().split('T')[0];
+        endDateInput.max = new Date().toISOString().split('T')[0];
+
+        startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value;
+        });
+
+        endDateInput.addEventListener('change', function() {
+            startDateInput.max = this.value;
+        });
+    }
+
+    // Refresh button
+    const refreshBtn = document.getElementById('refreshReport');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', function() {
+            window.location.reload();
+        });
+    }
+
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

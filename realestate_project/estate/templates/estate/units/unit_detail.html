@@ -1,6 +1,8 @@
 {% extends 'estate/base.html' %}
 {% load humanize %}
 {% load estate_tags %}
+{% load custom_filters %}
+
 
 {% block title %}Unit {{ unit.unit_number }} - {{ unit.project.name }}{% endblock %}
 {% block page_title %}Unit {{ unit.unit_number }}{% endblock %}
@@ -112,12 +114,12 @@
 
                         <!-- Price Display -->
                         <div class="mb-4">
-                            <h3 class="text-golden">${{ unit.base_price|floatformat:2|intcomma }}</h3>
+                            <h3 class="text-golden">ETB {{ unit.base_price|floatformat:2|add_commas}}</h3>
                             <div class="text-muted">
                                 <small>
-                                    ${{ price_per_sqft|floatformat:2 }}/sqft •
-                                    ${{ price_per_sqm|floatformat:2 }}/m² •
-                                    {{ unit.unit_area_sqft|floatformat:0 }} sqft ({{ unit_area_sqm|floatformat:0 }} m²)
+                                    ETB {{ price_per_sqft|floatformat:2|add_commas }}/m2 •
+                                    ETB {{ price_per_sqm|floatformat:2|add_commas }}/m² •
+                                    {{ unit.unit_area_sqft|floatformat:0 }} m2 ({{ unit_area_sqm|floatformat:0 }} m²)
                                 </small>
                             </div>
                         </div>
@@ -184,7 +186,7 @@
                                 <small class="text-muted d-block">Area</small>
                                 <div class="d-flex justify-content-between">
                                     <span>Square Feet:</span>
-                                    <strong>{{ unit.unit_area_sqft|floatformat:0 }} sqft</strong>
+                                    <strong>{{ unit.unit_area_sqft|floatformat:0 }} m2</strong>
                                 </div>
                                 <div class="d-flex justify-content-between">
                                     <span>Square Meters:</span>
@@ -194,12 +196,12 @@
                             <div class="mb-2">
                                 <small class="text-muted d-block">Pricing</small>
                                 <div class="d-flex justify-content-between">
-                                    <span>Price per sqft:</span>
-                                    <strong>${{ price_per_sqft|floatformat:2 }}</strong>
+                                    <span>Price per m2:</span>
+                                    <strong>ETB {{ price_per_sqft|floatformat:2|add_commas }}</strong>
                                 </div>
                                 <div class="d-flex justify-content-between">
                                     <span>Price per m²:</span>
-                                    <strong>${{ price_per_sqm|floatformat:2 }}</strong>
+                                    <strong>ETB {{ price_per_sqm|floatformat:2|add_commas }}</strong>
                                 </div>
                             </div>
                             {% if unit.payment_plan %}
@@ -547,7 +549,7 @@
                     </div>
                     <div class="col-6">
                         <div class="border rounded p-2">
-                            <h4 class="text-success mb-0">${{ price_per_sqm|floatformat:2 }}</h4>
+                            <h4 class="text-success mb-0">ETB {{ price_per_sqm|floatformat:2|add_commas }}</h4>
                             <small class="text-muted">Price per m²</small>
                         </div>
                     </div>

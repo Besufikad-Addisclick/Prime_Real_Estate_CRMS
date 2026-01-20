@@ -153,7 +153,7 @@
                             <div class="col-6">
                                 <small>
                                     <i class="fas fa-expand-arrows-alt text-golden"></i>
-                                    {{ unit.unit_area_sqft|floatformat:0 }} sqft
+                                    {{ unit.unit_area_sqft|floatformat:0 }} m2
                                 </small>
                             </div>
                             <div class="col-6">
@@ -185,7 +185,7 @@
                                 <h5 class="mb-0 text-golden">ETB {{ unit.base_price|floatformat:0|add_commas }}</h5>
                             </div>
                             <div class="text-end">
-                                <small class="text-muted d-block">Price per sqft</small>
+                                <small class="text-muted d-block">Price per m2</small>
                                 <h6 class="mb-0">ETB {{ unit.price_per_sqft|floatformat:0 }}</h6>
                             </div>
                         </div>

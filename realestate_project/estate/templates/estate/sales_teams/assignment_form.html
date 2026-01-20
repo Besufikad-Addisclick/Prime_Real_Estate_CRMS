@@ -1,0 +1,879 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block title %}{% if form.instance.pk %}Edit Team Assignment{% else %}Assign Project to Team{% endif %}{% endblock %}
+{% block page_title %}
+<i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>
+{% if form.instance.pk %}Edit Team Assignment{% else %}Assign Project to Team{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+{% if form.instance.pk %}Update team assignment details{% else %}Assign a project to a sales team{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% if form.instance.pk %}{% url 'team_assignment_detail' form.instance.pk %}{% else %}{% url 'team_assignment_list' %}{% endif %}"
+   class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back
+</a>
+<button type="submit" form="assignmentForm" class="btn btn-golden">
+    <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update{% else %}Create{% endif %}
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Error Messages -->
+    {% if form.errors %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Form Errors:</strong> Please fix the following issues:
+        <ul class="mb-0 mt-2">
+            {% for field in form %}
+                {% if field.errors %}
+                    <li><strong>{{ field.label }}:</strong> {{ field.errors|striptags }}</li>
+                {% endif %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <form method="post" id="assignmentForm">
+        {% csrf_token %}
+
+        <div class="row">
+            <!-- Left Column - Main Form -->
+            <div class="col-lg-8">
+                <!-- Basic Information Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Assignment Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Sales Team -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Sales Team</label>
+                                {{ form.sales_team }}
+                                <div id="teamInfo" class="mt-2 d-none">
+                                    <small class="text-success">
+                                        <i class="fas fa-info-circle"></i>
+                                        <span id="teamMembers"></span>
+                                    </small>
+                                </div>
+                                <small class="text-muted">Select the sales team for this assignment</small>
+                            </div>
+
+                            <!-- Project -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Project</label>
+                                {{ form.project }}
+                                <div id="projectInfo" class="mt-2 d-none">
+                                    <small class="text-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        Status: <span id="projectStatus"></span> |
+                                        Units: <span id="projectUnits"></span>
+                                    </small>
+                                </div>
+                                <small class="text-muted">Select the project to assign</small>
+                            </div>
+
+                            <!-- Priority -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Priority</label>
+                                {{ form.priority }}
+                                <small class="text-muted">Set the priority level</small>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Status</label>
+                                {{ form.status }}
+                                <small class="text-muted">Current assignment status</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dates & Timeline Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-alt me-2"></i>Dates & Timeline
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Assigned Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Assigned Date</label>
+                                {{ form.assigned_date }}
+                                <small class="text-muted">Date when project was assigned</small>
+                            </div>
+
+                            <!-- Expected Completion Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Expected Completion Date</label>
+                                {{ form.expected_completion_date }}
+                                <small class="text-muted">Target completion date</small>
+                            </div>
+
+                            <!-- Actual Completion Date (for editing) -->
+                            {% if form.instance.pk %}
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Actual Completion Date</label>
+                                {{ form.actual_completion_date }}
+                                <small class="text-muted">Actual completion date (if completed)</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Targets & Performance Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-line me-2"></i>Targets & Performance
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Target Units -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Target Units</label>
+                                {{ form.target_units }}
+                                <small class="text-muted">Number of units to sell</small>
+                            </div>
+
+                            <!-- Units Sold -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Units Sold</label>
+                                {{ form.units_sold }}
+                                <small class="text-muted">Units already sold</small>
+                            </div>
+
+                            <!-- Target Value -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Target Value (ETB)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-golden text-dark">ETB</span>
+                                    {{ form.target_value }}
+                                </div>
+                                <small class="text-muted">Total sales target value</small>
+                            </div>
+
+                            <!-- Achieved Value -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Achieved Value (ETB)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-golden text-dark">ETB</span>
+                                    {{ form.achieved_value }}
+                                </div>
+                                <small class="text-muted">Value already achieved</small>
+                            </div>
+
+                            <!-- Progress Display -->
+                            <div class="col-12">
+                                <div class="card border-light">
+                                    <div class="card-body">
+                                        <h6 class="fw-bold text-golden mb-3">Progress Summary</h6>
+                                        <div class="row">
+                                            <!-- Units Progress -->
+                                            <div class="col-md-6 mb-3">
+                                                <small class="text-muted">Units Progress</small>
+                                                <div class="progress mb-2" style="height: 20px;">
+                                                    <div class="progress-bar bg-info" id="unitsProgressBar"
+                                                         role="progressbar" style="width: 0%">
+                                                        <span id="unitsProgressText">0/0</span>
+                                                    </div>
+                                                </div>
+                                                <small id="unitsProgressPercent" class="text-muted">0%</small>
+                                            </div>
+
+                                            <!-- Value Progress -->
+                                            <div class="col-md-6 mb-3">
+                                                <small class="text-muted">Value Progress</small>
+                                                <div class="progress mb-2" style="height: 20px;">
+                                                    <div class="progress-bar bg-success" id="valueProgressBar"
+                                                         role="progressbar" style="width: 0%">
+                                                        <span id="valueProgressText">ETB 0/ETB 0</span>
+                                                    </div>
+                                                </div>
+                                                <small id="valueProgressPercent" class="text-muted">0%</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes & Options Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clipboard-check me-2"></i>Notes & Options
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Notes -->
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Notes</label>
+                                {{ form.notes }}
+                                <small class="text-muted">Additional notes or instructions</small>
+                            </div>
+
+                            <!-- Active Status -->
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-bold d-block mb-2">
+                                        <i class="fas fa-toggle-on me-1 text-golden"></i>Active Assignment
+                                    </label>
+                                    <div class="form-check form-switch">
+                                        {% if form.is_active.value %}
+                                            <input type="checkbox"
+                                                   name="is_active"
+                                                   id="id_is_active"
+                                                   class="form-check-input"
+                                                   checked
+                                                   style="width: 3em; height: 1.5em;">
+                                        {% else %}
+                                            <input type="checkbox"
+                                                   name="is_active"
+                                                   id="id_is_active"
+                                                   class="form-check-input"
+                                                   style="width: 3em; height: 1.5em;">
+                                        {% endif %}
+                                        <label class="form-check-label ms-2" for="id_is_active">
+                                            Mark as active assignment
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Summary & Help -->
+            <div class="col-lg-4">
+                <!-- Summary Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>Assignment Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Team</small>
+                            <div><strong id="summaryTeam">Not selected</strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Project</small>
+                            <div><strong id="summaryProject">Not selected</strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Status</small>
+                            <div>
+                                <span class="badge bg-info" id="summaryStatus">Active</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Priority</small>
+                            <div>
+                                <span class="badge bg-warning text-dark" id="summaryPriority">Medium</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Timeline</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Assigned:</span>
+                                <strong id="summaryAssignedDate">Today</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Expected:</span>
+                                <strong id="summaryExpectedDate">Not set</strong>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Progress</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Units:</span>
+                                <strong id="summaryUnitsProgress">0/0 (0%)</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Value:</span>
+                                <strong id="summaryValueProgress">ETB 0/ETB 0 (0%)</strong>
+                            </div>
+                        </div>
+                        {% if form.instance.pk %}
+                        <hr>
+                        <div class="mb-3">
+                            <small class="text-muted">Assigned By</small>
+                            <div><strong>{{ form.instance.assigned_by.get_full_name|default:form.instance.assigned_by.username }}</strong></div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Team Info Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>Team Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Team Leader</small>
+                            <div><strong id="summaryTeamLeader">Not selected</strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Team Members</small>
+                            <div><strong id="summaryTeamMembers">0 members</strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Active Projects</small>
+                            <div><strong id="summaryActiveProjects">0 projects</strong></div>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-grid">
+                            <a href="{% url 'sales_team_list' %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-search me-1"></i> View All Teams
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project Info Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-dark">
+                        <h5 class="mb-0"><i class="fas fa-building me-2"></i>Project Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Project Type</small>
+                            <div><strong id="summaryProjectType">Not selected</strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Total Units</small>
+                            <div><strong id="summaryTotalUnits">0 units</strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Project Value</small>
+                            <div><strong id="summaryProjectValue">ETB 0.00</strong></div>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-grid">
+                            <a href="{% url 'project_list' %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-search me-1"></i> View All Projects
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Card -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Tips</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3 py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Pre-filled Data:</strong> Select a project first for auto-filled targets.
+                            </small>
+                        </div>
+                        <div class="alert alert-warning mb-3 py-2">
+                            <small>
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <strong>Validation:</strong> Units sold cannot exceed target units.
+                            </small>
+                        </div>
+                        <div class="alert alert-success py-2">
+                            <small>
+                                <i class="fas fa-lightbulb me-1"></i>
+                                <strong>Track Progress:</strong> Update units sold regularly for accurate reporting.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{% if form.instance.pk %}{% url 'team_assignment_detail' form.instance.pk %}{% else %}{% url 'team_assignment_list' %}{% endif %}"
+                       class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-save me-1"></i> {% if form.instance.pk %}Update Assignment{% else %}Create Assignment{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* Form Styling */
+    .form-label {
+        font-weight: 600;
+        color: var(--dark-bg);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        padding: 10px 12px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--golden-primary);
+        box-shadow: 0 0 0 0.2rem rgba(255, 215, 0, 0.15);
+    }
+
+    .form-check-input {
+        width: 3em !important;
+        height: 1.5em !important;
+        cursor: pointer;
+    }
+
+    .form-check-input:checked {
+        background-color: var(--golden-primary) !important;
+        border-color: var(--golden-primary) !important;
+    }
+
+    .text-muted {
+        color: #6c757d !important;
+        font-size: 0.85rem;
+    }
+
+    /* Progress Bar Styling */
+    .progress {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        border-radius: 10px;
+    }
+
+    /* Badge Styling */
+    .badge {
+        padding: 0.4em 0.8em;
+        font-size: 0.85em;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get form elements
+    const teamSelect = document.getElementById('id_sales_team');
+    const projectSelect = document.getElementById('id_project');
+    const prioritySelect = document.getElementById('id_priority');
+    const statusSelect = document.getElementById('id_status');
+    const assignedDateInput = document.getElementById('id_assigned_date');
+    const expectedDateInput = document.getElementById('id_expected_completion_date');
+    const targetUnitsInput = document.getElementById('id_target_units');
+    const unitsSoldInput = document.getElementById('id_un its_sold');
+    const targetValueInput = document.getElementById('id_target_value');
+    const achievedValueInput = document.getElementById('id_achieved_value');
+
+    // Progress display elements
+    const unitsProgressBar = document.getElementById('unitsProgressBar');
+    const unitsProgressText = document.getElementById('unitsProgressText');
+    const unitsProgressPercent = document.getElementById('unitsProgressPercent');
+    const valueProgressBar = document.getElementById('valueProgressBar');
+    const valueProgressText = document.getElementById('valueProgressText');
+    const valueProgressPercent = document.getElementById('valueProgressPercent');
+
+    // Summary display elements
+    const summaryTeam = document.getElementById('summaryTeam');
+    const summaryProject = document.getElementById('summaryProject');
+    const summaryStatus = document.getElementById('summaryStatus');
+    const summaryPriority = document.getElementById('summaryPriority');
+    const summaryAssignedDate = document.getElementById('summaryAssignedDate');
+    const summaryExpectedDate = document.getElementById('summaryExpectedDate');
+    const summaryUnitsProgress = document.getElementById('summaryUnitsProgress');
+    const summaryValueProgress = document.getElementById('summaryValueProgress');
+
+    // Team info elements
+    const summaryTeamLeader = document.getElementById('summaryTeamLeader');
+    const summaryTeamMembers = document.getElementById('summaryTeamMembers');
+    const summaryActiveProjects = document.getElementById('summaryActiveProjects');
+
+    // Project info elements
+    const summaryProjectType = document.getElementById('summaryProjectType');
+    const summaryTotalUnits = document.getElementById('summaryTotalUnits');
+    const summaryProjectValue = document.getElementById('summaryProjectValue');
+
+    // Store data for lookup
+    let teamData = {};
+    let projectData = {};
+
+    // Function to update progress calculations
+    function updateProgress() {
+        const targetUnits = parseFloat(targetUnitsInput.value) || 0;
+        const unitsSold = parseFloat(unitsSoldInput.value) || 0;
+        const targetValue = parseFloat(targetValueInput.value) || 0;
+        const achievedValue = parseFloat(achievedValueInput.value) || 0;
+
+        // Units progress
+        const unitsProgressPercentValue = targetUnits > 0 ? (unitsSold / targetUnits) * 100 : 0;
+        const unitsProgressColor = unitsProgressPercentValue >= 100 ? 'bg-success' :
+                                 unitsProgressPercentValue >= 80 ? 'bg-info' :
+                                 unitsProgressPercentValue >= 60 ? 'bg-warning' : 'bg-danger';
+
+        if (unitsProgressBar) {
+            unitsProgressBar.style.width = `${unitsProgressPercentValue}%`;
+            unitsProgressBar.className = `progress-bar ${unitsProgressColor}`;
+        }
+        if (unitsProgressText) unitsProgressText.textContent = `${unitsSold}/${targetUnits}`;
+        if (unitsProgressPercent) unitsProgressPercent.textContent = `${unitsProgressPercentValue.toFixed(1)}%`;
+
+        // Value progress
+        const valueProgressPercentValue = targetValue > 0 ? (achievedValue / targetValue) * 100 : 0;
+        const valueProgressColor = valueProgressPercentValue >= 100 ? 'bg-success' :
+                                  valueProgressPercentValue >= 80 ? 'bg-info' :
+                                  valueProgressPercentValue >= 60 ? 'bg-warning' : 'bg-danger';
+
+        if (valueProgressBar) {
+            valueProgressBar.style.width = `${valueProgressPercentValue}%`;
+            valueProgressBar.className = `progress-bar ${valueProgressColor}`;
+        }
+        if (valueProgressText) {
+            valueProgressText.textContent =
+                `ETB ${achievedValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}/` +
+                `ETB ${targetValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        }
+        if (valueProgressPercent) valueProgressPercent.textContent = `${valueProgressPercentValue.toFixed(1)}%`;
+
+        // Update summary
+        if (summaryUnitsProgress) {
+            summaryUnitsProgress.textContent =
+                `${unitsSold}/${targetUnits} (${unitsProgressPercentValue.toFixed(1)}%)`;
+        }
+        if (summaryValueProgress) {
+            summaryValueProgress.textContent =
+                `ETB ${achievedValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}/` +
+                `ETB ${targetValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ` +
+                `(${valueProgressPercentValue.toFixed(1)}%)`;
+        }
+    }
+
+    // Function to load team data
+    function loadTeamData(teamId) {
+        if (!teamId) {
+            clearTeamDisplay();
+            return;
+        }
+
+        if (teamData[teamId]) {
+            updateTeamDisplay(teamData[teamId]);
+            return;
+        }
+
+        // Simulated AJAX call - replace with actual API endpoint
+        fetch(`/ajax/get-team-details/${teamId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    teamData[teamId] = data.team;
+                    updateTeamDisplay(data.team);
+                } else {
+                    console.error('Failed to load team data:', data.error);
+                    clearTeamDisplay();
+                }
+            })
+            .catch(error => {
+                console.error('Error loading team data:', error);
+                clearTeamDisplay();
+            });
+    }
+
+    // Function to update team display
+    function updateTeamDisplay(team) {
+        if (summaryTeamLeader) {
+            summaryTeamLeader.textContent = team.leader_name || 'Not set';
+        }
+        if (summaryTeamMembers) {
+            summaryTeamMembers.textContent = `${team.member_count || 0} members`;
+        }
+        if (summaryActiveProjects) {
+            summaryActiveProjects.textContent = `${team.active_projects || 0} projects`;
+        }
+    }
+
+    // Function to clear team display
+    function clearTeamDisplay() {
+        if (summaryTeamLeader) summaryTeamLeader.textContent = 'Not selected';
+        if (summaryTeamMembers) summaryTeamMembers.textContent = '0 members';
+        if (summaryActiveProjects) summaryActiveProjects.textContent = '0 projects';
+    }
+
+    // Function to load project data
+    function loadProjectData(projectId) {
+        if (!projectId) {
+            clearProjectDisplay();
+            return;
+        }
+
+        if (projectData[projectId]) {
+            updateProjectDisplay(projectData[projectId]);
+            return;
+        }
+
+        // Simulated AJAX call - replace with actual API endpoint
+        fetch(`/ajax/get-project-details/${projectId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    projectData[projectId] = data.project;
+                    updateProjectDisplay(data.project);
+
+                    // Auto-fill targets if not set
+                    if (targetUnitsInput && !targetUnitsInput.value && data.project.total_units) {
+                        targetUnitsInput.value = data.project.total_units;
+                    }
+                    if (targetValueInput && !targetValueInput.value && data.project.total_value) {
+                        targetValueInput.value = data.project.total_value;
+                    }
+
+                    updateProgress();
+                } else {
+                    console.error('Failed to load project data:', data.error);
+                    clearProjectDisplay();
+                }
+            })
+            .catch(error => {
+                console.error('Error loading project data:', error);
+                clearProjectDisplay();
+            });
+    }
+
+    // Function to update project display
+    function updateProjectDisplay(project) {
+        const projectInfo = document.getElementById('projectInfo');
+        const projectStatusElement = document.getElementById('projectStatus');
+        const projectUnitsElement = document.getElementById('projectUnits');
+
+        if (projectInfo) projectInfo.classList.remove('d-none');
+        if (projectStatusElement) projectStatusElement.textContent = project.status || 'Unknown';
+        if (projectUnitsElement) projectUnitsElement.textContent = `${project.total_units || 0} units`;
+
+        if (summaryProjectType) summaryProjectType.textContent = project.project_type || 'Not set';
+        if (summaryTotalUnits) summaryTotalUnits.textContent = `${project.total_units || 0} units`;
+        if (summaryProjectValue) {
+            summaryProjectValue.textContent =
+                `ETB ${(project.total_value || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        }
+    }
+
+    // Function to clear project display
+    function clearProjectDisplay() {
+        const projectInfo = document.getElementById('projectInfo');
+        if (projectInfo) projectInfo.classList.add('d-none');
+
+        if (summaryProjectType) summaryProjectType.textContent = 'Not selected';
+        if (summaryTotalUnits) summaryTotalUnits.textContent = '0 units';
+        if (summaryProjectValue) summaryProjectValue.textContent = 'ETB 0.00';
+    }
+
+    // Function to update summary
+    function updateSummary() {
+        // Team
+        if (teamSelect && summaryTeam) {
+            const team = teamSelect.options[teamSelect.selectedIndex];
+            summaryTeam.textContent = team.text || 'Not selected';
+        }
+
+        // Project
+        if (projectSelect && summaryProject) {
+            const project = projectSelect.options[projectSelect.selectedIndex];
+            summaryProject.textContent = project.text || 'Not selected';
+        }
+
+        // Status
+        if (statusSelect && summaryStatus) {
+            const status = statusSelect.options[statusSelect.selectedIndex];
+            summaryStatus.textContent = status.text || 'Active';
+
+            // Update badge color based on status
+            const statusValue = statusSelect.value;
+            const badgeColors = {
+                'active': 'bg-success',
+                'completed': 'bg-info',
+                'on_hold': 'bg-warning',
+                'cancelled': 'bg-danger'
+            };
+            summaryStatus.className = `badge ${badgeColors[statusValue] || 'bg-secondary'}`;
+        }
+
+        // Priority
+        if (prioritySelect && summaryPriority) {
+            const priority = prioritySelect.options[prioritySelect.selectedIndex];
+            summaryPriority.textContent = priority.text || 'Medium';
+
+            // Update badge color based on priority
+            const priorityValue = prioritySelect.value;
+            const badgeColors = {
+                'high': 'bg-danger',
+                'medium': 'bg-warning',
+                'low': 'bg-info'
+            };
+            summaryPriority.className = `badge ${badgeColors[priorityValue] || 'bg-secondary'} text-dark`;
+        }
+
+        // Dates
+        if (assignedDateInput && summaryAssignedDate) {
+            summaryAssignedDate.textContent = assignedDateInput.value || 'Today';
+        }
+        if (expectedDateInput && summaryExpectedDate) {
+            summaryExpectedDate.textContent = expectedDateInput.value || 'Not set';
+        }
+
+        // Validate form
+        validateForm();
+    }
+
+    // Function to validate form
+    function validateForm() {
+        const targetUnits = parseFloat(targetUnitsInput.value) || 0;
+        const unitsSold = parseFloat(unitsSoldInput.value) || 0;
+        const targetValue = parseFloat(targetValueInput.value) || 0;
+        const achievedValue = parseFloat(achievedValueInput.value) || 0;
+
+        const assignedDate = assignedDateInput?.value;
+        const expectedDate = expectedDateInput?.value;
+
+        // Clear previous errors
+        document.querySelectorAll('.text-danger').forEach(el => el.remove());
+
+        // Validate units
+        if (unitsSold > targetUnits) {
+            showError('id_units_sold', 'Units sold cannot exceed target units');
+        }
+
+        // Validate value
+        if (achievedValue > targetValue) {
+            showError('id_achieved_value', 'Achieved value cannot exceed target value');
+        }
+
+        // Validate dates if both exist
+        if (assignedDate && expectedDate) {
+            const assigned = new Date(assignedDate);
+            const expected = new Date(expectedDate);
+            if (expected < assigned) {
+                showError('id_expected_completion_date', 'Expected date cannot be before assigned date');
+            }
+        }
+    }
+
+    function showError(fieldId, message) {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'text-danger small mt-1';
+            errorDiv.innerHTML = `<i class="fas fa-exclamation-circle me-1"></i>${message}`;
+            field.parentNode.appendChild(errorDiv);
+        }
+    }
+
+    // Initialize on page load
+    updateProgress();
+    updateSummary();
+
+    // Load data if editing
+    if (teamSelect && teamSelect.value) {
+        loadTeamData(teamSelect.value);
+    }
+    if (projectSelect && projectSelect.value) {
+        loadProjectData(projectSelect.value);
+    }
+
+    // Add event listeners
+    if (teamSelect) {
+        teamSelect.addEventListener('change', function() {
+            updateSummary();
+            loadTeamData(this.value);
+        });
+    }
+
+    if (projectSelect) {
+        projectSelect.addEventListener('change', function() {
+            updateSummary();
+            loadProjectData(this.value);
+        });
+    }
+
+    if (prioritySelect) {
+        prioritySelect.addEventListener('change', updateSummary);
+    }
+
+    if (statusSelect) {
+        statusSelect.addEventListener('change', updateSummary);
+    }
+
+    if (assignedDateInput) {
+        assignedDateInput.addEventListener('change', updateSummary);
+    }
+
+    if (expectedDateInput) {
+        expectedDateInput.addEventListener('change', updateSummary);
+    }
+
+    // Add progress calculation listeners
+    [targetUnitsInput, unitsSoldInput, targetValueInput, achievedValueInput].forEach(input => {
+        if (input) {
+            input.addEventListener('input', function() {
+                updateProgress();
+                updateSummary();
+            });
+            input.addEventListener('change', function() {
+                updateProgress();
+                updateSummary();
+            });
+        }
+    });
+
+    // Pre-fill from URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const prefilledTeamId = '{{ prefilled_team_id }}';
+    const prefilledProjectId = '{{ prefilled_project_id }}';
+
+    if (prefilledTeamId && teamSelect) {
+        teamSelect.value = prefilledTeamId;
+        updateSummary();
+        loadTeamData(prefilledTeamId);
+    }
+
+    if (prefilledProjectId && projectSelect) {
+        projectSelect.value = prefilledProjectId;
+        updateSummary();
+        loadProjectData(prefilledProjectId);
+    }
+});
+</script>
+{% endblock %}

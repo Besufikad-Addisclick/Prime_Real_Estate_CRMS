@@ -1,0 +1,507 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load custom_filters %}
+
+{% block title %}Commission Records{% endblock %}
+{% block page_title %}<i class="fas fa-percentage me-2"></i>Commission Records{% endblock %}
+{% block page_subtitle %}Track and manage commission payments{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+        <i class="fas fa-filter me-1"></i> Filter
+    </button>
+    <div class="dropdown-menu p-3" style="min-width: 300px;">
+        <form method="get" id="filterForm">
+            <div class="mb-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="partially_collected" {% if current_status == 'partially_collected' %}selected{% endif %}>Partially Collected</option>
+                    <option value="fully_collected" {% if current_status == 'fully_collected' %}selected{% endif %}>Fully Collected</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Agent</label>
+                <select name="agent" class="form-select">
+                    <option value="">All Agents</option>
+                    {% for agent in agents %}
+                    <option value="{{ agent.id }}" {% if current_agent == agent.id|stringformat:"s" %}selected{% endif %}>
+                        {{ agent.get_full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Date Range</label>
+                <input type="date" name="start_date" class="form-control mb-2" value="{{ start_date }}" placeholder="Start Date">
+                <input type="date" name="end_date" class="form-control" value="{{ end_date }}" placeholder="End Date">
+            </div>
+            <button type="submit" class="btn btn-golden w-100">
+                <i class="fas fa-search me-1"></i> Apply Filter
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Total Commission</h6>
+                    <h3 class="card-text text-primary">ETB {{ total_commission|floatformat:2|add_commas }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Collected</h6>
+                    <h3 class="card-text text-success">ETB {{ total_collected|floatformat:2|add_commas }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Outstanding</h6>
+                    <h3 class="card-text text-warning">ETB {{ total_outstanding|floatformat:2|add_commas }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Total Records</h6>
+                    <h3 class="card-text text-info">{{ commissions.count }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commission Records Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Unit</th>
+                            <th>Agent</th>
+                            <th>Commission Type</th>
+                            <th>Sale Date</th>
+                            <th>Total Commission</th>
+                            <th>Collected</th>
+                            <th>Outstanding</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for commission in commissions %}
+                        <tr data-commission-id="{{ commission.id }}"
+                            data-agent="{{ commission.agent.get_full_name }}"
+                            data-unit="{{ commission.unit.unit_number }} - {{ commission.unit.project.name }}"
+                            data-total-commission="{{ commission.calculated_commission|floatformat:2 }}"
+                            data-collected="{{ commission.collected_amount|floatformat:2 }}"
+                            data-outstanding="{{ commission.outstanding_amount|floatformat:2 }}"
+                            data-commission-url="{% url 'collect_commission' commission.pk %}">
+                            <td>
+                                <strong>{{ commission.unit.unit_number }}</strong><br>
+                                <small class="text-muted">{{ commission.unit.project.name }}</small>
+                            </td>
+                            <td>
+                                {{ commission.agent.get_full_name }}<br>
+                                <small class="text-muted">{{ commission.agent.email }}</small>
+                            </td>
+                            <td>
+                                {{ commission.commission_type.get_commission_type_display }}<br>
+                                <small class="text-muted">{{ commission.commission_percentage }}%</small>
+                            </td>
+                            <td>{{ commission.sale_date }}</td>
+                            <td class="fw-bold">ETB {{ commission.calculated_commission|floatformat:2|add_commas }}</td>
+                            <td class="text-success">ETB {{ commission.collected_amount|floatformat:2|add_commas }}</td>
+                            <td class="text-warning">ETB {{ commission.outstanding_amount|floatformat:2|add_commas }}</td>
+                            <td>
+                                <span class="badge bg-{% if commission.status == 'pending' %}warning{% elif commission.status == 'partially_collected' %}info{% elif commission.status == 'fully_collected' %}success{% else %}secondary{% endif %}">
+                                    {{ commission.get_status_display }}
+                                </span>
+                                <br>
+                                <small class="text-muted">{{ commission.collection_percentage|floatformat:1 }}% collected</small>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'commission_detail' commission.pk %}" class="btn btn-outline-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if commission.outstanding_amount > 0 %}
+                                    <button type="button" class="btn btn-outline-success collect-payment-btn"
+                                            data-commission-id="{{ commission.id }}">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                                No commission records found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_agent %}&agent={{ current_agent }}{% endif %}">Previous</a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_agent %}&agent={{ current_agent }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_agent %}&agent={{ current_agent }}{% endif %}">Next</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Single Dynamic Collection Modal -->
+<div class="modal fade" id="collectCommissionModal" tabindex="-1" aria-labelledby="collectCommissionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-golden text-white">
+                <h5 class="modal-title" id="collectCommissionModalLabel">Collect Commission Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="commissionCollectionForm" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Agent</label>
+                                <input type="text" class="form-control bg-light" id="modalAgent" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Unit</label>
+                                <input type="text" class="form-control bg-light" id="modalUnit" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Total Commission</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">ETB</span>
+                                    <input type="text" class="form-control bg-light" id="modalTotalCommission" readonly>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Already Collected</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">ETB</span>
+                                    <input type="text" class="form-control bg-light text-success" id="modalCollected" readonly>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Outstanding</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">ETB</span>
+                                    <input type="text" class="form-control bg-light text-warning" id="modalOutstanding" readonly>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        You can collect partial or full payment. The maximum amount you can collect is the outstanding balance.
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Amount to Collect <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">ETB</span>
+                                    <input type="number"
+                                           name="collected_amount"
+                                           id="modalAmount"
+                                           class="form-control"
+                                           step="0.01"
+                                           min="0.01"
+                                           required
+                                           placeholder="Enter amount">
+                                </div>
+                                <div class="form-text" id="amountHelpText"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Quick Actions</label>
+                                <div class="d-grid gap-2">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnCollectHalf">
+                                        Collect 50%
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success btn-sm" id="btnCollectFull">
+                                        Collect Full
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Payment Notes (Optional)</label>
+                        <textarea name="notes" id="modalNotes" class="form-control" rows="3"
+                                  placeholder="Add any notes about this payment collection..."></textarea>
+                    </div>
+
+                    <div class="alert alert-warning d-none" id="amountWarning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <span id="warningText"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-money-bill-wave me-1"></i> Collect Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.modal-lg {
+    max-width: 800px;
+}
+.input-group-text {
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+}
+.bg-light {
+    background-color: #f8f9fa !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const collectCommissionModal = new bootstrap.Modal(document.getElementById('collectCommissionModal'));
+    const commissionForm = document.getElementById('commissionCollectionForm');
+    const modalAmountInput = document.getElementById('modalAmount');
+    const amountHelpText = document.getElementById('amountHelpText');
+    const amountWarning = document.getElementById('amountWarning');
+    const warningText = document.getElementById('warningText');
+    let currentCommissionId = null;
+    let currentOutstanding = 0;
+
+    // Format currency function
+    function formatCurrency(amount) {
+        return parseFloat(amount).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    // Handle collect payment button clicks
+    document.querySelectorAll('.collect-payment-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const commissionId = this.getAttribute('data-commission-id');
+            const row = document.querySelector(`tr[data-commission-id="${commissionId}"]`);
+
+            if (row) {
+                currentCommissionId = commissionId;
+                currentOutstanding = parseFloat(row.getAttribute('data-outstanding'));
+
+                // Populate modal fields
+                document.getElementById('modalAgent').value = row.getAttribute('data-agent');
+                document.getElementById('modalUnit').value = row.getAttribute('data-unit');
+                document.getElementById('modalTotalCommission').value = formatCurrency(row.getAttribute('data-total-commission'));
+                document.getElementById('modalCollected').value = formatCurrency(row.getAttribute('data-collected'));
+                document.getElementById('modalOutstanding').value = formatCurrency(currentOutstanding);
+
+                // Set form action
+                commissionForm.action = row.getAttribute('data-commission-url');
+
+                // Reset form
+                modalAmountInput.value = '';
+                document.getElementById('modalNotes').value = '';
+                amountWarning.classList.add('d-none');
+
+                // Update help text
+                amountHelpText.textContent = `Maximum amount: ETB ${formatCurrency(currentOutstanding)}`;
+                modalAmountInput.max = currentOutstanding;
+                modalAmountInput.placeholder = `Enter amount up to ETB ${formatCurrency(currentOutstanding)}`;
+
+                // Show modal
+                collectCommissionModal.show();
+            }
+        });
+    });
+
+    // Handle quick action buttons
+    document.getElementById('btnCollectHalf').addEventListener('click', function() {
+        const halfAmount = (currentOutstanding * 0.5).toFixed(2);
+        modalAmountInput.value = halfAmount;
+        validateAmount();
+    });
+
+    document.getElementById('btnCollectFull').addEventListener('click', function() {
+        modalAmountInput.value = currentOutstanding.toFixed(2);
+        validateAmount();
+    });
+
+    // Validate amount input
+    function validateAmount() {
+        const amount = parseFloat(modalAmountInput.value) || 0;
+
+        if (amount > currentOutstanding) {
+            amountWarning.classList.remove('d-none');
+            warningText.textContent = `Amount exceeds outstanding balance. Maximum allowed: ETB ${formatCurrency(currentOutstanding)}`;
+            modalAmountInput.classList.add('is-invalid');
+            return false;
+        } else if (amount <= 0) {
+            amountWarning.classList.remove('d-none');
+            warningText.textContent = 'Amount must be greater than 0';
+            modalAmountInput.classList.add('is-invalid');
+            return false;
+        } else {
+            amountWarning.classList.add('d-none');
+            modalAmountInput.classList.remove('is-invalid');
+            return true;
+        }
+    }
+
+    // Validate on input change
+    modalAmountInput.addEventListener('input', validateAmount);
+
+    // Handle form submission
+    commissionForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (!validateAmount()) {
+            return;
+        }
+
+        // Create form data
+        const formData = new FormData(this);
+
+        // Show loading state
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Processing...';
+        submitBtn.disabled = true;
+
+        // Submit form via AJAX
+        fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            throw new Error('Network response was not ok.');
+        })
+        .then(data => {
+            if (data.success) {
+                // Show success message
+                showAlert('success', data.message || 'Payment collected successfully!');
+
+                // Close modal
+                collectCommissionModal.hide();
+
+                // Reload page after delay to show updated data
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                showAlert('danger', data.error || 'Failed to collect payment.');
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('danger', 'An error occurred while processing your request.');
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        });
+    });
+
+    // Function to show alerts
+    function showAlert(type, message) {
+        // Remove any existing alerts
+        const existingAlerts = document.querySelectorAll('.custom-alert');
+        existingAlerts.forEach(alert => alert.remove());
+
+        // Create new alert
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show custom-alert position-fixed`;
+        alertDiv.style.top = '20px';
+        alertDiv.style.right = '20px';
+        alertDiv.style.zIndex = '9999';
+        alertDiv.style.minWidth = '300px';
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        document.body.appendChild(alertDiv);
+
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,302 @@
+<!-- estate/templates/estate/user_profile/profile_update.html -->
+{% extends 'estate/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Update Profile - {{ object.get_full_name }}{% endblock %}
+{% block page_title %}Update Profile{% endblock %}
+{% block page_subtitle %}Edit your personal information{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    {% if request.user.pk == object.pk %}
+    <a href="{% url 'user_profile' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Profile
+    </a>
+    {% else %}
+    <a href="{% url 'user_profile_detail' object.pk %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Profile
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-user-edit me-2 text-golden"></i>Edit Profile</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+
+                    <div class="row mb-4">
+                        <div class="col-md-12 text-center">
+                            <!-- Profile Picture Preview -->
+                            <div class="mb-3">
+                                {% if object.profile_picture %}
+                                <img id="profilePicturePreview" src="{{ object.profile_picture.url }}"
+                                     alt="Current Profile Picture"
+                                     class="rounded-circle mb-2"
+                                     style="width: 120px; height: 120px; object-fit: cover;">
+                                {% else %}
+                                <div id="profilePicturePreview"
+                                     class="rounded-circle bg-dark mx-auto mb-2 d-flex align-items-center justify-content-center"
+                                     style="width: 120px; height: 120px;">
+                                    <i class="fas fa-user text-golden" style="font-size: 3rem;"></i>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Profile Picture Upload -->
+                            <div class="mb-4">
+                                <label class="form-label">Profile Picture</label>
+                                {{ form.profile_picture }}
+                                {% if form.profile_picture.errors %}
+                                <div class="text-danger small">
+                                    {{ form.profile_picture.errors }}
+                                </div>
+                                {% endif %}
+                                <small class="text-muted">Recommended: Square image, max 2MB</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personal Information -->
+                    <h6 class="mb-3 text-golden border-bottom pb-2">Personal Information</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.first_name|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.last_name|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.grand_father_name|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.gender|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Contact Information -->
+                    <h6 class="mb-3 mt-4 text-golden border-bottom pb-2">Contact Information</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.contact|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.secondary_phone|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.whatsapp_number|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Address Information -->
+                    <h6 class="mb-3 mt-4 text-golden border-bottom pb-2">Address Information</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.address_line1|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.address_line2|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.city|as_crispy_field }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.state|as_crispy_field }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.postal_code|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            {{ form.country|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Emergency Contact -->
+                    <h6 class="mb-3 mt-4 text-golden border-bottom pb-2">Emergency Contact</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.emergency_contact|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            {{ form.emergency_details|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- CV Document -->
+                    <h6 class="mb-3 mt-4 text-golden border-bottom pb-2">Documents</h6>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            {{ form.cv|as_crispy_field }}
+                            {% if object.cv %}
+                            <div class="mt-2">
+                                <a href="{{ object.cv.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye me-1"></i> View Current CV
+                                </a>
+                            </div>
+                            {% endif %}
+                            <small class="text-muted">Upload your CV (PDF, DOC, DOCX)</small>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="d-flex justify-content-between">
+                                    {% if request.user.pk == object.pk %}
+                                    <a href="{% url 'user_profile' %}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-1"></i> Cancel
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'user_profile_detail' object.pk %}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-1"></i> Cancel
+                                    </a>
+                                    {% endif %}
+                                <button type="submit" class="btn btn-golden">
+                                    <i class="fas fa-save me-1"></i> Save Changes
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Non-editable Information -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2 text-golden"></i>Account Information (Not Editable)</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <th width="40%">Username:</th>
+                                <td>{{ object.username }}</td>
+                            </tr>
+                            <tr>
+                                <th>Email:</th>
+                                <td>{{ object.email }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <th width="40%">Position:</th>
+                                <td>
+                                    {% if object.position %}
+                                    {{ object.position.name }}
+                                    {% else %}
+                                    Not specified
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Employee Status:</th>
+                                <td>
+                                    {% if object.is_active_employee %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="alert alert-info mt-3 mb-0">
+                    <i class="fas fa-lock me-2"></i>
+                    <small>Some account information can only be changed by administrators for security reasons.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.form-control, .form-select {
+    border-color: #dee2e6;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--golden-primary);
+    box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+}
+
+.text-golden {
+    color: var(--golden-primary) !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Profile picture preview
+    const profilePictureInput = document.getElementById('id_profile_picture');
+    const profilePicturePreview = document.getElementById('profilePicturePreview');
+
+    if (profilePictureInput && profilePicturePreview) {
+        profilePictureInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (profilePicturePreview.tagName === 'IMG') {
+                        profilePicturePreview.src = e.target.result;
+                    } else {
+                        // Convert div to img
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.className = 'rounded-circle mb-2';
+                        img.style.width = '120px';
+                        img.style.height = '120px';
+                        img.style.objectFit = 'cover';
+                        img.alt = 'Profile Picture Preview';
+
+                        profilePicturePreview.parentNode.replaceChild(img, profilePicturePreview);
+                        img.id = 'profilePicturePreview';
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // File size validation for CV
+    const cvInput = document.getElementById('id_cv');
+    if (cvInput) {
+        cvInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const maxSize = 5 * 1024 * 1024; // 5MB
+                if (file.size > maxSize) {
+                    alert('File size must be less than 5MB');
+                    this.value = '';
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

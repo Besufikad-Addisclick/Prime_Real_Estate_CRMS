@@ -74,30 +74,30 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-md-6 mb-3">
-            <div class="card stats-card golden h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="stats-label">Total Value</h6>
-                            <h3 class="stats-value mb-0">${{ total_conversion_value|floatformat:2|intcomma }}</h3>
-                        </div>
-                        <div class="icon-circle">
-                            <i class="fas fa-money-bill-wave"></i>
-                        </div>
-                    </div>
-                    <div class="mt-3">
-                        <small>
-                            {% if converted_leads > 0 %}
-                            Average: ${{ total_conversion_value|divide:converted_leads|floatformat:2|intcomma }}
-                            {% else %}
-                            No conversions yet
-                            {% endif %}
-                        </small>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!--        <div class="col-xl-3 col-md-6 mb-3">-->
+<!--            <div class="card stats-card golden h-100">-->
+<!--                <div class="card-body">-->
+<!--                    <div class="d-flex justify-content-between align-items-center">-->
+<!--                        <div>-->
+<!--                            <h6 class="stats-label">Total Value</h6>-->
+<!--                            <h3 class="stats-value mb-0">ETB {{ total_conversion_value|floatformat:2|intcomma }}</h3>-->
+<!--                        </div>-->
+<!--                        <div class="icon-circle">-->
+<!--                            <i class="fas fa-money-bill-wave"></i>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                    <div class="mt-3">-->
+<!--                        <small>-->
+<!--                            {% if converted_leads > 0 %}-->
+<!--                            Average: ETB {{ total_conversion_value|divide:converted_leads|floatformat:2|intcomma }}-->
+<!--                            {% else %}-->
+<!--                            No conversions yet-->
+<!--                            {% endif %}-->
+<!--                        </small>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--        </div>-->
 
         <div class="col-xl-3 col-md-6 mb-3">
             <div class="card stats-card purple h-100">
@@ -121,84 +121,264 @@
         </div>
     </div>
 
-    <!-- Recent Leads & Overdue Follow-ups -->
-    <div class="row mb-4">
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="fas fa-clock me-2 text-golden"></i>Recent Leads</h6>
-                    <a href="{% url 'lead_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
-                </div>
-                <div class="card-body">
-                    <div class="list-group list-group-flush">
-                        {% for lead in recent_leads %}
-                        <a href="{% url 'lead_detail' lead.pk %}" class="list-group-item list-group-item-action">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong class="d-block">{{ lead.full_name }}</strong>
-                                    <small class="text-muted">
-                                        {{ lead.interested_in.name|default:"No project" }}
-                                    </small>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge bg-{{ lead.status|lead_status_color }} small">
-                                        {{ lead.get_status_display }}
-                                    </span>
-                                    <br>
-                                    <small class="text-muted">{{ lead.created_date|timesince }} ago</small>
-                                </div>
-                            </div>
-                        </a>
-                        {% empty %}
-                        <div class="text-center py-3">
-                            <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
-                            <p class="text-muted mb-0">No recent leads</p>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
+    {% if overdue_leads_count > 0 or today_followups_count > 0 %}
+<div class="row mb-4">
+    <div class="col-12">
+        <!-- Overdue Follow-ups Alert -->
+        {% if overdue_leads_count > 0 %}
+        <div class="alert alert-danger d-flex align-items-center fade show" role="alert">
+            <div class="flex-shrink-0">
+                <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+            </div>
+            <div class="flex-grow-1">
+                <h5 class="alert-heading mb-1">
+                    <i class="fas fa-bell me-2"></i>Overdue Follow-ups Alert
+                </h5>
+                <p class="mb-0">
+                    You have <strong>{{ overdue_leads_count }}</strong> overdue follow-up{% if overdue_leads_count > 1 %}s{% endif %}
+                    requiring immediate attention.
+                    {% if request.user.is_superuser or perms.estate.can_view_all_leads %}
+                    <a href="#overdueSection" class="alert-link">View all overdue leads</a>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="flex-shrink-0">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="markOverdueAsRead()">
+                    <i class="fas fa-check me-1"></i> Dismiss
+                </button>
             </div>
         </div>
+        {% endif %}
 
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2 text-danger"></i>Overdue Follow-ups</h6>
-                    <span class="badge bg-danger">{{ overdue_leads.count }}</span>
-                </div>
-                <div class="card-body">
-                    <div class="list-group list-group-flush">
-                        {% for lead in overdue_leads %}
-                        <a href="{% url 'lead_detail' lead.pk %}" class="list-group-item list-group-item-action">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong class="d-block">{{ lead.full_name }}</strong>
-                                    <small class="text-muted">
-                                        Assigned to: {{ lead.assigned_to.get_full_name|default:"Unassigned" }}
+        <!-- Today's Follow-ups Alert -->
+        {% if today_followups_count > 0 %}
+        <div class="alert alert-warning d-flex align-items-center fade show" role="alert">
+            <div class="flex-shrink-0">
+                <i class="fas fa-clock fa-2x me-3"></i>
+            </div>
+            <div class="flex-grow-1">
+                <h5 class="alert-heading mb-1">
+                    <i class="fas fa-calendar-day me-2"></i>Today's Follow-ups
+                </h5>
+                <p class="mb-0">
+                    You have <strong>{{ today_followups_count }}</strong> follow-up{% if today_followups_count > 1 %}s{% endif %}
+                    scheduled for today.
+                    <a href="#todayFollowups" class="alert-link">View today's schedule</a>
+                </p>
+            </div>
+            <div class="flex-shrink-0">
+                <button type="button" class="btn btn-outline-warning btn-sm" onclick="markTodayAsRead()">
+                    <i class="fas fa-check me-1"></i> Dismiss
+                </button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+    <!-- Recent Leads & Overdue Follow-ups -->
+    <!-- Replace the entire Overdue Follow-ups section with this enhanced version -->
+<div class="col-lg-12 mb-4">
+    <div class="card h-100 border-danger" id="overdueSection">
+        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Overdue Follow-ups
+                <span class="badge bg-white text-danger ms-2">{{ overdue_leads_count }}</span>
+            </h6>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="refreshOverdue()">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="showOverdueNotifications()">
+                    <i class="fas fa-bell"></i>
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if overdue_leads %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Lead</th>
+                            <th>Days Overdue</th>
+                            <th>Priority</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in overdue_with_days %}
+                        {% with lead=item.lead days=item.days_overdue %}
+                        <tr class="table-danger">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm me-2">
+                                        <div class="avatar-title bg-danger bg-opacity-10 text-danger rounded-circle">
+                                            {{ lead.first_name|first }}{{ lead.last_name|first }}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <a href="{% url 'lead_detail' lead.pk %}" class="text-decoration-none">
+                                            <strong>{{ lead.full_name }}</strong>
+                                        </a>
+                                        <div class="text-muted small">
+                                            {{ lead.assigned_to.get_full_name|default:"Unassigned" }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-danger">
+                                    {{ days }} day{{ days|pluralize }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if lead.priority == 'urgent' %}danger{% elif lead.priority == 'high' %}warning{% elif lead.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                    {{ lead.get_priority_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'lead_detail' lead.pk %}"
+                                       class="btn btn-outline-primary"
+                                       title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'lead_followup_create' lead.pk %}"
+                                       class="btn btn-outline-success"
+                                       title="Add Follow-up">
+                                        <i class="fas fa-plus"></i>
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-outline-info schedule-btn"
+                                            data-lead-id="{{ lead.pk }}"
+                                            data-lead-name="{{ lead.full_name }}"
+                                            title="Schedule Now">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h5 class="text-success">All Caught Up!</h5>
+                <p class="text-muted mb-0">No overdue follow-ups</p>
+            </div>
+            {% endif %}
+        </div>
+        {% if overdue_leads_count > 5 %}
+        <div class="card-footer text-center">
+            <a href="{% url 'lead_list' %}?overdue=true" class="btn btn-sm btn-outline-danger">
+                <i class="fas fa-list me-1"></i> View All {{ overdue_leads_count }} Overdue Leads
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+    <!-- Add this new section after the Recent Leads & Overdue Follow-ups row -->
+<!-- Today's Follow-ups Section -->
+<div class="row mb-4" id="todayFollowups">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <i class="fas fa-calendar-day me-2"></i>
+                    Today's Follow-ups
+                    <span class="badge bg-white text-warning ms-2">{{ today_followups_count }}</span>
+                </h6>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="setAllReminders()">
+                    <i class="fas fa-bell me-1"></i> Set Reminders
+                </button>
+            </div>
+            <div class="card-body">
+                {% if today_followups %}
+                <div class="row">
+                    {% for lead in today_followups %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100 border-warning">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <a href="{% url 'lead_detail' lead.pk %}" class="text-decoration-none">
+                                                {{ lead.full_name }}
+                                            </a>
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-user me-1"></i>
+                                            {{ lead.assigned_to.get_full_name|default:"Unassigned" }}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{{ lead.priority|lead_priority_color }}">
+                                        {{ lead.get_priority_display }}
+                                    </span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-project-diagram me-1"></i>
+                                        {{ lead.interested_in.name|default:"No project" }}
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-phone me-1"></i>
+                                        {{ lead.phone }}
                                     </small>
                                 </div>
-                                <div class="text-end">
-                                    <span class="badge bg-danger small">
-                                        Overdue
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-{{ lead.status|lead_status_color }}">
+                                        {{ lead.get_status_display }}
                                     </span>
-                                    <br>
-                                    <small class="text-muted">
-                                        {{ lead.follow_up_date|timesince }} overdue
-                                    </small>
+
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'lead_detail' lead.pk %}"
+                                           class="btn btn-outline-primary"
+                                           title="View">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="tel:{{ lead.phone }}"
+                                           class="btn btn-outline-success"
+                                           title="Call Now">
+                                            <i class="fas fa-phone"></i>
+                                        </a>
+                                        <a href="{% url 'lead_followup_create' lead.pk %}"
+                                           class="btn btn-outline-info"
+                                           title="Add Follow-up">
+                                            <i class="fas fa-plus"></i>
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
-                        </a>
-                        {% empty %}
-                        <div class="text-center py-3">
-                            <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
-                            <p class="text-muted mb-0">No overdue follow-ups</p>
+                            <div class="card-footer bg-transparent text-center">
+                                <small class="text-warning">
+                                    <i class="fas fa-clock me-1"></i>
+                                    Follow-up scheduled for today
+                                </small>
+                            </div>
                         </div>
-                        {% endfor %}
                     </div>
+                    {% endfor %}
                 </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-calendar-check fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Follow-ups Today</h5>
+                    <p class="text-muted mb-0">You're all set for today!</p>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
+</div>
 
     <!-- Performance Tables -->
     <div class="row mb-4">
@@ -403,5 +583,233 @@
     font-weight: bold;
     color: #495057;
 }
+
+    /* Add to your existing CSS */
+.avatar-sm {
+    width: 36px;
+    height: 36px;
+}
+
+.avatar-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-weight: bold;
+}
+
+/* Badge styles */
+.badge.bg-white {
+    color: #000;
+}
+
+/* Hover effects for lead cards */
+.card.border-warning:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.2);
+    transition: all 0.3s ease;
+}
+
+.card.border-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.2);
+    transition: all 0.3s ease;
+}
+
+/* Animation for alerts */
+.fade.show {
+    animation: fadeIn 0.5s;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Priority indicators */
+.badge.bg-danger {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .alert .d-flex {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .alert .btn {
+        margin-top: 10px;
+        width: 100%;
+    }
+
+    .table-responsive {
+        font-size: 0.85rem;
+    }
+}
 </style>
+
+// Add this JavaScript to your lead_dashboard.html
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Mark overdue alerts as read
+    window.markOverdueAsRead = function() {
+        const alert = document.querySelector('.alert-danger');
+        if (alert) {
+            alert.classList.remove('show');
+            setTimeout(() => alert.style.display = 'none', 150);
+
+            // Store in localStorage that user dismissed this
+            localStorage.setItem('overdue_dismissed', new Date().toISOString());
+        }
+    };
+
+    // Mark today's follow-ups alert as read
+    window.markTodayAsRead = function() {
+        const alert = document.querySelector('.alert-warning');
+        if (alert) {
+            alert.classList.remove('show');
+            setTimeout(() => alert.style.display = 'none', 150);
+
+            localStorage.setItem('today_followups_dismissed', new Date().toISOString());
+        }
+    };
+
+    // Refresh overdue section
+    window.refreshOverdue = function() {
+        const btn = event.target.closest('button');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
+    };
+
+    // Show notification for all overdue leads
+    window.showOverdueNotifications = function() {
+        const overdueLeads = {{ overdue_leads_count|default:0 }};
+        if (overdueLeads > 0) {
+            // Create browser notification if supported
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Overdue Follow-ups Alert', {
+                    body: `You have ${overdueLeads} overdue follow-up${overdueLeads > 1 ? 's' : ''} requiring attention.`,
+                    icon: '/static/favicon.ico',
+                    tag: 'overdue-alert'
+                });
+            }
+
+            // Show toast notification
+            showToast(`You have ${overdueLeads} overdue follow-up${overdueLeads > 1 ? 's' : ''}`, 'warning');
+        }
+    };
+
+    // Schedule follow-up for a lead
+    document.querySelectorAll('.schedule-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const leadId = this.dataset.leadId;
+            const leadName = this.dataset.leadName;
+
+            // Create a simple modal or redirect to follow-up page
+            if (confirm(`Schedule follow-up for ${leadName}?`)) {
+                window.location.href = `/leads/${leadId}/followup/add/?next_followup_date={% now "Y-m-d" %}`;
+            }
+        });
+    });
+
+    // Set reminders for all today's follow-ups
+    window.setAllReminders = function() {
+        const todayFollowups = {{ today_followups_count|default:0 }};
+        if (todayFollowups > 0) {
+            // Ask for notification permission if not already granted
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        new Notification('Reminders Set', {
+                            body: `Reminders set for ${todayFollowups} follow-up${todayFollowups > 1 ? 's' : ''} today.`,
+                            icon: '/static/favicon.ico'
+                        });
+                        showToast('Reminders have been set!', 'success');
+                    }
+                });
+            } else if (Notification.permission === 'granted') {
+                showToast(`Reminders set for ${todayFollowups} follow-up${todayFollowups > 1 ? 's' : ''}`, 'success');
+            } else {
+                showToast('Please enable browser notifications for reminders', 'info');
+            }
+        }
+    };
+
+    // Check for overdue alerts on page load
+    const overdueDismissed = localStorage.getItem('overdue_dismissed');
+    if (overdueDismissed) {
+        const dismissedDate = new Date(overdueDismissed);
+        const hoursSinceDismissed = (new Date() - dismissedDate) / (1000 * 60 * 60);
+
+        // Show alert again if dismissed more than 4 hours ago
+        if (hoursSinceDismissed < 4) {
+            const alert = document.querySelector('.alert-danger');
+            if (alert) {
+                alert.style.display = 'none';
+            }
+        }
+    }
+
+    // Toast notification function
+    window.showToast = function(message, type = 'info') {
+        const toastId = 'toast-' + Date.now();
+        const toastHtml = `
+            <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                        ${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        `;
+
+        // Create or get toast container
+        let container = document.querySelector('.toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'toast-container position-fixed top-0 end-0 p-3';
+            document.body.appendChild(container);
+        }
+
+        container.insertAdjacentHTML('beforeend', toastHtml);
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, { delay: 3000 });
+        toast.show();
+
+        toastElement.addEventListener('hidden.bs.toast', function() {
+            this.remove();
+        });
+    };
+
+    // Request notification permission on dashboard load
+    if ('Notification' in window && Notification.permission === 'default') {
+        setTimeout(() => {
+            if (confirm('Enable browser notifications for lead follow-up reminders?')) {
+                Notification.requestPermission();
+            }
+        }, 2000);
+    }
+
+    // Auto-refresh page every 10 minutes to check for new notifications
+    setTimeout(() => {
+        if (!document.hidden && {{ overdue_leads_count|default:0 }} === 0) {
+            window.location.reload();
+        }
+    }, 600000); // 10 minutes
+});
+</script>
 {% endblock %}

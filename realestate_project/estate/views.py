@@ -3,9 +3,13 @@ import csv
 import io
 import re
 from decimal import Decimal, InvalidOperation
+from multiprocessing.sharedctypes import Value
 
 from django.conf import settings
+from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
+from django.forms import DecimalField
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin, UserPassesTestMixin
@@ -13,21 +17,40 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth import update_session_auth_hash, login
 from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.http import require_POST, require_GET
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView, TemplateView, FormView
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Sum, Count, Avg, F, Min, Max
+from django.db.models import Q, Sum, Count, Avg, F, Min, Max, When, Case
 from django.contrib import messages
 from django.utils import timezone
 from datetime import timedelta
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
+
+from django.db.models.functions import TruncMonth, TruncWeek, Concat
+from django.http import JsonResponse, HttpResponse
+from django.shortcuts import render, get_object_or_404
+from django.utils import timezone
+from datetime import datetime, timedelta, date
+import csv
+import xlwt
 import json
+from decimal import Decimal
+
+from io import BytesIO
+from decimal import Decimal
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, landscape
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
 
 from .models import (
     CustomUser, Project, ProjectTask, TaskList, TaskTemplate,
     ProjectDocument, ProjectPhoto, Country, City, Area, ProjectUnit, UnitStatusUpdate, UnitMedia, Position,
     PaymentPlan, UnitType, UnitImportTemplate, PaymentTriggerTask, PaymentRequest, UnitPayment, ManualPaymentRequest,
     PaymentScheduleGenerator, PaymentPlan2, PaymentSchedule, ClientInterestRequest, SubContractorPayment,
-    TeamProjectAssignment, SalesTeam, TeamPerformanceLog, SalesLead, LeadDocument, LeadActivityLog, LeadFollowUp
+    TeamProjectAssignment, SalesTeam, TeamPerformanceLog, SalesLead, LeadDocument, LeadActivityLog, LeadFollowUp,
+    TaskExpense, Notification, CommissionType, CommissionRecord
 )
 from .forms import (
     CustomUserCreationForm, CustomUserChangeForm, ProjectDocumentForm, ProjectFilterForm, ProjectPhotoForm, ProjectForm,
@@ -37,7 +60,7 @@ from .forms import (
     PaymentScheduleForm, ClientRegistrationForm, ClientUpdateForm, GeneratePaymentScheduleForm, PaymentScheduleEditForm,
     InterestActionForm, UnitMediaSimpleForm, SubContractorPaymentFilterForm, SubContractorPaymentForm, SalesTeamForm,
     SalesTeamFilterForm, TeamProjectAssignmentForm, TeamAssignmentFilterForm, LeadDocumentForm, SalesLeadFilterForm,
-    SalesLeadForm, LeadConvertForm, LeadFollowUpForm, LeadBulkAssignForm
+    SalesLeadForm, LeadConvertForm, LeadFollowUpForm, LeadBulkAssignForm, TaskExpenseForm, UserProfileUpdateForm
 
 )
 
@@ -63,49 +86,336 @@ class CustomLoginView(BaseLoginView):
         return context
 
 
-
-# Dashboard View
 @login_required
 def dashboard(request):
-    # Get summary statistics
+    today = timezone.now().date()
+    week_ago = today - timedelta(days=7)
+    month_ago = today - timedelta(days=30)
+
+    # 1. PROJECT STATISTICS
     total_projects = Project.objects.filter(is_active=True).count()
     active_projects = Project.objects.filter(status='active', is_active=True).count()
     completed_projects = Project.objects.filter(status='completed', is_active=True).count()
-    total_users = CustomUser.objects.filter(is_active=True).count()
+
+    # 2. UNIT STATISTICS
+    total_units = ProjectUnit.objects.count()
+    sold_units = ProjectUnit.objects.filter(status='sold').count()
+    available_units = ProjectUnit.objects.filter(status='available').count()
+    reserved_units = ProjectUnit.objects.filter(status='reserved').count()
+    under_construction_units = ProjectUnit.objects.filter(status='under_construction').count()
+
+    # Unit status for chart
+    unit_status_distribution = ProjectUnit.objects.values('status').annotate(
+        count=Count('id')
+    ).order_by('-count')
+
+    # Prepare unit status data for chart
+    unit_status_labels = []
+    unit_status_data = []
+
+    for status in unit_status_distribution:
+        unit_status_labels.append(status['status'].title())
+        unit_status_data.append(status['count'])
+
+    # 3. PAYMENT STATISTICS - Based on ManualPaymentRequest
+    total_collected = ManualPaymentRequest.objects.filter(
+        status='paid'
+    ).aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0')
+
+    collected_today = ManualPaymentRequest.objects.filter(
+        collected_date=today,
+        status='paid'
+    ).aggregate(
+        total=Sum('collected_amount')
+    )['total'] or Decimal('0')
+
+    total_outstanding = ManualPaymentRequest.objects.filter(
+        status__in=['pending', 'sent', 'partially_paid']
+    ).aggregate(
+        total=Sum('outstanding_amount')
+    )['total'] or Decimal('0')
+
+    overdue_payments_count = ManualPaymentRequest.objects.filter(
+        status__in=['pending', 'sent', 'partially_paid'],
+        original_due_date__lt=today
+    ).count()
+
+    overdue_payments_list = ManualPaymentRequest.objects.filter(
+        status__in=['pending', 'sent', 'partially_paid'],
+        original_due_date__lt=today
+    ).select_related('client', 'unit', 'project').order_by('original_due_date')[:5]
+
+    for payment in overdue_payments_list:
+        payment.days_overdue = (today - payment.original_due_date).days
+
+    # Payment status counts for chart
+    payment_status_data = []
+    payment_status_labels = []
+
+    status_counts = ManualPaymentRequest.objects.values('status').annotate(
+        count=Count('id'),
+        amount=Sum('amount')
+    ).order_by('status')
+
+    status_display = {
+        'draft': 'Draft',
+        'pending': 'Pending',
+        'sent': 'Sent',
+        'partially_paid': 'Partial',
+        'paid': 'Paid',
+        'overdue': 'Overdue',
+        'cancelled': 'Cancelled'
+    }
+
+    for status in status_counts:
+        if status['status'] in status_display:
+            payment_status_labels.append(status_display[status['status']])
+            payment_status_data.append(status['count'])
+
+    paid_payments_count = ManualPaymentRequest.objects.filter(status='paid').count()
+    pending_payments_count = ManualPaymentRequest.objects.filter(status='pending').count()
+    sent_payments_count = ManualPaymentRequest.objects.filter(status='sent').count()
+
+    # 4. SCHEDULE PAYMENTS
+    total_schedule_amount = PaymentSchedule.objects.filter(
+        status__in=['pending', 'upcoming', 'due']
+    ).aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0')
+
+    upcoming_date = today + timedelta(days=30)
+    upcoming_schedules = PaymentSchedule.objects.filter(
+        due_date__range=[today, upcoming_date],
+        status__in=['pending', 'upcoming']
+    ).select_related('client', 'unit').order_by('due_date')[:5]
+
+    upcoming_schedules_count = PaymentSchedule.objects.filter(
+        due_date__range=[today, upcoming_date],
+        status__in=['pending', 'upcoming']
+    ).count()
+
+    total_schedule_count = PaymentSchedule.objects.count()
+
+    for schedule in upcoming_schedules:
+        # Calculate days_remaining without assigning it to the object
+        days_remaining_calc = (schedule.due_date - today).days
+
+        if schedule.status == 'paid':
+            schedule.status_class = 'paid'
+        elif schedule.status == 'overdue':
+            schedule.status_class = 'overdue'
+        elif schedule.due_date <= today:
+            schedule.status_class = 'due'
+        elif days_remaining_calc <= 7:  # Use the calculated value
+            schedule.status_class = 'due'
+        else:
+            schedule.status_class = 'upcoming'
+
+        schedule._days_remaining = days_remaining_calc
+
+    # 5. TASK STATISTICS - Added for Task Completion Chart
     active_tasks = ProjectTask.objects.filter(status='in_progress').count()
+    completed_tasks = ProjectTask.objects.filter(status='completed').count()
+    in_progress_tasks = ProjectTask.objects.filter(status='in_progress').count()
     overdue_tasks = ProjectTask.objects.filter(
-        expected_completion_date__lt=timezone.now().date(),
+        expected_completion_date__lt=today,
         status__in=['not_started', 'in_progress']
     ).count()
 
-    # Get projects with budget issues
-    budget_overrun_projects = Project.objects.filter(
-        is_active=True,
-        spent_budget__gt=F('allocated_budget')
+    # 6. LEAD STATISTICS
+    total_leads = SalesLead.objects.count()
+    new_leads_today = SalesLead.objects.filter(
+        created_date__date=today
     ).count()
 
-    # Recent activities
-    recent_projects = Project.objects.filter(is_active=True).order_by('-created_at')[:5]
-    recent_tasks = ProjectTask.objects.select_related('project').order_by('-created_at')[:5]
+    converted_leads = SalesLead.objects.filter(status='won').count()
+    lead_conversion_rate = round((converted_leads / total_leads * 100) if total_leads > 0 else 0, 1)
 
-    # Project progress summary
-    progress_data = Project.objects.filter(is_active=True).values('status').annotate(
-        count=Count('id'),
-        avg_progress=Avg('overall_progress')
-    )
+    # 7. SALES VALUE and Sales Performance Chart Data
+    total_sales_value = ProjectUnit.objects.filter(status='sold').aggregate(
+        total=Sum('base_price')
+    )['total'] or Decimal('0')
+
+    monthly_sales = ProjectUnit.objects.filter(
+        status='sold',
+        sale_date__gte=month_ago
+    ).aggregate(
+        total=Sum('base_price')
+    )['total'] or Decimal('0')
+
+    # Sales Performance Chart Data - RESTORED
+    sales_data = []
+    sales_periods = []
+
+    # Get sales for last 7 days for line chart
+    for i in range(6, -1, -1):
+        date = today - timedelta(days=i)
+        sales_periods.append(date.strftime('%a'))
+
+        daily_sales = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date=date
+        ).aggregate(total=Sum('base_price'))['total'] or Decimal('0')
+        sales_data.append(float(daily_sales))
+
+    # Units sold statistics for chart sub-labels
+    units_sold_today = ProjectUnit.objects.filter(
+        status='sold',
+        sale_date=today
+    ).count()
+
+    units_sold_week = ProjectUnit.objects.filter(
+        status='sold',
+        sale_date__gte=week_ago
+    ).count()
+
+    units_sold_month = ProjectUnit.objects.filter(
+        status='sold',
+        sale_date__gte=month_ago
+    ).count()
+
+    # 8. RECENT PROJECTS - Fixed with annotations
+    recent_projects = Project.objects.filter(is_active=True).select_related(
+        'country', 'city'
+    ).annotate(
+        units_sold_count=Count('units', filter=Q(units__status='sold')),
+        total_units_count=Count('units')
+    ).order_by('-created_at')[:5]
+
+    # 9. ALERTS SYSTEM
+    alerts = []
+    total_alerts = 0
+
+    if overdue_payments_count > 0:
+        alerts.append({
+            'title': f'{overdue_payments_count} Overdue Payment(s)',
+            'message': 'Immediate attention required for collection',
+            'icon': 'exclamation-triangle',
+            'color': 'danger',
+            'time': 'Today'
+        })
+        total_alerts += 1
+
+    upcoming_alert_count = PaymentSchedule.objects.filter(
+        due_date__range=[today, today + timedelta(days=7)],
+        status__in=['pending', 'upcoming']
+    ).count()
+
+    if upcoming_alert_count > 0:
+        alerts.append({
+            'title': f'{upcoming_alert_count} Upcoming Payment(s)',
+            'message': 'Payment schedules due within 7 days',
+            'icon': 'calendar-day',
+            'color': 'warning',
+            'time': 'This Week'
+        })
+        total_alerts += 1
+
+    if overdue_tasks > 0:
+        alerts.append({
+            'title': f'{overdue_tasks} Overdue Task(s)',
+            'message': 'Tasks require immediate completion',
+            'icon': 'tasks',
+            'color': 'danger',
+            'time': 'Today'
+        })
+        total_alerts += 1
+
+    if new_leads_today > 0:
+        alerts.append({
+            'title': f'{new_leads_today} New Lead(s) Today',
+            'message': 'Follow up for conversion',
+            'icon': 'user-plus',
+            'color': 'info',
+            'time': 'Today'
+        })
+        total_alerts += 1
+
+    if units_sold_today > 0:
+        alerts.append({
+            'title': f'{units_sold_today} Unit(s) Sold Today',
+            'message': 'Great sales performance!',
+            'icon': 'check-circle',
+            'color': 'success',
+            'time': 'Today'
+        })
+        total_alerts += 1
+
+    if collected_today > 0:
+        alerts.append({
+            'title': f'ETB {collected_today:,.2f} Collected Today',
+            'message': 'Payment collections received',
+            'icon': 'money-bill-wave',
+            'color': 'success',
+            'time': 'Today'
+        })
+        total_alerts += 1
 
     context = {
+        # Project stats
         'total_projects': total_projects,
         'active_projects': active_projects,
         'completed_projects': completed_projects,
-        'total_users': total_users,
+
+        # Unit stats
+        'total_units': total_units,
+        'sold_units': sold_units,
+        'available_units': available_units,
+        'reserved_units': reserved_units,
+        'under_construction_units': under_construction_units,
+        'unit_status_labels': json.dumps(unit_status_labels),
+        'unit_status_data': json.dumps(unit_status_data),
+
+        # Payment stats
+        'total_collected': total_collected,
+        'collected_today': collected_today,
+        'total_outstanding': total_outstanding,
+        'overdue_payments_count': overdue_payments_count,
+        'overdue_payments_list': overdue_payments_list,
+        'payment_status_labels': json.dumps(payment_status_labels),
+        'payment_status_data': json.dumps(payment_status_data),
+        'paid_payments_count': paid_payments_count,
+        'pending_payments_count': pending_payments_count,
+        'sent_payments_count': sent_payments_count,
+
+        # Schedule stats
+        'total_schedule_amount': total_schedule_amount,
+        'upcoming_schedules': upcoming_schedules,
+        'upcoming_schedules_count': upcoming_schedules_count,
+        'total_schedule_count': total_schedule_count,
+
+        # Task stats - For Task Completion Chart
         'active_tasks': active_tasks,
+        'completed_tasks': completed_tasks,
+        'in_progress_tasks': in_progress_tasks,
         'overdue_tasks': overdue_tasks,
-        'budget_overrun_projects': budget_overrun_projects,
+
+        # Lead stats
+        'total_leads': total_leads,
+        'new_leads_today': new_leads_today,
+        'lead_conversion_rate': lead_conversion_rate,
+
+        # Sales stats
+        'total_sales_value': total_sales_value,
+        'monthly_sales': monthly_sales,
+
+        # Sales Performance Chart Data - RESTORED
+        'sales_periods': json.dumps(sales_periods),
+        'sales_data': json.dumps(sales_data),
+        'units_sold_today': units_sold_today,
+        'units_sold_week': units_sold_week,
+        'units_sold_month': units_sold_month,
+
+        # Recent data
         'recent_projects': recent_projects,
-        'recent_tasks': recent_tasks,
-        'progress_data': progress_data,
+
+        # Alerts
+        'alerts': alerts,
+        'total_alerts': total_alerts,
     }
+
     return render(request, 'estate/dashboard.html', context)
 
 
@@ -292,6 +602,8 @@ class ProjectListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
         return queryset
 
+    # In your ProjectListView
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['filter_form'] = ProjectFilterForm(self.request.GET)
@@ -303,25 +615,21 @@ class ProjectListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         context['active_projects'] = queryset.filter(status='active').count()
         context['avg_progress'] = queryset.aggregate(Avg('overall_progress'))['overall_progress__avg'] or 0
 
-        # Calculate total units across all projects
-        total_units = queryset.aggregate(total=Sum('number_of_units'))['total'] or 0
-        context['total_units'] = total_units
-
-        # Calculate units sold (from ProjectUnit model)
-        from django.db.models import Q
-
         # Get all project IDs in the queryset
         project_ids = queryset.values_list('id', flat=True)
 
-        # Count sold units for these projects
+        # Calculate total units by COUNTING ACTUAL ProjectUnit instances
+        total_units = ProjectUnit.objects.filter(project_id__in=project_ids).count()
+        context['total_units'] = total_units
+
+        # Calculate units sold
         sold_units = ProjectUnit.objects.filter(
             project_id__in=project_ids,
             status='sold'
         ).count()
         context['units_sold'] = sold_units
 
-        # Calculate available units (total - sold)
-        # Note: This assumes 'available' status, but you might want to count other statuses too
+        # Calculate available units
         available_units = ProjectUnit.objects.filter(
             project_id__in=project_ids,
             status='available'
@@ -572,7 +880,7 @@ class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         return context
 
 
-# In views.py - Update UnitCreateView form_valid method
+# In views.py - Update UnitCreateView form_valid method:
 class UnitCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = ProjectUnit
     form_class = ProjectUnitForm
@@ -596,8 +904,34 @@ class UnitCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
         if form.instance.unit_area_sqft and form.instance.price_per_spft:
             form.instance.base_price = form.instance.unit_area_sqft * form.instance.price_per_spft
 
-        # Client info will be automatically filled in the model's save() method
-        # from the linked client object
+        # Save the form first
+        response = super().form_valid(form)
+
+        # After saving, check if we need to create commission record
+        if form.instance.status == 'sold' and form.instance.commission_type and form.instance.sales_agent:
+            # Ensure commission is calculated
+            if form.instance.calculated_commission == 0 and form.instance.commission_percentage > 0 and form.instance.base_price > 0:
+                form.instance.calculated_commission = (
+                                                                  form.instance.base_price * form.instance.commission_percentage) / 100
+                form.instance.save()
+
+            # Create commission record
+            if form.instance.calculated_commission > 0:
+                try:
+                    CommissionRecord.objects.create(
+                        unit=form.instance,
+                        commission_type=form.instance.commission_type,
+                        agent=form.instance.sales_agent,
+                        unit_base_price=form.instance.base_price,
+                        commission_percentage=form.instance.commission_percentage,
+                        calculated_commission=form.instance.calculated_commission,
+                        outstanding_amount=form.instance.calculated_commission,
+                        sale_date=form.instance.sale_date or timezone.now().date(),
+                        created_by=self.request.user,
+                    )
+                    messages.success(self.request, f'Commission record created successfully!')
+                except Exception as e:
+                    messages.warning(self.request, f'Commission record creation failed: {str(e)}')
 
         messages.success(self.request, 'Unit created successfully!')
 
@@ -609,7 +943,7 @@ class UnitCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
                 f'You can now generate a payment schedule for this unit.'
             )
 
-        return super().form_valid(form)
+        return response
 
     def get_success_url(self):
         return reverse('unit_detail', kwargs={'pk': self.object.pk})
@@ -619,6 +953,7 @@ class UnitCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
         project_pk = self.kwargs.get('project_pk')
         context['project'] = get_object_or_404(Project, pk=project_pk)
         return context
+
 
 
 class UnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
@@ -696,6 +1031,201 @@ class UnitDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
         messages.success(self.request, 'Unit deleted successfully!')
         return super().delete(request, *args, **kwargs)
 
+
+
+@require_GET
+@login_required
+def get_commission_agents(request, commission_type_id):
+    """Get agents based on commission type"""
+    try:
+        commission_type = CommissionType.objects.get(id=commission_type_id)
+
+        if commission_type.commission_type == 'internal_sales':
+            agents = CustomUser.objects.filter(
+                is_sales=True,
+                is_active=True,
+                is_active_employee=True
+            ).order_by('first_name', 'last_name')
+        else:  # sales_agent
+            agents = CustomUser.objects.filter(
+                is_salesagent=True,
+                is_active=True
+            ).order_by('first_name', 'last_name')
+
+        agents_data = [
+            {
+                'id': agent.id,
+                'name': f"{agent.first_name} {agent.last_name} ({agent.email})"
+            }
+            for agent in agents
+        ]
+
+        return JsonResponse({
+            'success': True,
+            'agents': agents_data,
+            'commission_type': commission_type.commission_type
+        })
+
+    except CommissionType.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'error': 'Commission type not found'
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@require_GET
+@login_required
+def get_commission_type_details(request, commission_type_id):
+    """Get commission type details including default percentage"""
+    try:
+        commission_type = CommissionType.objects.get(id=commission_type_id)
+
+        return JsonResponse({
+            'success': True,
+            'percentage': float(commission_type.percentage),
+            'name': commission_type.name,
+            'type': commission_type.get_commission_type_display()
+        })
+
+    except CommissionType.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'error': 'Commission type not found'
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })
+
+
+class CommissionRecordListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    model = CommissionRecord
+    template_name = 'estate/commissions/commission_list.html'
+    permission_required = 'estate.can_view_commissions'
+    context_object_name = 'commissions'
+    paginate_by = 20
+
+    def get_queryset(self):
+        queryset = CommissionRecord.objects.select_related(
+            'unit', 'unit__project', 'agent', 'commission_type'
+        ).order_by('-sale_date', '-created_at')
+
+        # Filter by status if provided
+        status = self.request.GET.get('status')
+        if status:
+            queryset = queryset.filter(status=status)
+
+        # Filter by agent if provided
+        agent_id = self.request.GET.get('agent')
+        if agent_id:
+            queryset = queryset.filter(agent_id=agent_id)
+
+        # Filter by date range if provided
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+        if start_date and end_date:
+            queryset = queryset.filter(sale_date__range=[start_date, end_date])
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Summary statistics
+        total_commission = self.get_queryset().aggregate(
+            total=Sum('calculated_commission'),
+            collected=Sum('collected_amount'),
+            outstanding=Sum('outstanding_amount')
+        )
+
+        context['total_commission'] = total_commission['total'] or Decimal('0')
+        context['total_collected'] = total_commission['collected'] or Decimal('0')
+        context['total_outstanding'] = total_commission['outstanding'] or Decimal('0')
+
+        # Count by status
+        status_counts = self.get_queryset().values('status').annotate(
+            count=Count('id'),
+            total_amount=Sum('calculated_commission')
+        )
+        context['status_counts'] = status_counts
+
+        context['agents'] = CustomUser.objects.filter(
+            commissions__isnull=False
+        ).distinct().order_by('first_name', 'last_name')
+
+        # Pass filter values back to template
+        context['current_status'] = self.request.GET.get('status', '')
+        context['current_agent'] = self.request.GET.get('agent', '')
+        context['start_date'] = self.request.GET.get('start_date', '')
+        context['end_date'] = self.request.GET.get('end_date', '')
+
+        return context
+
+
+class CommissionRecordDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    model = CommissionRecord
+    template_name = 'estate/commissions/commission_detail.html'
+    permission_required = 'estate.can_view_commissions'
+    context_object_name = 'commission'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['collection_logs'] = self.object.collection_logs.all().order_by('-collection_date')
+        return context
+
+
+# In views.py - Update CollectCommissionView:
+
+class CollectCommissionView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    """View to collect commission payment via modal"""
+    model = CommissionRecord
+    fields = []  # We'll handle form fields manually
+    template_name = 'estate/commissions/collect_commission_modal.html'
+    permission_required = 'estate.can_collect_commissions'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['max_amount'] = self.object.outstanding_amount
+        return context
+
+    def form_valid(self, form):
+        commission = self.get_object()
+
+        # Get form data
+        collected_amount = Decimal(self.request.POST.get('collected_amount', 0))
+        notes = self.request.POST.get('notes', '')
+
+        # Validate amount
+        if collected_amount <= 0:
+            messages.error(self.request, 'Amount must be greater than 0')
+            return redirect('commission_detail', pk=commission.pk)
+
+        if collected_amount > commission.outstanding_amount:
+            collected_amount = commission.outstanding_amount
+
+        # Collect payment
+        success = commission.collect_payment(
+            amount=collected_amount,
+            collection_date=None,
+            notes=notes,
+            collected_by=self.request.user
+        )
+
+        if success:
+            messages.success(self.request, f'Commission payment of ETB {collected_amount} collected successfully!')
+        else:
+            messages.error(self.request, 'Failed to collect commission payment.')
+
+        return redirect('commission_detail', pk=commission.pk)
+
+    def get_success_url(self):
+        return reverse_lazy('commission_detail', kwargs={'pk': self.object.pk})
 
 class UnitMediaCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     """Simple view for uploading media one by one"""
@@ -1391,6 +1921,97 @@ class TaskDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
         return super().delete(request, *args, **kwargs)
 
 
+# Update your UpdateTaskHoursView in views.py:
+class UpdateTaskHoursView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """View to update completed hours for a task"""
+    permission_required = 'estate.change_projecttask'
+
+    def post(self, request, pk):
+        task = get_object_or_404(ProjectTask, pk=pk)
+
+        # Get the completed hours from form
+        completed_hours = request.POST.get('completed_hours')
+
+        try:
+            # Validate and convert to decimal
+            hours_decimal = Decimal(completed_hours)
+
+            # Validate hours are not negative and not more than planned
+            if hours_decimal < 0:
+                messages.error(request, 'Hours cannot be negative')
+                return redirect('task_detail', pk=task.pk)
+
+            if hours_decimal > task.planned_man_hours:
+                messages.warning(request,
+                                 f'Hours entered ({hours_decimal}) exceed planned hours ({task.planned_man_hours}). Task will be marked as over-completed.')
+
+            # Update completed hours
+            task.completed_hours = hours_decimal
+
+            # If hours reach or exceed planned hours, mark as completed
+            if hours_decimal >= task.planned_man_hours and not task.is_completed:
+                task.status = 'completed'
+                task.is_completed = True
+                from django.utils import timezone
+                task.actual_completion_date = timezone.now().date()
+
+                # Trigger payment if configured
+                task.mark_as_completed()
+
+                messages.success(request, f'Task "{task.name}" has been marked as completed!')
+
+            # Save the task (this will also update weight percentage)
+            task.save()
+
+            # Update project progress using weighted calculation
+            project = task.project
+            project.update_progress_from_tasks()
+
+            messages.success(request, f'Updated completed hours to {hours_decimal} for task "{task.name}"')
+
+        except (ValueError, TypeError):
+            messages.error(request, 'Please enter a valid number for hours')
+
+        # Redirect back to the referrer or task detail
+        redirect_url = request.POST.get('redirect_url', 'task_detail')
+        if redirect_url == 'task_list':
+            return redirect('task_list')
+        else:
+            return redirect('task_detail', pk=task.pk)
+
+
+class AddTaskExpenseView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    model = TaskExpense
+    form_class = TaskExpenseForm
+    template_name = 'estate/tasks/add_expense.html'
+    permission_required = 'estate.add_taskexpense'
+
+    def form_valid(self, form):
+        task_id = self.kwargs.get('pk')
+        task = get_object_or_404(ProjectTask, pk=task_id)
+        form.instance.task = task
+        form.instance.created_by = self.request.user
+
+        messages.success(self.request, 'Expense added successfully!')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('task_detail', kwargs={'pk': self.kwargs.get('pk')})
+
+
+class DeleteTaskExpenseView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = TaskExpense
+    template_name = 'estate/tasks/delete_expense.html'
+    permission_required = 'estate.delete_taskexpense'
+
+    def get_success_url(self):
+        return reverse('task_detail', kwargs={'pk': self.object.task.pk})
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(self.request, 'Expense deleted successfully!')
+        return super().delete(request, *args, **kwargs)
+
+
 class TaskTemplateListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     """List view for Task Templates"""
     model = TaskTemplate
@@ -2058,6 +2679,37 @@ class PaymentScheduleCreateView(LoginRequiredMixin, PermissionRequiredMixin, Cre
         form.instance.created_by = self.request.user
         messages.success(self.request, 'Payment schedule created successfully!')
         return super().form_valid(form)
+
+
+@require_GET
+def get_client_units(request, client_id):
+    """Get units purchased by a specific client (AJAX endpoint)"""
+    try:
+        units = ProjectUnit.objects.filter(
+            client_id=client_id,
+            status__in=['sold', 'reserved']
+        ).select_related('project').order_by('unit_number')
+
+        units_data = [
+            {
+                'id': unit.id,
+                'text': f"{unit.unit_number} - {unit.project.name} ({unit.get_status_display()})",
+                'project_name': unit.project.name,
+                'unit_number': unit.unit_number,
+                'status': unit.status
+            }
+            for unit in units
+        ]
+
+        return JsonResponse({
+            'success': True,
+            'units': units_data
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=400)
 
 
 # Also update the existing GeneratePaymentScheduleView to handle form submission
@@ -4065,6 +4717,7 @@ class TeamProjectAssignmentCreateView(LoginRequiredMixin, PermissionRequiredMixi
         return kwargs
 
     def form_valid(self, form):
+        # Set assigned_by to current user
         form.instance.assigned_by = self.request.user
 
         # Create performance log
@@ -4233,9 +4886,18 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
+        queryset = super().get_queryset()
         queryset = SalesLead.objects.select_related(
             'interested_in', 'assigned_to', 'assigned_team', 'created_by'
         ).prefetch_related('followups')
+
+        overdue = self.request.GET.get('overdue')
+        if overdue:
+            today = timezone.now().date()
+            queryset = queryset.filter(
+                follow_up_date__lt=today,
+                status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+            )
 
         # Check if user can view all leads or only assigned ones
         if not self.request.user.has_perm('estate.can_view_all_leads'):
@@ -4807,13 +5469,27 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
             is_active=True
         ).select_related('assigned_to', 'interested_in').order_by('-created_date')[:10]
 
-        # Overdue follow-ups
+        # Overdue follow-ups with more details
         today = timezone.now().date()
-        context['overdue_leads'] = SalesLead.objects.filter(
+        overdue_leads_qs = SalesLead.objects.filter(
             is_active=True,
             follow_up_date__lt=today,
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
-        ).select_related('assigned_to').order_by('follow_up_date')[:10]
+        ).select_related('assigned_to').order_by('follow_up_date')
+
+        context['overdue_leads'] = overdue_leads_qs[:10]
+        context['overdue_leads_count'] = overdue_leads_qs.count()
+
+        # Calculate how many days overdue for each lead
+        overdue_with_days = []
+        for lead in context['overdue_leads']:
+            if lead.follow_up_date:
+                days_overdue = (today - lead.follow_up_date).days
+                overdue_with_days.append({
+                    'lead': lead,
+                    'days_overdue': days_overdue
+                })
+        context['overdue_with_days'] = overdue_with_days
 
         # Performance by source
         from django.db.models import Count, F, FloatField, ExpressionWrapper
@@ -4830,7 +5506,11 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 output_field=FloatField()
             )
         ).order_by('-total')
-
+        context['today_followups'] = SalesLead.objects.filter(
+            follow_up_date=today,
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation'],
+            is_active=True
+        ).select_related('assigned_to').order_by('priority')[:5]
         # Performance by status
         context['status_breakdown'] = SalesLead.objects.filter(
             is_active=True
@@ -4985,3 +5665,2015 @@ def get_leads_by_team(request):
 
         return JsonResponse(leads_data, safe=False)
     return JsonResponse([], safe=False)
+
+@login_required
+@require_POST
+def mark_notification_read(request, pk):
+    try:
+        notification = Notification.objects.get(pk=pk, user=request.user)
+        notification.is_read = True
+        notification.save()
+        return JsonResponse({'success': True})
+    except Notification.DoesNotExist:
+        return JsonResponse({'success': False}, status=404)
+
+@login_required
+@require_POST
+def mark_all_notifications_read(request):
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return JsonResponse({'success': True})
+
+
+class SalesPerformanceDashboard(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Main dashboard for sales performance reports"""
+    template_name = 'estate/sales_performance/dashboard.html'
+    permission_required = ['estate.can_view_sales_performance']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Get date filters
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        context['start_date'] = start_date
+        context['end_date'] = end_date
+
+        # Overall stats
+        overall_stats = self.get_overall_stats(start_date, end_date)
+        context.update(overall_stats)
+
+        # Top performers
+        context['top_performers'] = self.get_top_performers(start_date, end_date)
+        context['top_teams'] = self.get_top_teams(start_date, end_date)
+
+        # Conversion funnel
+        context['conversion_funnel'] = self.get_conversion_funnel(start_date, end_date)
+
+        return context
+
+    def get_overall_stats(self, start_date, end_date):
+        """Get overall sales performance statistics"""
+        stats = {}
+
+        # Total units sold
+        units_sold = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        )
+        stats['total_units_sold'] = units_sold.count()
+        stats['total_sales_value'] = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+
+        # Total leads
+        leads = SalesLead.objects.filter(created_date__date__range=[start_date, end_date])
+        stats['total_leads'] = leads.count()
+
+        # Conversion rate
+        converted_leads = leads.filter(status='won').count()
+        stats['conversion_rate'] = (converted_leads / leads.count() * 100) if leads.count() > 0 else 0
+
+        # Average deal size
+        if units_sold.count() > 0:
+            stats['average_deal_size'] = stats['total_sales_value'] / units_sold.count()
+        else:
+            stats['average_deal_size'] = 0
+
+        # Active sales staff
+        stats['active_sales_staff'] = CustomUser.objects.filter(
+            is_sales=True,
+            is_active_employee=True
+        ).count()
+
+        return stats
+
+    def get_top_performers(self, start_date, end_date, limit=5):
+        """Get top performing sales individuals"""
+        performers = []
+
+        sales_staff = CustomUser.objects.filter(is_sales=True, is_active_employee=True)
+
+        for staff in sales_staff:
+            # Units sold by this staff
+            units_sold = ProjectUnit.objects.filter(
+                sales_agent=staff,
+                status='sold',
+                sale_date__range=[start_date, end_date]
+            )
+
+            total_units = units_sold.count()
+            total_value = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+
+            # Leads assigned
+            leads_assigned = SalesLead.objects.filter(
+                assigned_to=staff,
+                created_date__date__range=[start_date, end_date]
+            )
+            leads_converted = leads_assigned.filter(status='won').count()
+
+            # Lead conversion rate
+            conversion_rate = (leads_converted / leads_assigned.count() * 100) if leads_assigned.count() > 0 else 0
+
+            # Follow-up compliance
+            overdue_followups = leads_assigned.filter(
+                follow_up_date__lt=date.today(),
+                status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+            ).count()
+
+            performers.append({
+                'staff': staff,
+                'total_units': total_units,
+                'total_value': total_value,
+                'leads_assigned': leads_assigned.count(),
+                'leads_converted': leads_converted,
+                'conversion_rate': conversion_rate,
+                'overdue_followups': overdue_followups,
+                'avg_deal_size': total_value / total_units if total_units > 0 else 0
+            })
+
+        # Sort by total value
+        performers.sort(key=lambda x: x['total_value'], reverse=True)
+        return performers[:limit]
+
+    def get_top_teams(self, start_date, end_date, limit=3):
+        """Get top performing sales teams"""
+        teams = []
+
+        for team in SalesTeam.objects.filter(is_active=True):
+            # Get all team members
+            team_members = team.get_all_members()
+
+            # Team performance
+            team_units = ProjectUnit.objects.filter(
+                sales_agent__in=team_members,
+                status='sold',
+                sale_date__range=[start_date, end_date]
+            )
+
+            total_units = team_units.count()
+            total_value = team_units.aggregate(total=Sum('base_price'))['total'] or 0
+
+            # Team leads
+            team_leads = SalesLead.objects.filter(
+                assigned_team=team,
+                created_date__date__range=[start_date, end_date]
+            )
+
+            teams.append({
+                'team': team,
+                'total_units': total_units,
+                'total_value': total_value,
+                'total_members': team.total_members,
+                'leads_assigned': team_leads.count(),
+                'leads_converted': team_leads.filter(status='won').count(),
+                'success_rate': team.success_rate
+            })
+
+        # Sort by total value
+        teams.sort(key=lambda x: x['total_value'], reverse=True)
+        return teams[:limit]
+
+    def get_conversion_funnel(self, start_date, end_date):
+        """Get conversion funnel data"""
+        funnel = {
+            'new': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='new'
+            ).count(),
+            'contacted': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='contacted'
+            ).count(),
+            'qualified': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='qualified'
+            ).count(),
+            'proposal_sent': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='proposal_sent'
+            ).count(),
+            'negotiation': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='negotiation'
+            ).count(),
+            'won': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='won'
+            ).count(),
+            'lost': SalesLead.objects.filter(
+                created_date__date__range=[start_date, end_date],
+                status='lost'
+            ).count(),
+        }
+
+        # Calculate conversion percentages
+        total = funnel['new']
+        if total > 0:
+            funnel['contacted_pct'] = (funnel['contacted'] / total * 100)
+            funnel['qualified_pct'] = (funnel['qualified'] / total * 100)
+            funnel['proposal_pct'] = (funnel['proposal_sent'] / total * 100)
+            funnel['negotiation_pct'] = (funnel['negotiation'] / total * 100)
+            funnel['won_pct'] = (funnel['won'] / total * 100)
+        else:
+            funnel['contacted_pct'] = funnel['qualified_pct'] = funnel['proposal_pct'] = funnel['negotiation_pct'] = \
+            funnel['won_pct'] = 0
+
+        return funnel
+
+
+class IndividualSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Individual sales staff performance report"""
+    template_name = 'estate/sales_performance/individual_report.html'
+    permission_required = ['estate.can_view_sales_performance']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        staff_id = self.request.GET.get('staff_id')
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if staff_id:
+            staff = get_object_or_404(CustomUser, id=staff_id, is_sales=True)
+        elif self.request.user.is_sales:
+            staff = self.request.user
+        else:
+            staff = None
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        context['staff'] = staff
+        context['start_date'] = start_date
+        context['end_date'] = end_date
+
+        if staff:
+            context['performance_data'] = self.get_staff_performance(staff, start_date, end_date)
+            context['lead_analysis'] = self.get_lead_analysis(staff, start_date, end_date)
+            context['sales_timeline'] = self.get_sales_timeline(staff, start_date, end_date)
+            context['followup_status'] = self.get_followup_status(staff)
+            context['commission_data'] = self.get_commission_data(staff, start_date, end_date)
+
+        # All sales staff for dropdown
+        context['all_sales_staff'] = CustomUser.objects.filter(
+            is_sales=True,
+            is_active_employee=True
+        ).order_by('first_name', 'last_name')
+
+        return context
+
+    def get_staff_performance(self, staff, start_date, end_date):
+        """Get detailed performance data for a sales staff"""
+        performance = {}
+
+        # Units sold
+        units_sold = ProjectUnit.objects.filter(
+            sales_agent=staff,
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        )
+
+        performance['total_units'] = units_sold.count()
+        performance['total_value'] = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+        performance['average_deal_size'] = performance['total_value'] / performance['total_units'] if performance[
+                                                                                                          'total_units'] > 0 else 0
+
+        # Lead metrics
+        leads = SalesLead.objects.filter(
+            assigned_to=staff,
+            created_date__date__range=[start_date, end_date]
+        )
+
+        performance['total_leads'] = leads.count()
+        performance['leads_converted'] = leads.filter(status='won').count()
+        performance['conversion_rate'] = (performance['leads_converted'] / performance['total_leads'] * 100) if \
+        performance['total_leads'] > 0 else 0
+
+        # Follow-up metrics
+        performance['overdue_followups'] = leads.filter(
+            follow_up_date__lt=date.today(),
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+        ).count()
+
+        performance['avg_response_time'] = self.calculate_avg_response_time(staff, start_date, end_date)
+
+        # Project distribution
+        performance['projects_worked'] = units_sold.values(
+            'project__name'
+        ).annotate(
+            count=Count('id'),
+            value=Sum('base_price')
+        ).order_by('-count')
+
+        return performance
+
+    def get_lead_analysis(self, staff, start_date, end_date):
+        """Analyze lead performance - SIMPLIFIED VERSION"""
+        analysis = {}
+
+        leads = SalesLead.objects.filter(
+            assigned_to=staff,
+            created_date__date__range=[start_date, end_date]
+        )
+
+        # Lead source analysis - SIMPLIFIED
+        lead_sources_data = []
+        for source_value, source_display in SalesLead.SOURCE_CHOICES:
+            leads_by_source = leads.filter(source=source_value)
+            total = leads_by_source.count()
+            converted = leads_by_source.filter(status='won').count()
+            conversion_rate = (converted / total * 100) if total > 0 else 0
+
+            lead_sources_data.append({
+                'source': source_display,  # Use display value
+                'total': total,
+                'converted': converted,
+                'conversion_rate': conversion_rate
+            })
+
+        analysis['lead_sources'] = [source for source in lead_sources_data if source['total'] > 0]
+
+        # Status analysis - SIMPLIFIED
+        status_data = []
+        for status_value, status_display in SalesLead.STATUS_CHOICES:
+            count = leads.filter(status=status_value).count()
+            if count > 0:
+                status_data.append({
+                    'status': status_display,  # Use display value
+                    'count': count
+                })
+
+        analysis['lead_statuses'] = status_data
+
+        # Lead termination reasons (for lost leads) - SIMPLIFIED
+        lost_leads = leads.filter(status='lost')
+        lost_by_source = {}
+
+        for lead in lost_leads:
+            source_display = dict(SalesLead.SOURCE_CHOICES).get(lead.source, lead.source)
+            if source_display not in lost_by_source:
+                lost_by_source[source_display] = 0
+            lost_by_source[source_display] += 1
+
+        lost_analysis = [
+            {'source': source, 'count': count}
+            for source, count in lost_by_source.items()
+        ]
+        lost_analysis.sort(key=lambda x: x['count'], reverse=True)
+
+        analysis['lost_leads_by_source'] = lost_analysis
+
+        return analysis
+
+    def get_sales_timeline(self, staff, start_date, end_date):
+        """Get sales timeline data"""
+        timeline = ProjectUnit.objects.filter(
+            sales_agent=staff,
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).annotate(
+            month=TruncMonth('sale_date')
+        ).values(
+            'month'
+        ).annotate(
+            units_sold=Count('id'),
+            sales_value=Sum('base_price')
+        ).order_by('month')
+
+        return timeline
+
+    def get_followup_status(self, staff):
+        """Get follow-up status analysis"""
+        followup_status = {}
+
+        # Current overdue follow-ups
+        followup_status['current_overdue'] = SalesLead.objects.filter(
+            assigned_to=staff,
+            follow_up_date__lt=date.today(),
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+        ).count()
+
+        # Follow-ups due today
+        followup_status['due_today'] = SalesLead.objects.filter(
+            assigned_to=staff,
+            follow_up_date=date.today(),
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+        ).count()
+
+        # Follow-ups scheduled for this week
+        week_start = date.today()
+        week_end = date.today() + timedelta(days=7)
+        followup_status['due_this_week'] = SalesLead.objects.filter(
+            assigned_to=staff,
+            follow_up_date__range=[week_start, week_end],
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+        ).count()
+
+        # Follow-up compliance rate (based on completed follow-ups vs scheduled)
+        total_followups = LeadFollowUp.objects.filter(
+            performed_by=staff,
+            followup_date__date__gte=date.today() - timedelta(days=30)
+        ).count()
+
+        scheduled_followups = SalesLead.objects.filter(
+            assigned_to=staff,
+            follow_up_date__gte=date.today() - timedelta(days=30)
+        ).count()
+
+        followup_status['compliance_rate'] = (
+                    total_followups / scheduled_followups * 100) if scheduled_followups > 0 else 0
+
+        return followup_status
+
+    def get_commission_data(self, staff, start_date, end_date):
+        """Get commission data for staff"""
+        commission_data = {}
+
+        commissions = CommissionRecord.objects.filter(
+            agent=staff,
+            sale_date__range=[start_date, end_date]
+        )
+
+        commission_data['total_commission'] = commissions.aggregate(
+            total=Sum('calculated_commission')
+        )['total'] or 0
+
+        commission_data['collected_commission'] = commissions.aggregate(
+            collected=Sum('collected_amount')
+        )['collected'] or 0
+
+        commission_data['outstanding_commission'] = commissions.aggregate(
+            outstanding=Sum('outstanding_amount')
+        )['outstanding'] or 0
+
+        commission_data['collection_rate'] = (
+                commission_data['collected_commission'] / commission_data['total_commission'] * 100
+        ) if commission_data['total_commission'] > 0 else 0
+
+        return commission_data
+
+    def calculate_avg_response_time(self, staff, start_date, end_date):
+        """Calculate average response time to new leads"""
+        leads = SalesLead.objects.filter(
+            assigned_to=staff,
+            status__in=['contacted', 'qualified', 'proposal_sent', 'negotiation', 'won', 'lost'],
+            created_date__date__range=[start_date, end_date]
+        )
+
+        total_response_time = timedelta()
+        count = 0
+
+        for lead in leads:
+            first_followup = lead.followups.order_by('followup_date').first()
+            if first_followup and lead.created_date:
+                response_time = first_followup.followup_date - lead.created_date
+                total_response_time += response_time
+                count += 1
+
+        if count > 0:
+            avg_seconds = total_response_time.total_seconds() / count
+            return timedelta(seconds=avg_seconds)
+        return timedelta()
+
+
+class TeamSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Team-based sales performance report"""
+    template_name = 'estate/sales_performance/team_report.html'
+    permission_required = ['estate.can_view_sales_performance']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        team_id = self.request.GET.get('team_id')
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if team_id:
+            team = get_object_or_404(SalesTeam, id=team_id)
+        else:
+            team = None
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        context['team'] = team
+        context['start_date'] = start_date
+        context['end_date'] = end_date
+
+        if team:
+            context['team_performance'] = self.get_team_performance(team, start_date, end_date)
+            context['member_performance'] = self.get_member_performance(team, start_date, end_date)
+            context['team_lead_analysis'] = self.get_team_lead_analysis(team, start_date, end_date)
+            context['project_performance'] = self.get_project_performance(team, start_date, end_date)
+
+        # All teams for dropdown
+        context['all_teams'] = SalesTeam.objects.filter(is_active=True).order_by('name')
+
+        return context
+
+    def get_team_performance(self, team, start_date, end_date):
+        """Get overall team performance"""
+        performance = {}
+        team_members = team.get_all_members()
+
+        # Units sold by team
+        units_sold = ProjectUnit.objects.filter(
+            sales_agent__in=team_members,
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        )
+
+        performance['total_units'] = units_sold.count()
+        performance['total_value'] = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+        performance['average_deal_size'] = performance['total_value'] / performance['total_units'] if performance[
+                                                                                                          'total_units'] > 0 else 0
+
+        # Team leads
+        team_leads = SalesLead.objects.filter(
+            assigned_team=team,
+            created_date__date__range=[start_date, end_date]
+        )
+
+        performance['total_leads'] = team_leads.count()
+        performance['leads_converted'] = team_leads.filter(status='won').count()
+        performance['conversion_rate'] = (performance['leads_converted'] / performance['total_leads'] * 100) if \
+        performance['total_leads'] > 0 else 0
+
+        # Team follow-up status
+        performance['overdue_followups'] = team_leads.filter(
+            follow_up_date__lt=date.today(),
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+        ).count()
+
+        # Team target vs achievement - FIXED SUCCESS RATE CALCULATION
+        team_assignments = TeamProjectAssignment.objects.filter(
+            sales_team=team,
+            status='active'
+        )
+
+        performance['total_target'] = team_assignments.aggregate(target=Sum('target_value'))['target'] or 0
+        performance['target_achievement'] = (performance['total_value'] / performance['total_target'] * 100) if \
+        performance['total_target'] > 0 else 0
+
+        # Calculate actual success rate based on leads converted vs total leads
+        # This is more meaningful than target achievement
+        if performance['total_leads'] > 0:
+            performance['success_rate'] = (performance['leads_converted'] / performance['total_leads'] * 100)
+        else:
+            performance['success_rate'] = 0
+
+        return performance
+
+    def get_member_performance(self, team, start_date, end_date):
+        """Get performance of individual team members"""
+        members = []
+        team_members = team.get_all_members()
+
+        for member in team_members:
+            # Units sold
+            units_sold = ProjectUnit.objects.filter(
+                sales_agent=member,
+                status='sold',
+                sale_date__range=[start_date, end_date]
+            )
+
+            total_units = units_sold.count()
+            total_value = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+
+            # Lead metrics
+            leads = SalesLead.objects.filter(
+                assigned_to=member,
+                created_date__date__range=[start_date, end_date]
+            )
+
+            leads_assigned = leads.count()
+            leads_converted = leads.filter(status='won').count()
+
+            # Calculate conversion rate
+            if leads_assigned > 0:
+                conversion_rate = (leads_converted / leads_assigned * 100)
+            else:
+                conversion_rate = 0
+
+            members.append({
+                'member': member,
+                'total_units': total_units,
+                'total_value': total_value,
+                'leads_assigned': leads_assigned,
+                'leads_converted': leads_converted,
+                'conversion_rate': conversion_rate,  # This is the success rate
+                'overdue_followups': leads.filter(
+                    follow_up_date__lt=date.today(),
+                    status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+                ).count(),
+                'role': 'Team Leader' if team.team_leader == member else 'Member'
+            })
+
+        # Sort by total value
+        members.sort(key=lambda x: x['total_value'], reverse=True)
+        return members
+
+    def get_team_lead_analysis(self, team, start_date, end_date):
+        """Analyze team lead performance - SIMPLIFIED VERSION"""
+        analysis = {}
+
+        team_leads = SalesLead.objects.filter(
+            assigned_team=team,
+            created_date__date__range=[start_date, end_date]
+        )
+
+        # Lead source analysis - SIMPLIFIED
+        lead_sources_data = []
+        for source_value, source_display in SalesLead.SOURCE_CHOICES:
+            leads_by_source = team_leads.filter(source=source_value)
+            total = leads_by_source.count()
+            converted = leads_by_source.filter(status='won').count()
+            conversion_rate = (converted / total * 100) if total > 0 else 0
+
+            lead_sources_data.append({
+                'source': source_display,  # Use display value instead of code
+                'total': total,
+                'converted': converted,
+                'conversion_rate': conversion_rate
+            })
+
+        analysis['lead_sources'] = [source for source in lead_sources_data if source['total'] > 0]
+
+        # Status distribution - SIMPLIFIED
+        status_data = []
+        for status_value, status_display in SalesLead.STATUS_CHOICES:
+            count = team_leads.filter(status=status_value).count()
+            if count > 0:
+                status_data.append({
+                    'status': status_display,  # Use display value
+                    'count': count
+                })
+
+        analysis['status_distribution'] = status_data
+
+        # Lead termination analysis - SIMPLIFIED
+        lost_leads = team_leads.filter(status='lost')
+        lost_by_source = {}
+
+        for lead in lost_leads:
+            source_display = dict(SalesLead.SOURCE_CHOICES).get(lead.source, lead.source)
+            if source_display not in lost_by_source:
+                lost_by_source[source_display] = 0
+            lost_by_source[source_display] += 1
+
+        lost_analysis = [
+            {'source': source, 'count': count}
+            for source, count in lost_by_source.items()
+        ]
+        lost_analysis.sort(key=lambda x: x['count'], reverse=True)
+
+        analysis['lost_leads_analysis'] = lost_analysis
+
+        # Lead aging analysis
+        analysis['lead_aging'] = {
+            '0_3_days': team_leads.filter(
+                created_date__date__gte=date.today() - timedelta(days=3)
+            ).count(),
+            '4_7_days': team_leads.filter(
+                created_date__date__range=[
+                    date.today() - timedelta(days=7),
+                    date.today() - timedelta(days=4)
+                ]
+            ).count(),
+            '8_14_days': team_leads.filter(
+                created_date__date__range=[
+                    date.today() - timedelta(days=14),
+                    date.today() - timedelta(days=8)
+                ]
+            ).count(),
+            '15_30_days': team_leads.filter(
+                created_date__date__range=[
+                    date.today() - timedelta(days=30),
+                    date.today() - timedelta(days=15)
+                ]
+            ).count(),
+            '30_plus_days': team_leads.filter(
+                created_date__date__lt=date.today() - timedelta(days=30)
+            ).count(),
+        }
+
+        return analysis
+
+    def get_project_performance(self, team, start_date, end_date):
+        """Get team performance by project"""
+        team_members = team.get_all_members()
+
+        project_performance = ProjectUnit.objects.filter(
+            sales_agent__in=team_members,
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).values(
+            'project__name',
+            'project__code'
+        ).annotate(
+            units_sold=Count('id'),
+            sales_value=Sum('base_price'),
+            avg_deal_size=Avg('base_price')
+        ).order_by('-sales_value')
+
+        return project_performance
+
+
+class ExportSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """Export sales reports to CSV or Excel"""
+    permission_required = ['estate.can_view_sales_performance']
+
+    def get(self, request, *args, **kwargs):
+        report_type = request.GET.get('type', 'individual')
+        format_type = request.GET.get('format', 'csv')
+        staff_id = request.GET.get('staff_id')
+        team_id = request.GET.get('team_id')
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        if report_type == 'individual' and staff_id:
+            return self.export_individual_report(staff_id, start_date, end_date, format_type)
+        elif report_type == 'team' and team_id:
+            return self.export_team_report(team_id, start_date, end_date, format_type)
+        else:
+            return HttpResponse('Invalid export parameters', status=400)
+
+    def export_individual_report(self, staff_id, start_date, end_date, format_type):
+        """Export individual sales report"""
+        staff = get_object_or_404(CustomUser, id=staff_id, is_sales=True)
+
+        # Get performance data
+        performance_view = IndividualSalesReportView()
+        performance_view.request = self.request
+        context = performance_view.get_context_data()
+
+        if format_type == 'excel':
+            return self.export_to_excel(staff, context, 'individual')
+        else:
+            return self.export_to_csv(staff, context, 'individual')
+
+    def export_team_report(self, team_id, start_date, end_date, format_type):
+        """Export team sales report"""
+        team = get_object_or_404(SalesTeam, id=team_id)
+
+        # Get performance data
+        performance_view = TeamSalesReportView()
+        performance_view.request = self.request
+        context = performance_view.get_context_data()
+
+        if format_type == 'excel':
+            return self.export_to_excel(team, context, 'team')
+        else:
+            return self.export_to_csv(team, context, 'team')
+
+    def export_to_csv(self, obj, context, report_type):
+        """Export report to CSV"""
+        response = HttpResponse(content_type='text/csv')
+
+        if report_type == 'individual':
+            filename = f"sales_report_{obj.first_name}_{obj.last_name}_{date.today()}.csv".replace(' ', '_')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+            writer = csv.writer(response)
+
+            # Write header
+            writer.writerow(['INDIVIDUAL SALES PERFORMANCE REPORT'])
+            writer.writerow([f'Staff: {obj.get_full_name()}'])
+            writer.writerow([f'Period: {context["start_date"]} to {context["end_date"]}'])
+            writer.writerow([])
+
+            # Performance Summary
+            writer.writerow(['PERFORMANCE SUMMARY'])
+            writer.writerow(['Metric', 'Value'])
+            writer.writerow(['Total Units Sold', context['performance_data']['total_units']])
+            writer.writerow(['Total Sales Value', context['performance_data']['total_value']])
+            writer.writerow(['Average Deal Size', context['performance_data']['average_deal_size']])
+            writer.writerow(['Total Leads', context['performance_data']['total_leads']])
+            writer.writerow(['Leads Converted', context['performance_data']['leads_converted']])
+            writer.writerow(['Conversion Rate (%)', context['performance_data']['conversion_rate']])
+            writer.writerow(['Overdue Follow-ups', context['performance_data']['overdue_followups']])
+            writer.writerow([])
+
+            # Lead Analysis
+            writer.writerow(['LEAD SOURCE ANALYSIS'])
+            writer.writerow(['Source', 'Total Leads', 'Converted', 'Conversion Rate (%)'])
+            for source in context['lead_analysis']['lead_sources']:
+                writer.writerow([
+                    source['source'],
+                    source['total'],
+                    source['converted'],
+                    source['conversion_rate']
+                ])
+            writer.writerow([])
+
+            # Sales Timeline
+            writer.writerow(['SALES TIMELINE'])
+            writer.writerow(['Month', 'Units Sold', 'Sales Value'])
+            for timeline in context['sales_timeline']:
+                writer.writerow([
+                    timeline['month'].strftime('%B %Y'),
+                    timeline['units_sold'],
+                    timeline['sales_value']
+                ])
+            writer.writerow([])
+
+            # Commission Data
+            writer.writerow(['COMMISSION DATA'])
+            writer.writerow(['Total Commission', context['commission_data']['total_commission']])
+            writer.writerow(['Collected Commission', context['commission_data']['collected_commission']])
+            writer.writerow(['Outstanding Commission', context['commission_data']['outstanding_commission']])
+            writer.writerow(['Collection Rate (%)', context['commission_data']['collection_rate']])
+
+
+        else:  # team report - FIXED THIS SECTION
+
+            # Use get_name_display() to get the display value
+
+            team_display_name = obj.get_name_display().replace(' ', '_')
+
+            filename = f"team_sales_report_{team_display_name}_{date.today()}.csv"
+
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+            writer = csv.writer(response)
+
+            # Write header - FIXED: Use get_name_display()
+
+            writer.writerow(['TEAM SALES PERFORMANCE REPORT'])
+
+            writer.writerow([f'Team: {obj.get_name_display()}'])  # CHANGED HERE
+
+            writer.writerow([f'Period: {context["start_date"]} to {context["end_date"]}'])
+
+            writer.writerow([])
+
+            # Team Performance
+            writer.writerow(['TEAM PERFORMANCE SUMMARY'])
+            writer.writerow(['Metric', 'Value'])
+            writer.writerow(['Total Units Sold', context['team_performance']['total_units']])
+            writer.writerow(['Total Sales Value', context['team_performance']['total_value']])
+            writer.writerow(['Total Leads', context['team_performance']['total_leads']])
+            writer.writerow(['Leads Converted', context['team_performance']['leads_converted']])
+            writer.writerow(['Conversion Rate (%)', context['team_performance']['conversion_rate']])
+            writer.writerow(['Target Achievement (%)', context['team_performance']['target_achievement']])
+            writer.writerow([])
+
+            # Member Performance
+            writer.writerow(['TEAM MEMBER PERFORMANCE'])
+            writer.writerow(
+                ['Member', 'Role', 'Units Sold', 'Sales Value', 'Leads', 'Conversion Rate (%)', 'Overdue Follow-ups'])
+            for member in context['member_performance']:
+                writer.writerow([
+                    member['member'].get_full_name(),
+                    member['role'],
+                    member['total_units'],
+                    member['total_value'],
+                    member['leads_assigned'],
+                    member['conversion_rate'],
+                    member['overdue_followups']
+                ])
+            writer.writerow([])
+
+            # Lead Analysis
+            writer.writerow(['LEAD ANALYSIS'])
+            writer.writerow(['Source', 'Total Leads', 'Converted', 'Conversion Rate (%)'])
+            for source in context['team_lead_analysis']['lead_sources']:
+                writer.writerow([
+                    source['source'],
+                    source['total'],
+                    source['converted'],
+                    source['conversion_rate']
+                ])
+
+        return response
+
+    def export_to_excel(self, obj, context, report_type):
+        """Export report to Excel"""
+        response = HttpResponse(content_type='application/ms-excel')
+
+        if report_type == 'individual':
+            filename = f"sales_report_{obj.get_full_name().replace(' ', '_')}_{date.today()}.xls"
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+            wb = xlwt.Workbook(encoding='utf-8')
+            ws = wb.add_sheet('Sales Report')
+
+            row_num = 0
+
+            # Header
+            ws.write(row_num, 0, 'INDIVIDUAL SALES PERFORMANCE REPORT', xlwt.easyxf('font: bold on'))
+            row_num += 1
+            ws.write(row_num, 0, f'Staff: {obj.get_full_name()}')
+            row_num += 1
+            ws.write(row_num, 0, f'Period: {context["start_date"]} to {context["end_date"]}')
+            row_num += 2
+
+            # Performance Summary
+            ws.write(row_num, 0, 'PERFORMANCE SUMMARY', xlwt.easyxf('font: bold on'))
+            row_num += 1
+
+            headers = ['Metric', 'Value']
+            for col_num, header in enumerate(headers):
+                ws.write(row_num, col_num, header, xlwt.easyxf('font: bold on'))
+            row_num += 1
+
+            performance_data = [
+                ['Total Units Sold', context['performance_data']['total_units']],
+                ['Total Sales Value', context['performance_data']['total_value']],
+                ['Average Deal Size', context['performance_data']['average_deal_size']],
+                ['Total Leads', context['performance_data']['total_leads']],
+                ['Leads Converted', context['performance_data']['leads_converted']],
+                ['Conversion Rate (%)', context['performance_data']['conversion_rate']],
+                ['Overdue Follow-ups', context['performance_data']['overdue_followups']],
+            ]
+
+            for data in performance_data:
+                for col_num, value in enumerate(data):
+                    ws.write(row_num, col_num, value)
+                row_num += 1
+
+            row_num += 1
+
+            # Save workbook
+            wb.save(response)
+
+
+        else:  # team report - FIXED THIS SECTION
+
+            # Use get_name_display() to get the display value
+
+            team_display_name = obj.get_name_display().replace(' ', '_')
+
+            filename = f"team_sales_report_{team_display_name}_{date.today()}.xls"
+
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+            wb = xlwt.Workbook(encoding='utf-8')
+
+            ws = wb.add_sheet('Team Report')
+
+            row_num = 0
+
+            # Header
+            ws.write(row_num, 0, 'TEAM SALES PERFORMANCE REPORT', xlwt.easyxf('font: bold on'))
+            row_num += 1
+            ws.write(row_num, 0, f'Team: {obj.name}')
+            row_num += 1
+            ws.write(row_num, 0, f'Period: {context["start_date"]} to {context["end_date"]}')
+            row_num += 2
+
+            # Team Performance
+            ws.write(row_num, 0, 'TEAM PERFORMANCE SUMMARY', xlwt.easyxf('font: bold on'))
+            row_num += 1
+
+            headers = ['Metric', 'Value']
+            for col_num, header in enumerate(headers):
+                ws.write(row_num, col_num, header, xlwt.easyxf('font: bold on'))
+            row_num += 1
+
+            team_data = [
+                ['Total Units Sold', context['team_performance']['total_units']],
+                ['Total Sales Value', context['team_performance']['total_value']],
+                ['Total Leads', context['team_performance']['total_leads']],
+                ['Leads Converted', context['team_performance']['leads_converted']],
+                ['Conversion Rate (%)', context['team_performance']['conversion_rate']],
+                ['Target Achievement (%)', context['team_performance']['target_achievement']],
+            ]
+
+            for data in team_data:
+                for col_num, value in enumerate(data):
+                    ws.write(row_num, col_num, value)
+                row_num += 1
+
+            wb.save(response)
+
+        return response
+
+
+class SalesPerformanceAPIView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """API endpoint for sales performance data (for charts)"""
+    permission_required = ['estate.can_view_sales_performance']
+
+    def get(self, request, *args, **kwargs):
+        chart_type = request.GET.get('chart', 'overall')
+        staff_id = request.GET.get('staff_id')
+        team_id = request.GET.get('team_id')
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        data = {}
+
+        if chart_type == 'overall':
+            data = self.get_overall_chart_data(start_date, end_date)
+        elif chart_type == 'individual' and staff_id:
+            data = self.get_individual_chart_data(staff_id, start_date, end_date)
+        elif chart_type == 'team' and team_id:
+            data = self.get_team_chart_data(team_id, start_date, end_date)
+        elif chart_type == 'conversion_funnel':
+            data = self.get_conversion_funnel_data(start_date, end_date)
+
+        return JsonResponse(data)
+
+    def get_overall_chart_data(self, start_date, end_date):
+        """Get data for overall performance charts"""
+        data = {}
+
+        # Monthly sales trend
+        monthly_sales = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).annotate(
+            month=TruncMonth('sale_date')
+        ).values(
+            'month'
+        ).annotate(
+            units=Count('id'),
+            value=Sum('base_price')
+        ).order_by('month')
+
+        data['monthly_sales'] = {
+            'labels': [item['month'].strftime('%b %Y') for item in monthly_sales],
+            'units': [item['units'] for item in monthly_sales],
+            'value': [float(item['value']) for item in monthly_sales]
+        }
+
+        # Sales by project
+        project_sales = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).values(
+            'project__name'
+        ).annotate(
+            value=Sum('base_price')
+        ).order_by('-value')[:10]
+
+        data['project_sales'] = {
+            'labels': [item['project__name'] for item in project_sales],
+            'data': [float(item['value']) for item in project_sales]
+        }
+
+        # Lead source distribution
+        lead_sources = SalesLead.objects.filter(
+            created_date__date__range=[start_date, end_date]
+        ).values(
+            'source'
+        ).annotate(
+            count=Count('id')
+        ).order_by('-count')
+
+        data['lead_sources'] = {
+            'labels': [item['source'] for item in lead_sources],
+            'data': [item['count'] for item in lead_sources]
+        }
+
+        return data
+
+    def get_individual_chart_data(self, staff_id, start_date, end_date):
+        """Get data for individual performance charts"""
+        staff = get_object_or_404(CustomUser, id=staff_id, is_sales=True)
+        data = {}
+
+        # Weekly performance
+        weekly_sales = ProjectUnit.objects.filter(
+            sales_agent=staff,
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).annotate(
+            week=TruncWeek('sale_date')
+        ).values(
+            'week'
+        ).annotate(
+            units=Count('id'),
+            value=Sum('base_price')
+        ).order_by('week')
+
+        data['weekly_performance'] = {
+            'labels': [item['week'].strftime('%W') for item in weekly_sales],
+            'units': [item['units'] for item in weekly_sales],
+            'value': [float(item['value']) for item in weekly_sales]
+        }
+
+        # Lead status distribution
+        lead_statuses = SalesLead.objects.filter(
+            assigned_to=staff,
+            created_date__date__range=[start_date, end_date]
+        ).values(
+            'status'
+        ).annotate(
+            count=Count('id')
+        ).order_by('status')
+
+        data['lead_statuses'] = {
+            'labels': [item['status'] for item in lead_statuses],
+            'data': [item['count'] for item in lead_statuses]
+        }
+
+        return data
+
+    def get_team_chart_data(self, team_id, start_date, end_date):
+        """Get data for team performance charts"""
+        team = get_object_or_404(SalesTeam, id=team_id)
+        team_members = team.get_all_members()
+        data = {}
+
+        # Team member performance
+        member_performance = []
+        for member in team_members:
+            units_sold = ProjectUnit.objects.filter(
+                sales_agent=member,
+                status='sold',
+                sale_date__range=[start_date, end_date]
+            ).count()
+
+            sales_value = ProjectUnit.objects.filter(
+                sales_agent=member,
+                status='sold',
+                sale_date__range=[start_date, end_date]
+            ).aggregate(total=Sum('base_price'))['total'] or 0
+
+            member_performance.append({
+                'name': member.get_full_name(),
+                'units': units_sold,
+                'value': float(sales_value)
+            })
+
+        data['member_performance'] = {
+            'labels': [item['name'] for item in member_performance],
+            'units': [item['units'] for item in member_performance],
+            'value': [item['value'] for item in member_performance]
+        }
+
+        # Team lead conversion funnel
+        team_leads = SalesLead.objects.filter(
+            assigned_team=team,
+            created_date__date__range=[start_date, end_date]
+        )
+
+        funnel = {
+            'new': team_leads.filter(status='new').count(),
+            'contacted': team_leads.filter(status='contacted').count(),
+            'qualified': team_leads.filter(status='qualified').count(),
+            'proposal_sent': team_leads.filter(status='proposal_sent').count(),
+            'negotiation': team_leads.filter(status='negotiation').count(),
+            'won': team_leads.filter(status='won').count(),
+        }
+
+        data['team_funnel'] = funnel
+
+        return data
+
+    def get_conversion_funnel_data(self, start_date, end_date):
+        """Get conversion funnel data"""
+        leads = SalesLead.objects.filter(created_date__date__range=[start_date, end_date])
+
+        funnel = {
+            'labels': ['New', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiation', 'Won'],
+            'data': [
+                leads.filter(status='new').count(),
+                leads.filter(status='contacted').count(),
+                leads.filter(status='qualified').count(),
+                leads.filter(status='proposal_sent').count(),
+                leads.filter(status='negotiation').count(),
+                leads.filter(status='won').count(),
+            ]
+        }
+
+        return {'conversion_funnel': funnel}
+
+
+class FinancialSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Financial Sales Report with detailed payment information"""
+    template_name = 'estate/financial_reports/sales_report.html'
+    permission_required = ['estate.can_view_sales_reports']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Get filter parameters
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+        client_id = self.request.GET.get('client')
+        project_id = self.request.GET.get('project')
+        unit_type_id = self.request.GET.get('unit_type')
+        payment_status = self.request.GET.get('payment_status')
+
+        # Set default dates if not provided
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        # Build filter query
+        filters = Q()
+
+        # Date filter on sale date
+        filters &= Q(sale_date__range=[start_date, end_date]) | Q(sale_date__isnull=True)
+
+        if client_id:
+            filters &= Q(client_id=client_id)
+
+        if project_id:
+            filters &= Q(project_id=project_id)
+
+        if unit_type_id:
+            filters &= Q(unit_type_ref_id=unit_type_id)
+
+        # Payment status filter
+        if payment_status:
+            if payment_status == 'fully_paid':
+                filters &= Q(total_paid__gte=F('base_price'))
+            elif payment_status == 'partially_paid':
+                filters &= Q(total_paid__gt=0, total_paid__lt=F('base_price'))
+            elif payment_status == 'not_paid':
+                filters &= Q(total_paid=0)
+            elif payment_status == 'overdue':
+                # Check for overdue payment schedules
+                unit_ids = PaymentSchedule.objects.filter(
+                    due_date__lt=date.today(),
+                    status__in=['pending', 'due', 'overdue']
+                ).values_list('unit_id', flat=True)
+                filters &= Q(id__in=unit_ids)
+
+        # Get sold units
+        sold_units = ProjectUnit.objects.filter(
+            filters,
+            status='sold'
+        ).select_related(
+            'client', 'project', 'unit_type_ref', 'payment_plan', 'sales_agent'
+        ).prefetch_related(
+            'payments', 'manual_payment_requests', 'payment_schedules'
+        ).order_by('-sale_date', '-created_at')
+
+        # Calculate financial metrics
+        total_sales = sold_units.aggregate(
+            total=Sum('base_price'),
+            paid=Sum('total_paid'),
+            outstanding=Sum('balance_due')
+        )
+
+        # Get all clients for filter dropdown
+        context['all_clients'] = CustomUser.objects.filter(
+            is_client=True,
+            purchased_units__isnull=False
+        ).distinct().order_by('first_name', 'last_name')
+
+        # Get all projects for filter dropdown
+        context['all_projects'] = Project.objects.filter(
+            units__status='sold'
+        ).distinct().order_by('name')
+
+        # Get all unit types for filter dropdown
+        context['all_unit_types'] = UnitType.objects.filter(
+            units__status='sold'
+        ).distinct().order_by('name')
+
+        # Get payment plans for reference
+        context['payment_plans'] = PaymentPlan.objects.filter(is_active=True)
+
+        # Add data to context
+        context['sold_units'] = sold_units
+        context['start_date'] = start_date
+        context['end_date'] = end_date
+        context['selected_client'] = client_id
+        context['selected_project'] = project_id
+        context['selected_unit_type'] = unit_type_id
+        context['selected_payment_status'] = payment_status
+        context['total_sales'] = total_sales['total'] or 0
+        context['total_paid'] = total_sales['paid'] or 0
+        context['total_outstanding'] = total_sales['outstanding'] or 0
+        context['payment_completion_rate'] = (total_sales['paid'] / total_sales['total'] * 100) if total_sales[
+            'total'] else 0
+
+        # Payment status distribution
+        context['payment_status_distribution'] = {
+            'fully_paid': sold_units.filter(total_paid__gte=F('base_price')).count(),
+            'partially_paid': sold_units.filter(total_paid__gt=0, total_paid__lt=F('base_price')).count(),
+            'not_paid': sold_units.filter(total_paid=0).count(),
+        }
+
+        return context
+
+
+class ExportFinancialSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """Export financial sales report to CSV or PDF"""
+    permission_required = ['estate.can_view_sales_reports']
+
+    def get(self, request, *args, **kwargs):
+        export_format = request.GET.get('format', 'csv')
+
+        if export_format == 'pdf':
+            return self.export_to_pdf(request)
+        else:
+            return self.export_to_csv(request)
+
+    def export_to_csv(self, request):
+        """Export report to CSV"""
+        # Get filter parameters
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+        client_id = request.GET.get('client')
+        project_id = request.GET.get('project')
+
+        # Build filter query (same as in main view)
+        filters = Q(status='sold')
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+            filters &= Q(sale_date__gte=start_date)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+            filters &= Q(sale_date__lte=end_date)
+
+        if client_id:
+            filters &= Q(client_id=client_id)
+
+        if project_id:
+            filters &= Q(project_id=project_id)
+
+        # Get sold units
+        sold_units = ProjectUnit.objects.filter(filters).select_related(
+            'client', 'project', 'unit_type_ref', 'payment_plan'
+        ).order_by('-sale_date')
+
+        # Create HTTP response
+        response = HttpResponse(content_type='text/csv')
+        filename = f"financial_sales_report_{date.today()}.csv"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+        writer = csv.writer(response)
+
+        # Write header
+        writer.writerow(['FINANCIAL SALES REPORT'])
+        writer.writerow(['Generated:', datetime.now().strftime('%Y-%m-%d %H:%M:%S')])
+        if start_date or end_date:
+            writer.writerow(['Period:',
+                             f'{start_date} to {end_date}' if start_date and end_date else f'Up to {end_date}' if end_date else f'From {start_date}'])
+        writer.writerow([])
+
+        # Write column headers
+        writer.writerow([
+            'Sale Date', 'Client', 'Project', 'Unit Number', 'Unit Type',
+            'Size (sqft)', 'Price/sqft', 'Base Price', 'Payment Plan',
+            'Advance Paid', 'Total Paid', 'Balance Due', 'Payment Status',
+            'Last Payment Date', 'Sales Agent'
+        ])
+
+        # Write data rows
+        for unit in sold_units:
+            # Calculate price per sqft
+            price_per_sqft = unit.price_per_spft if unit.price_per_spft > 0 else (
+                unit.base_price / unit.unit_area_sqft if unit.unit_area_sqft > 0 else 0)
+
+            # Determine payment status
+            if unit.total_paid >= unit.base_price:
+                payment_status = 'Fully Paid'
+            elif unit.total_paid > 0:
+                payment_status = 'Partially Paid'
+            else:
+                payment_status = 'Not Paid'
+
+            # Get last payment date
+            last_payment = unit.payments.order_by('-payment_date').first()
+            last_payment_date = last_payment.payment_date if last_payment else ''
+
+            writer.writerow([
+                unit.sale_date.strftime('%Y-%m-%d') if unit.sale_date else '',
+                unit.client.get_full_name() if unit.client else '',
+                unit.project.name if unit.project else '',
+                unit.unit_number,
+                unit.unit_type_ref.name if unit.unit_type_ref else '',
+                f"{unit.unit_area_sqft:.2f}" if unit.unit_area_sqft else '',
+                f"{price_per_sqft:.2f}",
+                f"{unit.base_price:.2f}",
+                unit.payment_plan.get_percentage_display() if unit.payment_plan else '',
+                'Yes' if unit.advance_paid else 'No',
+                f"{unit.total_paid:.2f}",
+                f"{unit.balance_due:.2f}",
+                payment_status,
+                last_payment_date.strftime('%Y-%m-%d') if last_payment_date else '',
+                unit.sales_agent.get_full_name() if unit.sales_agent else ''
+            ])
+
+        # Write summary
+        writer.writerow([])
+        writer.writerow(['SUMMARY'])
+        total_sales = sold_units.aggregate(total=Sum('base_price'), paid=Sum('total_paid'))
+        writer.writerow(['Total Sales Value:', f"{total_sales['total'] or 0:.2f}"])
+        writer.writerow(['Total Amount Paid:', f"{total_sales['paid'] or 0:.2f}"])
+        writer.writerow(['Total Outstanding:', f"{(total_sales['total'] or 0) - (total_sales['paid'] or 0):.2f}"])
+        writer.writerow(['Number of Units:', sold_units.count()])
+
+        return response
+
+    def export_to_pdf(self, request):
+        """Export report to PDF"""
+        # Get filter parameters
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+        client_id = request.GET.get('client')
+        project_id = request.GET.get('project')
+
+        # Build filter query
+        filters = Q(status='sold')
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+            filters &= Q(sale_date__gte=start_date)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+            filters &= Q(sale_date__lte=end_date)
+
+        if client_id:
+            filters &= Q(client_id=client_id)
+
+        if project_id:
+            filters &= Q(project_id=project_id)
+
+        # Get sold units
+        sold_units = ProjectUnit.objects.filter(filters).select_related(
+            'client', 'project', 'unit_type_ref', 'payment_plan'
+        ).order_by('-sale_date')
+
+        # Calculate totals
+        totals = sold_units.aggregate(
+            total_sales=Sum('base_price'),
+            total_paid=Sum('total_paid'),
+            total_outstanding=Sum('balance_due')
+        )
+
+        # Create PDF
+        buffer = BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=landscape(letter),
+                                rightMargin=72, leftMargin=72,
+                                topMargin=72, bottomMargin=72)
+
+        elements = []
+        styles = getSampleStyleSheet()
+
+        # Title
+        title_style = ParagraphStyle(
+            'CustomTitle',
+            parent=styles['Heading1'],
+            fontSize=16,
+            spaceAfter=30,
+            alignment=1  # Center alignment
+        )
+        elements.append(Paragraph("FINANCIAL SALES REPORT", title_style))
+
+        # Report info
+        info_style = ParagraphStyle(
+            'CustomInfo',
+            parent=styles['Normal'],
+            fontSize=10,
+            spaceAfter=20,
+            alignment=1
+        )
+
+        info_text = f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}<br/>"
+        if start_date or end_date:
+            period = f"{start_date} to {end_date}" if start_date and end_date else f"Up to {end_date}" if end_date else f"From {start_date}"
+            info_text += f"Period: {period}<br/>"
+        info_text += f"Total Units: {sold_units.count()}"
+
+        elements.append(Paragraph(info_text, info_style))
+        elements.append(Spacer(1, 20))
+
+        # Create table data
+        table_data = []
+
+        # Table headers
+        headers = [
+            'Sale Date', 'Client', 'Project', 'Unit', 'Type',
+            'Size (sqft)', 'Price/sqft', 'Base Price', 'Paid', 'Due', 'Status'
+        ]
+        table_data.append(headers)
+
+        # Table rows
+        for unit in sold_units:
+            price_per_sqft = unit.price_per_spft if unit.price_per_spft > 0 else (
+                unit.base_price / unit.unit_area_sqft if unit.unit_area_sqft > 0 else 0)
+
+            if unit.total_paid >= unit.base_price:
+                payment_status = 'Fully Paid'
+            elif unit.total_paid > 0:
+                payment_status = 'Partially Paid'
+            else:
+                payment_status = 'Not Paid'
+
+            row = [
+                unit.sale_date.strftime('%Y-%m-%d') if unit.sale_date else '',
+                unit.client.get_full_name() if unit.client else '',
+                unit.project.name if unit.project else '',
+                unit.unit_number,
+                unit.unit_type_ref.name if unit.unit_type_ref else '',
+                f"{unit.unit_area_sqft:.2f}" if unit.unit_area_sqft else '',
+                f"{price_per_sqft:.2f}",
+                f"ETB {unit.base_price:,.2f}",
+                f"ETB {unit.total_paid:,.2f}",
+                f"ETB {unit.balance_due:,.2f}",
+                payment_status
+            ]
+            table_data.append(row)
+
+        # Create table
+        table = Table(table_data, repeatRows=1)
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+            ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
+            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 1), (-1, -1), 9),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
+            ('ALIGN', (5, 1), (10, -1), 'RIGHT'),  # Right align numeric columns
+        ]))
+
+        elements.append(table)
+        elements.append(Spacer(1, 30))
+
+        # Summary section
+        summary_style = ParagraphStyle(
+            'CustomSummary',
+            parent=styles['Heading2'],
+            fontSize=12,
+            spaceAfter=10
+        )
+        elements.append(Paragraph("SUMMARY", summary_style))
+
+        summary_data = [
+            ['Total Sales Value:', f"ETB {totals['total_sales'] or 0:,.2f}"],
+            ['Total Amount Paid:', f"ETB {totals['total_paid'] or 0:,.2f}"],
+            ['Total Outstanding:', f"ETB {totals['total_outstanding'] or 0:,.2f}"],
+            ['Payment Completion Rate:',
+             f"{(totals['total_paid'] / totals['total_sales'] * 100):.1f}%" if totals['total_sales'] else "0%"]
+        ]
+
+        summary_table = Table(summary_data, colWidths=[200, 150])
+        summary_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ]))
+
+        elements.append(summary_table)
+
+        # Build PDF
+        doc.build(elements)
+
+        # Get PDF value and create response
+        pdf = buffer.getvalue()
+        buffer.close()
+
+        response = HttpResponse(content_type='application/pdf')
+        filename = f"financial_sales_report_{date.today()}.pdf"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response.write(pdf)
+
+        return response
+
+
+class SalesReportAPIView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """API endpoint for sales report data (for charts)"""
+    permission_required = ['estate.can_view_sales_reports']
+
+    def get(self, request, *args, **kwargs):
+        chart_type = request.GET.get('chart', 'sales_trend')
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+
+        if start_date:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = date.today() - timedelta(days=30)
+
+        if end_date:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = date.today()
+
+        data = {}
+
+        if chart_type == 'sales_trend':
+            data = self.get_sales_trend_data(start_date, end_date)
+        elif chart_type == 'payment_status':
+            data = self.get_payment_status_data(start_date, end_date)
+        elif chart_type == 'project_performance':
+            data = self.get_project_performance_data(start_date, end_date)
+        elif chart_type == 'revenue_by_month':
+            data = self.get_revenue_by_month_data()
+
+        return JsonResponse(data)
+
+    def get_sales_trend_data(self, start_date, end_date):
+        """Get sales trend data"""
+        from django.db.models.functions import TruncDate
+
+        sales_data = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).annotate(
+            date=TruncDate('sale_date')
+        ).values('date').annotate(
+            units=Count('id'),
+            revenue=Sum('base_price'),
+            collections=Sum('total_paid')
+        ).order_by('date')
+
+        return {
+            'labels': [item['date'].strftime('%Y-%m-%d') for item in sales_data],
+            'units': [item['units'] for item in sales_data],
+            'revenue': [float(item['revenue'] or 0) for item in sales_data],
+            'collections': [float(item['collections'] or 0) for item in sales_data]
+        }
+
+    def get_payment_status_data(self, start_date, end_date):
+        """Get payment status distribution"""
+        sold_units = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        )
+
+        fully_paid = sold_units.filter(total_paid__gte=F('base_price')).count()
+        partially_paid = sold_units.filter(total_paid__gt=0, total_paid__lt=F('base_price')).count()
+        not_paid = sold_units.filter(total_paid=0).count()
+
+        return {
+            'labels': ['Fully Paid', 'Partially Paid', 'Not Paid'],
+            'data': [fully_paid, partially_paid, not_paid],
+            'colors': ['#28a745', '#ffc107', '#dc3545']
+        }
+
+    def get_project_performance_data(self, start_date, end_date):
+        """Get sales performance by project"""
+        project_data = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__range=[start_date, end_date]
+        ).values('project__name').annotate(
+            units=Count('id'),
+            revenue=Sum('base_price'),
+            collections=Sum('total_paid'),
+            outstanding=Sum('balance_due')
+        ).order_by('-revenue')[:10]
+
+        return {
+            'labels': [item['project__name'] for item in project_data],
+            'revenue': [float(item['revenue'] or 0) for item in project_data],
+            'collections': [float(item['collections'] or 0) for item in project_data],
+            'outstanding': [float(item['outstanding'] or 0) for item in project_data]
+        }
+
+    def get_revenue_by_month_data(self):
+        """Get revenue data by month for the last 12 months"""
+        from django.db.models.functions import TruncMonth
+
+        twelve_months_ago = date.today() - timedelta(days=365)
+
+        monthly_data = ProjectUnit.objects.filter(
+            status='sold',
+            sale_date__gte=twelve_months_ago
+        ).annotate(
+            month=TruncMonth('sale_date')
+        ).values('month').annotate(
+            revenue=Sum('base_price'),
+            collections=Sum('total_paid')
+        ).order_by('month')
+
+        return {
+            'labels': [item['month'].strftime('%b %Y') for item in monthly_data],
+            'revenue': [float(item['revenue'] or 0) for item in monthly_data],
+            'collections': [float(item['collections'] or 0) for item in monthly_data]
+        }
+
+
+class InventoryReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Inventory Report - Simple unit listing with status"""
+    template_name = 'estate/inventory_reports/inventory_report.html'
+    permission_required = ['estate.view_projectunit']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Get filter parameters
+        project_id = self.request.GET.get('project')
+        unit_type_id = self.request.GET.get('unit_type')
+        floor_number = self.request.GET.get('floor_number')
+        status = self.request.GET.get('status')
+        block_number = self.request.GET.get('block_number')
+
+        # Build filter query
+        filters = Q()
+
+        if project_id:
+            filters &= Q(project_id=project_id)
+
+        if unit_type_id:
+            filters &= Q(unit_type_ref_id=unit_type_id)
+
+        if floor_number:
+            filters &= Q(floor_number=floor_number)
+
+        if status:
+            filters &= Q(status=status)
+
+        if block_number:
+            filters &= Q(block_number__icontains=block_number)
+
+        # Get all units with filters
+        units = ProjectUnit.objects.filter(filters).select_related(
+            'project', 'unit_type_ref', 'client', 'sales_agent'
+        ).order_by('project__name', 'block_number', 'floor_number', 'unit_number')
+
+        # Get summary statistics
+        total_units = units.count()
+        available_units = units.filter(status='available').count()
+        sold_units = units.filter(status='sold').count()
+        reserved_units = units.filter(status='reserved').count()
+
+        # Get unique floor numbers for filter dropdown
+        floor_numbers = ProjectUnit.objects.filter(
+            project_id=project_id if project_id else None
+        ).values_list('floor_number', flat=True).distinct().order_by('floor_number')
+
+        # Get unique block numbers for filter dropdown
+        block_numbers = ProjectUnit.objects.filter(
+            project_id=project_id if project_id else None
+        ).exclude(block_number='').values_list('block_number', flat=True).distinct().order_by('block_number')
+
+        # Get all projects for filter dropdown
+        context['all_projects'] = Project.objects.filter(
+            is_active=True
+        ).order_by('name')
+
+        # Get all unit types for filter dropdown
+        context['all_unit_types'] = UnitType.objects.filter(
+            is_active=True
+        ).order_by('name')
+
+        # Add data to context
+        context['units'] = units
+        context['total_units'] = total_units
+        context['available_units'] = available_units
+        context['sold_units'] = sold_units
+        context['reserved_units'] = reserved_units
+        context['floor_numbers'] = floor_numbers
+        context['block_numbers'] = block_numbers
+        context['selected_project'] = project_id
+        context['selected_unit_type'] = unit_type_id
+        context['selected_floor'] = floor_number
+        context['selected_status'] = status
+        context['selected_block'] = block_number
+
+        # Status options for filter
+        context['status_options'] = [
+            ('available', 'Available'),
+            ('sold', 'Sold'),
+            ('reserved', 'Reserved'),
+            ('under_construction', 'Under Construction'),
+            ('completed', 'Completed'),
+            ('rented', 'Rented'),
+        ]
+
+        return context
+
+
+class ExportInventoryReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Export inventory report to CSV"""
+    permission_required = ['estate.view_projectunit']
+
+    def get(self, request, *args, **kwargs):
+        # Get filter parameters
+        project_id = request.GET.get('project')
+        unit_type_id = request.GET.get('unit_type')
+        floor_number = request.GET.get('floor_number')
+        status = request.GET.get('status')
+
+        # Build filter query
+        filters = Q()
+
+        if project_id:
+            filters &= Q(project_id=project_id)
+
+        if unit_type_id:
+            filters &= Q(unit_type_ref_id=unit_type_id)
+
+        if floor_number:
+            filters &= Q(floor_number=floor_number)
+
+        if status:
+            filters &= Q(status=status)
+
+        # Get units
+        units = ProjectUnit.objects.filter(filters).select_related(
+            'project', 'unit_type_ref', 'client'
+        ).order_by('project__name', 'block_number', 'floor_number', 'unit_number')
+
+        # Create CSV response
+        response = HttpResponse(content_type='text/csv')
+        filename = f"inventory_report_{date.today()}.csv"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+        writer = csv.writer(response)
+
+        # Write header
+        writer.writerow(['INVENTORY REPORT'])
+        writer.writerow(['Generated:', datetime.now().strftime('%Y-%m-%d %H:%M:%S')])
+        writer.writerow(['Total Units:', units.count()])
+        writer.writerow([])
+
+        # Write column headers
+        writer.writerow([
+            'No.', 'Project', 'Block', 'Floor', 'Unit Number', 'Unit Type',
+            'Size (sqft)', 'Base Price', 'Status', 'Client', 'Sales Agent',
+            'Sale Date', 'Created Date'
+        ])
+
+        # Write data rows
+        for index, unit in enumerate(units, 1):
+            writer.writerow([
+                index,
+                unit.project.name if unit.project else '',
+                unit.block_number,
+                unit.floor_number,
+                unit.unit_number,
+                unit.unit_type_ref.name if unit.unit_type_ref else '',
+                f"{unit.unit_area_sqft:.2f}" if unit.unit_area_sqft else '',
+                f"{unit.base_price:.2f}" if unit.base_price else '',
+                unit.get_status_display(),
+                unit.client.get_full_name() if unit.client else '',
+                unit.sales_agent.get_full_name() if unit.sales_agent else '',
+                unit.sale_date.strftime('%Y-%m-%d') if unit.sale_date else '',
+                unit.created_at.strftime('%Y-%m-%d') if unit.created_at else ''
+            ])
+
+        # Write summary
+        writer.writerow([])
+        writer.writerow(['SUMMARY'])
+        writer.writerow(['Total Units:', units.count()])
+        writer.writerow(['Available:', units.filter(status='available').count()])
+        writer.writerow(['Sold:', units.filter(status='sold').count()])
+        writer.writerow(['Reserved:', units.filter(status='reserved').count()])
+        writer.writerow(['Under Construction:', units.filter(status='under_construction').count()])
+
+        return response
+
+
+@login_required
+@require_GET
+def get_project_floors(request, project_id):
+    """Get unique floor numbers for a project"""
+    floors = ProjectUnit.objects.filter(
+        project_id=project_id
+    ).values_list('floor_number', flat=True).distinct().order_by('floor_number')
+
+    return JsonResponse({'floors': list(floors)})
+
+
+@login_required
+@require_GET
+def get_project_blocks(request, project_id):
+    """Get unique block numbers for a project"""
+    blocks = ProjectUnit.objects.filter(
+        project_id=project_id
+    ).exclude(block_number='').values_list('block_number', flat=True).distinct().order_by('block_number')
+
+    return JsonResponse({'blocks': list(blocks)})
+
+
+class UserProfileView(LoginRequiredMixin, DetailView):
+    """User profile view for staff users"""
+    model = CustomUser
+    template_name = 'estate/users/profile.html'
+    context_object_name = 'profile_user'
+
+    def get_object(self):
+        # Users can view their own profile or admins can view any
+        if self.kwargs.get('pk'):
+            return get_object_or_404(CustomUser, pk=self.kwargs['pk'])
+        return self.request.user
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.get_object()
+
+        # Only show tasks and projects for staff users (not clients)
+        if not user.is_client:
+            # Get assigned tasks
+            context['assigned_tasks'] = ProjectTask.objects.filter(
+                assigned_to=user
+            ).select_related('project').order_by('-start_date')[:10]
+
+            context['assigned_tasks_count'] = ProjectTask.objects.filter(
+                assigned_to=user
+            ).count()
+
+            # Get created tasks
+            context['created_tasks'] = ProjectTask.objects.filter(
+                created_by=user
+            ).select_related('project').order_by('-created_at')[:5]
+
+            context['created_tasks_count'] = ProjectTask.objects.filter(
+                created_by=user
+            ).count()
+
+            # Get created projects
+            context['created_projects'] = Project.objects.filter(
+                created_by=user
+            ).order_by('-created_at')[:10]
+
+            context['created_projects_count'] = Project.objects.filter(
+                created_by=user
+            ).count()
+
+        # Check if user can edit this profile
+        context['can_edit'] = self.request.user == user or self.request.user.has_perm('auth.change_user')
+
+        return context
+
+    def test_func(self):
+        # Users can view their own profile or admins can view any
+        user = self.get_object()
+        return self.request.user == user or self.request.user.has_perm('auth.view_user')
+
+
+class UserProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, UpdateView):
+    """Update user profile - only editable fields"""
+    model = CustomUser
+    form_class = UserProfileUpdateForm
+    template_name = 'estate/users/profile_update.html'
+    success_url = reverse_lazy('user_profile')
+    success_message = "Your profile has been updated successfully."
+
+    def get_object(self):
+        # Users can only update their own profile
+        if self.kwargs.get('pk'):
+            # Check if user is trying to edit their own profile or has permission
+            user = get_object_or_404(CustomUser, pk=self.kwargs['pk'])
+            if self.request.user != user and not self.request.user.has_perm('auth.change_user'):
+                raise PermissionDenied("You can only edit your own profile.")
+            return user
+        return self.request.user
+
+    def test_func(self):
+        # Users can edit their own profile or admins can edit any
+        user = self.get_object()
+        return self.request.user == user or self.request.user.has_perm('auth.change_user')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs

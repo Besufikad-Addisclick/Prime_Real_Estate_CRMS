@@ -5,7 +5,7 @@ from django.utils.html import format_html
 from django.urls import reverse
 from .models import (
     CustomUser, Project, ProjectTask, TaskList, TaskTemplate,
-    ProjectDocument, ProjectPhoto, Country, City, Area
+    ProjectDocument, ProjectPhoto, Country, City, Area, CommissionType
 )
 
 
@@ -295,6 +295,12 @@ class ProjectPhotoAdmin(admin.ModelAdmin):
     list_select_related = ('project',)
     date_hierarchy = 'uploaded_at'
 
+
+@admin.register(CommissionType)
+class CommissionTypeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'commission_type', 'percentage', 'is_active')
+    list_filter = ('commission_type', 'is_active')
+    search_fields = ('name', 'description')
 
 # ==================== REGISTER ALL MODELS ====================
 # User Management

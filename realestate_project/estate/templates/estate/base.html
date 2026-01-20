@@ -938,6 +938,102 @@
 .timeline-content {
     padding-left: 15px;
 }
+        /* Add to your base CSS */
+.notification-bell {
+    position: relative;
+    cursor: pointer;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #dc3545;
+    color: white;
+    border-radius: 50%;
+    font-size: 11px;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notification-dropdown {
+    width: 300px;
+}
+
+.notification-header {
+    padding: 10px 15px;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.notification-list {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    padding: 10px 15px;
+    border-bottom: 1px solid #f8f9fa;
+    color: #212529;
+    text-decoration: none;
+}
+
+.notification-item:hover {
+    background-color: #f8f9fa;
+}
+
+.notification-item.unread {
+    background-color: #f0f7ff;
+}
+
+.notification-icon {
+    color: #ffc107;
+}
+
+.notification-content {
+    flex: 1;
+}
+
+.notification-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+}
+
+.notification-message {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-bottom: 2px;
+}
+
+.notification-time {
+    font-size: 0.75rem;
+}
+
+.notification-dot {
+    align-self: center;
+}
+
+.notification-footer {
+    padding: 10px 15px;
+    border-top: 1px solid #dee2e6;
+    text-align: center;
+}
+
+.view-all-btn {
+    color: #0d6efd;
+    text-decoration: none;
+    font-size: 0.85rem;
+}
+
+.view-all-btn:hover {
+    text-decoration: underline;
+}
     </style>
 
     {% block extra_css %}{% endblock %}
@@ -963,12 +1059,61 @@
 
                 <div class="header-right">
                     <!-- Notification Bell -->
-                    <div class="notification-bell">
-                        <i class="fas fa-bell"></i>
-                        {% get_notification_count request.user as notification_count %}
-                        {% if notification_count > 0 %}
-                        <span class="notification-badge">{{ notification_count }}</span>
-                        {% endif %}
+                    <div class="notification-bell dropdown">
+                        <a href="#" class="dropdown-toggle" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_notification_count > 0 %}
+                            <span class="notification-badge">{{ unread_notification_count }}</span>
+                            {% endif %}
+                        </a>
+
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown">
+                            <div class="notification-header">
+                                <h6 class="mb-0">Notifications</h6>
+                                {% if unread_notification_count > 0 %}
+                                <a href="#" class="text-primary small mark-all-read">Mark all read</a>
+                                {% endif %}
+                            </div>
+
+                            <div class="notification-list">
+                                {% if recent_notifications %}
+                                    {% for notification in recent_notifications %}
+                                    <a href="{% if notification.lead %}{% url 'lead_detail' pk=notification.lead.id %}{% else %}#{% endif %}"
+                                       class="dropdown-item notification-item {% if not notification.is_read %}unread{% endif %}"
+                                       data-notification-id="{{ notification.id }}">
+                                        <div class="d-flex">
+                                            <div class="notification-icon me-3">
+                                                <i class="fas fa-bell text-{% if notification.lead %}warning{% else %}info{% endif %}"></i>
+                                            </div>
+                                            <div class="notification-content">
+                                                <div class="notification-title">{{ notification.title }}</div>
+                                                <div class="notification-message">{{ notification.message|truncatechars:50 }}</div>
+                                                <div class="notification-time text-muted small">
+                                                    {{ notification.created_at|timesince }} ago
+                                                </div>
+                                            </div>
+                                            {% if not notification.is_read %}
+                                            <div class="notification-dot ms-auto">
+                                                <span class="badge bg-danger rounded-circle" style="width: 8px; height: 8px;"></span>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </a>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="dropdown-item text-center py-3">
+                                        <i class="fas fa-bell-slash fa-2x text-muted mb-2"></i>
+                                        <p class="mb-0 text-muted">No notifications</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="notification-footer">
+                                <a href="#" class="view-all-btn" data-bs-toggle="modal" data-bs-target="#allNotificationsModal">
+                                    <i class="fas fa-eye me-1"></i> View All
+                                </a>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Quick Add Dropdown -->
@@ -1017,7 +1162,7 @@
                             {% if is_client %}
                             <li><a class="dropdown-item" href="{% url 'client_profile' %}"><i class="fas fa-user me-2"></i> Profile</a></li>
                             {% else %}
-                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> Profile</a></li>
+                            <li><a class="dropdown-item" href="{% url 'user_profile' %}"><i class="fas fa-user me-2"></i> Profile</a></li>
                             {% endif %}
 
                             <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> Settings</a></li>
@@ -1038,6 +1183,55 @@
                     </div>
                 </div>
             </header>
+
+            <!-- Add this modal to your base template -->
+<div class="modal fade" id="allNotificationsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-bell me-2"></i>All Notifications</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="list-group">
+                    {% for notification in request.user.notifications.all|slice:":20" %}
+                    <div class="list-group-item {% if not notification.is_read %}list-group-item-light{% endif %}">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                <h6 class="mb-1">{{ notification.title }}</h6>
+                                <p class="mb-1">{{ notification.message }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ notification.created_at|date:"M d, Y H:i" }}
+                                </small>
+                            </div>
+                            <div>
+                                {% if not notification.is_read %}
+                                <button class="btn btn-sm btn-outline-primary mark-notification-read"
+                                        data-notification-id="{{ notification.id }}">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No notifications</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="markAllNotificationsRead">
+                    <i class="fas fa-check-double me-1"></i> Mark All as Read
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
             <!-- Content Wrapper -->
             <div class="content-wrapper">
@@ -1069,6 +1263,123 @@
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
+
+    <script>
+        // Add this to your base template
+document.addEventListener('DOMContentLoaded', function() {
+    // Mark single notification as read
+    document.querySelectorAll('.mark-notification-read').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const notificationId = this.dataset.notificationId;
+
+            fetch(`/notification/${notificationId}/read/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.closest('.list-group-item').classList.remove('list-group-item-light');
+                    this.remove();
+                    updateNotificationBadge();
+                }
+            });
+        });
+    });
+
+    // Mark all notifications as read in dropdown
+    document.querySelector('.mark-all-read')?.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        fetch('/notifications/mark-all-read/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove all unread indicators in dropdown
+                document.querySelectorAll('.notification-item.unread').forEach(item => {
+                    item.classList.remove('unread');
+                });
+                document.querySelectorAll('.notification-dot').forEach(dot => {
+                    dot.remove();
+                });
+
+                // Remove badge
+                const badge = document.querySelector('.notification-badge');
+                if (badge) badge.remove();
+            }
+        });
+    });
+
+    // Mark all notifications as read in modal
+    document.getElementById('markAllNotificationsRead')?.addEventListener('click', function() {
+        fetch('/notifications/mark-all-read/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove all unread indicators
+                document.querySelectorAll('.list-group-item-light').forEach(item => {
+                    item.classList.remove('list-group-item-light');
+                });
+                document.querySelectorAll('.mark-notification-read').forEach(btn => {
+                    btn.remove();
+                });
+
+                // Update badge in bell
+                const badge = document.querySelector('.notification-badge');
+                if (badge) badge.remove();
+            }
+        });
+    });
+
+    // Auto-check for new notifications every 60 seconds
+    setInterval(updateNotificationBadge, 60000);
+
+    function updateNotificationBadge() {
+        // This would ideally make an AJAX call to get updated count
+        // For simplicity, we'll just reload the page if on a non-critical page
+        if (!window.location.pathname.includes('/leads/') &&
+            !window.location.pathname.includes('/tasks/') &&
+            !window.location.pathname.includes('/projects/')) {
+            // Check if we should refresh (every 5 minutes)
+            const lastCheck = localStorage.getItem('lastNotificationCheck');
+            const now = Date.now();
+
+            if (!lastCheck || (now - parseInt(lastCheck)) > 300000) { // 5 minutes
+                localStorage.setItem('lastNotificationCheck', now);
+                // Optionally refresh the page
+                // window.location.reload();
+            }
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+    </script>
     <!-- Custom JS -->
     <script>
         // Sidebar Toggle Functionality

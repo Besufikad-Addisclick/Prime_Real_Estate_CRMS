@@ -141,21 +141,21 @@
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(28, 200, 138, 0.1);">
                                 <h6 class="text-success">Contract Amount</h6>
-                                <h3 class="fw-bold">${{ object.contract_amount|floatformat:2|intcomma }}</h3>
+                                <h3 class="fw-bold">ETB {{ object.contract_amount|floatformat:2|intcomma }}</h3>
                             </div>
                         </div>
 
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(218, 165, 32, 0.1);">
                                 <h6 class="text-warning">Paid Amount</h6>
-                                <h3 class="fw-bold">${{ object.actual_paid_amount|floatformat:2|intcomma }}</h3>
+                                <h3 class="fw-bold">ETB {{ object.actual_paid_amount|floatformat:2|intcomma }}</h3>
                             </div>
                         </div>
 
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(231, 76, 60, 0.1);">
                                 <h6 class="text-danger">Balance Due</h6>
-                                <h3 class="fw-bold">${{ object.balance_due|floatformat:2|intcomma }}</h3>
+                                <h3 class="fw-bold">ETB {{ object.balance_due|floatformat:2|intcomma }}</h3>
                             </div>
                         </div>
                     </div>
@@ -379,7 +379,7 @@
                             <div class="timeline-content">
                                 <h6 class="mb-1">Contract Started</h6>
                                 <p class="text-muted mb-1">{{ object.start_date|date:"M d, Y" }}</p>
-                                <small>Contract amount: ${{ object.contract_amount|floatformat:2|intcomma }}</small>
+                                <small>Contract amount: ETB {{ object.contract_amount|floatformat:2|intcomma }}</small>
                             </div>
                         </div>
 
@@ -391,7 +391,7 @@
                                 <p class="text-muted mb-1">
                                     {{ object.payment_date|date:"M d, Y"|default:object.updated_at|date:"M d, Y" }}
                                 </p>
-                                <small>Amount: ${{ object.actual_paid_amount|floatformat:2|intcomma }}</small>
+                                <small>Amount: ETB {{ object.actual_paid_amount|floatformat:2|intcomma }}</small>
                             </div>
                         </div>
                         {% endif %}
@@ -486,7 +486,7 @@
                                     <small class="text-muted">{{ payment.get_service_type_display }}</small>
                                 </div>
                                 <div class="text-end">
-                                    <strong class="d-block">${{ payment.contract_amount|floatformat:0|intcomma }}</strong>
+                                    <strong class="d-block">ETB {{ payment.contract_amount|floatformat:0|intcomma }}</strong>
                                     <span class="badge bg-{{ payment.get_status_color }} small">
                                         {{ payment.get_status_display }}
                                     </span>

@@ -247,9 +247,9 @@
                             <i class="fas fa-{% if task.priority == 'critical' %}exclamation-triangle{% elif task.priority == 'high' %}exclamation-circle{% elif task.priority == 'medium' %}chevron-up{% else %}chevron-down{% endif %} fa-2x text-{% if task.priority == 'critical' %}danger{% elif task.priority == 'high' %}warning{% elif task.priority == 'medium' %}info{% else %}secondary{% endif %}"></i>
                         </div>
                     </div>
-                    <h5 class="mb-1">Priority</h5>
+                    <h5 class="mb-1">Executed Amount</h5>
                     <span class="badge bg-{{ task.get_priority_class }} fs-6 px-3 py-2">
-                        {{ task.get_priority_display }}
+                        {{ task.total_expenses|format_currency }}
                     </span>
                 </div>
             </div>
@@ -257,19 +257,43 @@
 
         <!-- Budget Card -->
         <div class="col-md-6 col-lg-3 mb-4">
-            <div class="card h-100 border-left-4 border-left-info">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <div class="avatar avatar-lg bg-info-soft rounded-circle">
-                            <i class="fas fa-money-bill-wave fa-2x text-info"></i>
-                        </div>
+    <div class="card h-100 border-left-4 border-left-{{ task.get_budget_status_color }}">
+        <div class="card-body text-center">
+            <div class="mb-3">
+                <div class="avatar avatar-lg bg-{{ task.get_budget_status_color }}-soft rounded-circle">
+                    <i class="fas fa-{{ task.get_budget_status_icon }} fa-2x text-{{ task.get_budget_status_color }}"></i>
+                </div>
+            </div>
+            <h5 class="mb-1">Budget</h5>
+            <h3 class="mb-2">{{ task.allocated_budget|format_currency }}</h3>
+            <div class="mb-3">
+                <span class="badge bg-{{ task.get_budget_status_color }}">
+                    {{ task.budget_utilization_percentage|floatformat:1 }}% Used
+                </span>
+            </div>
+
+            <!-- Budget breakdown -->
+            <div class="small">
+                <div class="row g-2 mb-2">
+                    <div class="col-12">
+                        <span class="badge bg-success w-100 py-1">
+                            <i class="fas fa-coins me-1"></i>
+                            Spent: {{ task.total_expenses|format_currency }}
+                        </span>
                     </div>
-                    <h5 class="mb-1">Budget</h5>
-                    <h3 class="mb-2">{{ task.allocated_budget|format_currency }}</h3>
-                    <small class="text-muted">Allocated Budget</small>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12">
+                        <span class="badge bg-info w-100 py-1">
+                            <i class="fas fa-piggy-bank me-1"></i>
+                            Remaining: {{ task.remaining_budget|format_currency }}
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
+</div>
 
         <!-- Task Weight Card -->
         <div class="col-md-6 col-lg-3 mb-4">
@@ -358,60 +382,152 @@
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Payment Trigger Information -->
-        {% if task.payment_trigger %}
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100 border-left-4 border-left-info">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0">
-                        <i class="fas fa-money-bill-wave me-2"></i>Payment Trigger
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="row mb-4">
-                        <div class="col-md-6 mb-3">
-                            <h6 class="text-muted mb-1"><i class="fas fa-tag me-1"></i> Trigger Name</h6>
-                            <h5 class="mb-0">{{ task.payment_trigger.name }}</h5>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <h6 class="text-muted mb-1"><i class="fas fa-cogs me-1"></i> Trigger Type</h6>
-                            <span class="badge bg-info fs-6 px-3 py-2">
-                                {{ task.payment_trigger.get_trigger_type_display }}
-                            </span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <h6 class="text-muted mb-1"><i class="fas fa-percentage me-1"></i> Payment Percentage</h6>
-                            <h4 class="mb-0 text-primary">{{ task.payment_trigger.payment_percentage }}%</h4>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <h6 class="text-muted mb-1"><i class="fas fa-check-circle me-1"></i> Status</h6>
-                            {% if task.is_completed %}
-                            <span class="badge bg-success fs-6 px-3 py-2">Triggered</span>
-                            <small class="d-block text-muted mt-1">Payment requests generated</small>
-                            {% else %}
-                            <span class="badge bg-warning fs-6 px-3 py-2">Pending</span>
-                            <small class="d-block text-muted mt-1">Will trigger on completion</small>
-                            {% endif %}
-                        </div>
-                    </div>
 
-                    {% if task.is_completed %}
-                    <div class="alert alert-success">
-                        <i class="fas fa-check-circle me-2"></i>
-                        This task has triggered the payment request. Payments are now pending for affected units.
+<!-- Expense Tracking Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-money-bill-wave me-2"></i>Expense Tracking
+                </h5>
+                {% if perms.estate.add_taskexpense %}
+                <button type="button"
+                        class="btn btn-info btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#addExpenseModal">
+                    <i class="fas fa-plus me-1"></i> Add Expense
+                </button>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <!-- Budget Overview -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted mb-2">Total Budget</h6>
+                                <h3 class="text-primary mb-0">{{ task.allocated_budget|format_currency }}</h3>
+                            </div>
+                        </div>
                     </div>
-                    {% else %}
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        When this task is marked as complete, it will automatically trigger payment requests for all units in the project.
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted mb-2">Executed Amount</h6>
+                                <h3 class="{% if task.is_over_budget %}text-danger{% else %}text-success{% endif %} mb-0">
+                                    {{ task.total_expenses|format_currency }}
+                                </h3>
+                            </div>
+                        </div>
                     </div>
-                    {% endif %}
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted mb-2">Remaining</h6>
+                                <h3 class="{% if task.remaining_budget < 0 %}text-danger{% else %}text-success{% endif %} mb-0">
+                                    {{ task.remaining_budget|format_currency }}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Budget Utilization</span>
+                        <span class="fw-bold">{{ task.budget_utilization_percentage|floatformat:1 }}%</span>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar bg-{{ task.get_budget_status_color }}"
+                             role="progressbar"
+                             style="width: {{ task.budget_utilization_percentage }}%"
+                             aria-valuenow="{{ task.budget_utilization_percentage }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-1">
+                        <small class="text-muted">ETB 0</small>
+                        <small class="text-muted">{{ task.allocated_budget|format_currency }}</small>
+                    </div>
+                </div>
+
+                <!-- Expense List -->
+                <h6 class="mb-3"><i class="fas fa-list me-2"></i> Expense History</h6>
+                {% if task.expenses.all %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Expense</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Added By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in task.expenses.all %}
+                            <tr>
+                                <td>{{ expense.date|date:"M d, Y" }}</td>
+                                <td>
+                                    <strong>{{ expense.name }}</strong>
+                                    {% if expense.description %}
+                                    <br><small class="text-muted">{{ expense.description|truncatechars:50 }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ expense.get_category_display }}</span>
+                                </td>
+                                <td class="fw-bold">{{ expense.amount|format_currency }}</td>
+                                <td>{{ expense.created_by.get_full_name }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        {% if expense.receipt_image %}
+                                        <a href="{{ expense.receipt_image.url }}"
+                                           target="_blank"
+                                           class="btn btn-outline-info"
+                                           title="View Receipt">
+                                            <i class="fas fa-receipt"></i>
+                                        </a>
+                                        {% endif %}
+                                        {% if perms.estate.delete_taskexpense %}
+                                        <a href="{% url 'delete_task_expense' pk=expense.pk %}"
+                                           class="btn btn-outline-danger"
+                                           title="Delete"
+                                           onclick="return confirm('Are you sure you want to delete this expense?')">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-dark">
+                                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                <td colspan="3" class="fw-bold">{{ task.total_expenses|format_currency }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-money-bill-wave fa-3x text-muted mb-3"></i>
+                    <h5>No Expenses Recorded</h5>
+                    <p class="text-muted">Add expenses to track your budget utilization</p>
+                </div>
+                {% endif %}
             </div>
         </div>
-        {% endif %}
     </div>
+</div>
 
     <!-- Activity and Metadata -->
     <div class="row">
@@ -604,6 +720,33 @@
     </div>
 </div>
 
+
+<!-- Add this modal before the closing body tag in task_detail.html -->
+<!-- Add Expense Modal -->
+<div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'add_task_expense' pk=task.pk %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-receipt me-2"></i>Add Expense for {{ task.name }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Same form content as in task_list.html modal -->
+                    <!-- Copy the modal body from step 9 above -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info">Add Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Get the confirm button
@@ -784,6 +927,41 @@ document.addEventListener('DOMContentLoaded', function() {
         return new bootstrap.Tooltip(tooltipTriggerEl);
     });
 });
+
+
+
+// Add this to your task_detail.html script section
+document.addEventListener('DOMContentLoaded', function() {
+    // Budget warning when adding expense
+    const amountInput = document.querySelector('input[name="amount"]');
+    if (amountInput) {
+        amountInput.addEventListener('input', function() {
+            const amount = parseFloat(this.value) || 0;
+            const remaining = parseFloat("{{ task.remaining_budget }}");
+            const warningEl = document.getElementById('budgetWarning');
+
+            if (!warningEl) {
+                const warningDiv = document.createElement('div');
+                warningDiv.id = 'budgetWarning';
+                warningDiv.className = 'alert alert-warning mt-2';
+                this.parentNode.appendChild(warningDiv);
+            }
+
+            if (amount > remaining) {
+                document.getElementById('budgetWarning').innerHTML =
+                    `<i class="fas fa-exclamation-triangle me-2"></i>
+                     This expense will exceed the remaining budget by $${(amount - remaining).toFixed(2)}`;
+            } else if (amount > remaining * 0.9) {
+                document.getElementById('budgetWarning').innerHTML =
+                    `<i class="fas fa-exclamation-circle me-2"></i>
+                     This expense will use ${((amount / remaining) * 100).toFixed(1)}% of remaining budget`;
+            } else {
+                document.getElementById('budgetWarning').innerHTML = '';
+            }
+        });
+    }
+});
 </script>
+
 
 {% endblock %}

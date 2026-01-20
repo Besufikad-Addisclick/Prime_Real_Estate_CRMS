@@ -1,0 +1,44 @@
+{% extends 'estate/base.html' %}
+{% load static %}
+
+{% block title %}Delete Assignment - EstatePro{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-6 col-lg-8">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-danger">Delete Team Assignment</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
+                        <h4 class="text-gray-800">Are you sure you want to delete this assignment?</h4>
+                        <p class="text-muted">This action cannot be undone.</p>
+                    </div>
+
+                    <div class="card border-left-danger mb-4">
+                        <div class="card-body">
+                            <h6 class="font-weight-bold text-gray-800">{{ object.sales_team.name }} - {{ object.project.name }}</h6>
+                            <p class="mb-1"><strong>Assigned Date:</strong> {{ object.assigned_date|date:"F d, Y" }}</p>
+                            <p class="mb-1"><strong>Target Units:</strong> {{ object.target_units }}</p>
+                            <p class="mb-0"><strong>Units Sold:</strong> {{ object.units_sold }}</p>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="form-group text-center">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash mr-2"></i>Yes, Delete
+                            </button>
+                            <a href="{% url 'team_assignment_list' %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

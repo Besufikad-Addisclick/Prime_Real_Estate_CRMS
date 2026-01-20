@@ -88,7 +88,7 @@
 
                     <!-- Budget Status -->
                     <div class="text-end">
-                        <h5 class="text-golden">${{ total_value|floatformat:2|intcomma }}</h5>
+                        <h5 class="text-golden">ETB {{ total_value|floatformat:2|intcomma }}</h5>
                         <small class="text-muted">Total Project Value</small>
                     </div>
                 </div>
@@ -188,7 +188,7 @@
                         <i class="fas fa-dollar-sign"></i>
                     </div>
                 </div>
-                <small class="text-white-50">${{ project.spent_budget|intcomma }} of ${{ project.allocated_budget|intcomma }}</small>
+                <small class="text-white-50">ETB {{ project.spent_budget|intcomma }} of ETB {{ project.allocated_budget|intcomma }}</small>
             </div>
         </div>
     </div>
@@ -200,13 +200,13 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Total Sales</h6>
-                        <h3 class="stats-value mb-0">${{ total_sales|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ total_sales|floatformat:2|intcomma }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-shopping-cart"></i>
                     </div>
                 </div>
-                <small class="text-white-50">Potential: ${{ potential_sales|floatformat:2|intcomma }}</small>
+                <small class="text-white-50">Potential: ETB {{ potential_sales|floatformat:2|intcomma }}</small>
             </div>
         </div>
     </div>
@@ -271,7 +271,7 @@
                                 <td>{{ type.sold }}</td>
                                 <td>
                                     {% if price_range.min_price and price_range.max_price %}
-                                    ${{ price_range.min_price|floatformat:0|intcomma }} - ${{ price_range.max_price|floatformat:0|intcomma }}
+                                    ETB {{ price_range.min_price|floatformat:0|intcomma }} - ETB {{ price_range.max_price|floatformat:0|intcomma }}
                                     {% else %}
                                     -
                                     {% endif %}
@@ -310,7 +310,7 @@
                             </div>
                             <div class="text-end">
                                 <span class="badge bg-{{ unit.get_status_color }}">{{ unit.get_status_display }}</span>
-                                <p class="mb-0 text-golden">${{ unit.base_price|intcomma }}</p>
+                                <p class="mb-0 text-golden">ETB {{ unit.base_price|intcomma }}</p>
                             </div>
                         </div>
                     </div>
@@ -337,7 +337,7 @@
                                 <div>
                                     <h6 class="mb-1">Unit {{ unit.unit_number }}</h6>
                                     <p class="mb-1 small">{{ unit.get_unit_type_display }}</p>
-                                    <p class="mb-0 text-golden">${{ unit.base_price|intcomma }}</p>
+                                    <p class="mb-0 text-golden">ETB {{ unit.base_price|intcomma }}</p>
                                 </div>
                                 <a href="{% url 'projectunit_detail' unit.pk %}" class="btn btn-sm btn-outline-primary">View</a>
                             </div>

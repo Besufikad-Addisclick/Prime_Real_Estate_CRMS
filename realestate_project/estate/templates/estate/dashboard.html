@@ -1,98 +1,650 @@
 {% extends 'estate/base.html' %}
 {% load humanize %}
-{% load estate_tags %}
+{% load static %}
 
 {% block title %}Dashboard - EstatePro{% endblock %}
 {% block header_title %}Dashboard{% endblock %}
 {% block content_title %}Dashboard{% endblock %}
-{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's what's happening today.{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's your real estate overview.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom Dashboard Styles - Using your original card styles */
+    .dashboard-card {
+        border-radius: 10px;
+        border: none;
+        transition: transform 0.3s;
+        color: white;
+        min-height: 120px;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+        color: white;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card.blue {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    }
+
+    .stats-card.green {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    }
+
+    .stats-card.golden {
+        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+    }
+
+    .stats-card.purple {
+        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+    }
+
+    .stats-card.orange {
+        background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+    }
+
+    .stats-card.teal {
+        background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);
+    }
+
+    .stats-card.pink {
+        background: linear-gradient(135deg, #e83e8c 0%, #d81b60 100%);
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    /* Chart styles */
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .mini-chart-container {
+        position: relative;
+        height: 200px;
+        width: 100%;
+    }
+
+    .card-header-custom {
+        background: linear-gradient(135deg, #2c3e50, #4a6491);
+        color: white;
+        border-bottom: none;
+        padding: 1.25rem 1.5rem;
+    }
+
+    .card-header-custom h5 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* Notification badges */
+    .notification-badge {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: #e74c3c;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    /* Quick stats cards */
+    .quick-stat-card {
+        border-left: 4px solid;
+        padding: 1rem;
+        background: white;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        transition: all 0.3s;
+    }
+
+    .quick-stat-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .quick-stat-card.primary { border-left-color: #3498db; }
+    .quick-stat-card.success { border-left-color: #2ecc71; }
+    .quick-stat-card.warning { border-left-color: #f39c12; }
+    .quick-stat-card.danger { border-left-color: #e74c3c; }
+    .quick-stat-card.info { border-left-color: #17a2b8; }
+    .quick-stat-card.purple { border-left-color: #9b59b6; }
+
+    /* Schedule status colors */
+    .schedule-status {
+        font-weight: bold;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+    }
+
+    .status-due { background: #ffc107; color: #000; }
+    .status-overdue { background: #dc3545; color: white; }
+    .status-upcoming { background: #17a2b8; color: white; }
+    .status-paid { background: #28a745; color: white; }
+    .status-pending { background: #6c757d; color: white; }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .stats-value {
+            font-size: 1.5rem;
+        }
+
+        .chart-container {
+            height: 250px;
+        }
+
+        .mini-chart-container {
+            height: 180px;
+        }
+
+        .icon-circle {
+            width: 40px;
+            height: 40px;
+            font-size: 1.2rem;
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<!-- Stats Cards Row -->
+<!-- Main Stats Row - Using YOUR original style -->
 <div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card golden">
-            <div class="stats-icon">
-                <i class="fas fa-building"></i>
+    <!-- Total Projects -->
+<!--    <div class="col-xl-3 col-md-6 mb-4">-->
+<!--        <div class="card stats-card blue h-100">-->
+<!--            <div class="card-body">-->
+<!--                <div class="d-flex justify-content-between align-items-center">-->
+<!--                    <div>-->
+<!--                        <h6 class="stats-label">Total Projects</h6>-->
+<!--                        <h3 class="stats-value mb-0">{{ total_projects|intcomma }}</h3>-->
+<!--                        <div class="d-flex mt-2">-->
+<!--                            <small class="me-3">-->
+<!--                                <i class="fas fa-circle text-white"></i> Active: {{ active_projects }}-->
+<!--                            </small>-->
+<!--                            <small>-->
+<!--                                <i class="fas fa-check-circle text-white"></i> Completed: {{ completed_projects }}-->
+<!--                            </small>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                    <div class="icon-circle">-->
+<!--                        <i class="fas fa-building"></i>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--        </div>-->
+<!--    </div>-->
+
+    <!-- Main Stats Row - Updated to match your example template style -->
+<div class="row mb-4">
+    <!-- Total Units -->
+    <div class="col-md-3 mb-4">
+        <div class="card border-primary">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Total Units</h6>
+                <h3 class="card-text text-dark">{{ total_units|intcomma }}</h3>
+                <div class="mt-2">
+                    <small class="text-muted me-3">
+                        <i class="fas fa-home me-1"></i> Sold: {{ sold_units }}
+                    </small>
+                    <small class="text-muted">
+                        <i class="fas fa-clock me-1"></i> Available: {{ available_units }}
+                    </small>
+                </div>
             </div>
-            <div class="stats-value">{{ total_projects|default:"0" }}</div>
-            <div class="stats-label">Total Projects</div>
         </div>
     </div>
 
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card blue">
-            <div class="stats-icon">
-                <i class="fas fa-tasks"></i>
+    <!-- Payment Overview -->
+    <div class="col-md-3 mb-4">
+        <div class="card border-success">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Payment Collections</h6>
+                <h3 class="card-text text-dark">ETB {{ total_collected|floatformat:2|intcomma }}</h3>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="fas fa-check me-1"></i> Today: ETB {{ collected_today|floatformat:2|intcomma }}
+                    </small>
+                </div>
             </div>
-            <div class="stats-value">{{ active_tasks|default:"0" }}</div>
-            <div class="stats-label">Active Tasks</div>
         </div>
     </div>
 
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card green">
-            <div class="stats-icon">
-                <i class="fas fa-users"></i>
+    <!-- Outstanding Payments -->
+    <div class="col-md-3 mb-4">
+        <div class="card border-warning">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Outstanding Payments</h6>
+                <h3 class="card-text text-dark">ETB {{ total_outstanding|floatformat:2|intcomma }}</h3>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="fas fa-exclamation-circle me-1"></i> Overdue: {{ overdue_payments_count }}
+                    </small>
+                </div>
             </div>
-            <div class="stats-value">{{ total_users|default:"0" }}</div>
-            <div class="stats-label">Total Users</div>
         </div>
     </div>
 
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card orange">
-            <div class="stats-icon">
-                <i class="fas fa-exclamation-triangle"></i>
+    <!-- Schedule Payments -->
+    <div class="col-md-3 mb-4">
+        <div class="card border-info">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Scheduled Payments</h6>
+                <h3 class="card-text text-dark">ETB {{ total_schedule_amount|floatformat:2|intcomma }}</h3>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="fas fa-calendar me-1"></i> Upcoming: {{ upcoming_schedules_count }}
+                    </small>
+                </div>
             </div>
-            <div class="stats-value">{{ overdue_tasks|default:"0" }}</div>
-            <div class="stats-label">Overdue Tasks</div>
         </div>
     </div>
 </div>
 
+<!-- Second Row - Additional Stats -->
+<div class="row mb-4">
+    <!-- Leads Overview -->
+<!--    <div class="col-xl-3 col-md-6 mb-4">-->
+<!--        <div class="card stats-card orange h-100">-->
+<!--            <div class="card-body">-->
+<!--                <div class="d-flex justify-content-between align-items-center">-->
+<!--                    <div>-->
+<!--                        <h6 class="stats-label">Total Leads</h6>-->
+<!--                        <h3 class="stats-value mb-0">{{ total_leads|intcomma }}</h3>-->
+<!--                        <div class="d-flex mt-2">-->
+<!--                            <small class="me-3">-->
+<!--                                <i class="fas fa-user-plus text-white"></i> New: {{ new_leads_today }}-->
+<!--                            </small>-->
+<!--                            <small>-->
+<!--                                <i class="fas fa-percentage text-white"></i> Rate: {{ lead_conversion_rate }}%-->
+<!--                            </small>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                    <div class="icon-circle">-->
+<!--                        <i class="fas fa-users"></i>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--        </div>-->
+<!--    </div>-->
+
+
+
+    <!-- Total Sales Value -->
+
+</div>
+
+<!-- Charts Row - RESTORED Sales Performance and Task Completion Charts -->
+<!-- Charts Row - RESTORED Sales Performance and Task Completion Charts -->
+<div class="row mb-4">
+    <!-- Sales Performance Chart (Line Chart) -->
+    <div class="col-xl-6 col-lg-12 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-header card-header-custom">
+                <h5><i class="fas fa-chart-line"></i> Sales Performance (Last 7 Days)</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesPerformanceChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-4">
+                        <div class="text-primary">
+                            <h5>{{ units_sold_today|default:"0" }}</h5>
+                            <small>Today's Units Sold</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-success">
+                            <h5>{{ units_sold_week|default:"0" }}</h5>
+                            <small>This Week Units Sold</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-warning">
+                            <h5>{{ units_sold_month|default:"0" }}</h5>
+                            <small>This Month Units Sold</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Completion Chart (Column Chart) -->
+    <div class="col-xl-6 col-lg-12 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-header card-header-custom">
+                <h5><i class="fas fa-chart-bar"></i> Task Completion Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="taskCompletionChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-4">
+                        <div class="text-success">
+                            <h5>{{ completed_tasks|default:"0" }}</h5>
+                            <small>Completed Tasks</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-warning">
+                            <h5>{{ in_progress_tasks|default:"0" }}</h5>
+                            <small>In Progress Tasks</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-danger">
+                            <h5>{{ overdue_tasks|default:"0" }}</h5>
+                            <small>Overdue Tasks</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- More Charts Row -->
+<div class="row mb-4">
+    <!-- Unit Status Distribution -->
+    <div class="col-xl-6 col-lg-12 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-header card-header-custom">
+                <h5><i class="fas fa-chart-pie"></i> Unit Status Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="mini-chart-container">
+                    <canvas id="unitStatusChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-3">
+                        <div class="text-success">
+                            <h5>{{ sold_units|default:"0" }}</h5>
+                            <small>Sold Units</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-primary">
+                            <h5>{{ available_units|default:"0" }}</h5>
+                            <small>Available Units</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-warning">
+                            <h5>{{ reserved_units|default:"0" }}</h5>
+                            <small>Reserved Units</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-info">
+                            <h5>{{ under_construction_units|default:"0" }}</h5>
+                            <small>Under Construction</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Status -->
+    <div class="col-xl-6 col-lg-12 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-header card-header-custom">
+                <h5><i class="fas fa-credit-card"></i> Payment Status Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="mini-chart-container">
+                    <canvas id="paymentStatusChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-3">
+                        <div class="text-success">
+                            <h5>{{ paid_payments_count|default:"0" }}</h5>
+                            <small>Paid Payments</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-warning">
+                            <h5>{{ pending_payments_count|default:"0" }}</h5>
+                            <small>Pending Payments</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-danger">
+                            <h5>{{ overdue_payments_count|default:"0" }}</h5>
+                            <small>Overdue Payments</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-info">
+                            <h5>{{ sent_payments_count|default:"0" }}</h5>
+                            <small>Sent Payments</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Payments & Upcoming Due Dates -->
+<div class="row mb-4">
+    <!-- Upcoming Payment Schedules -->
+    <div class="col-lg-6 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-calendar-day"></i> Upcoming Payment Schedules</h5>
+                <span class="badge bg-warning">{{ upcoming_schedules_count }} upcoming</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Unit</th>
+                                <th>Amount</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in upcoming_schedules %}
+                            <tr>
+                                <td>
+                                    <small>{{ schedule.client.get_full_name|truncatechars:15 }}</small>
+                                </td>
+                                <td>
+                                    <small>{{ schedule.unit.unit_number }}</small>
+                                </td>
+                                <td>
+                                    <strong>ETB {{ schedule.amount|floatformat:2|intcomma }}</strong>
+                                </td>
+                                <td>
+                                    {{ schedule.due_date|date:"M d, Y" }}
+                                    <br>
+                                    <small class="text-muted">{{ schedule.days_remaining }} days</small>
+                                </td>
+                                <td>
+                                    <span class="schedule-status status-{{ schedule.status_class }}">
+                                        {{ schedule.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3">
+                                    <i class="fas fa-calendar-check fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">No upcoming payment schedules</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if total_schedule_count > 5 %}
+                <div class="text-center mt-2">
+                    <a href="{% url 'payment_schedule_list' %}" class="btn btn-sm btn-outline-primary">
+                        View All Schedules ({{ total_schedule_count }})
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Payments -->
+    <div class="col-lg-6 mb-4">
+        <div class="card dashboard-card border-danger">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Overdue Payments</h5>
+                <span class="badge bg-white text-danger">{{ overdue_payments_list|length }}</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Client</th>
+                                <th>Amount Due</th>
+                                <th>Overdue By</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in overdue_payments_list %}
+                            <tr class="{% if payment.days_overdue > 30 %}table-danger{% elif payment.days_overdue > 15 %}table-warning{% endif %}">
+                                <td>
+                                    <small>{{ payment.reference_number }}</small>
+                                </td>
+                                <td>
+                                    <small>{{ payment.client.get_full_name|truncatechars:15 }}</small>
+                                </td>
+                                <td>
+                                    <strong>ETB {{ payment.outstanding_amount|floatformat:2|intcomma }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-danger">
+                                        {{ payment.days_overdue }} days
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'manual_payment_request_detail' payment.pk %}"
+                                       class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3">
+                                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                    <p class="text-muted mb-0">No overdue payments</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if overdue_payments_list|length > 0 %}
+                <div class="text-center mt-2">
+                    <a href="{% url 'manual_payment_request_list' %}?is_overdue=on" class="btn btn-sm btn-danger">
+                        <i class="fas fa-exclamation-circle me-1"></i> View All Overdue
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activities & Alerts -->
 <div class="row">
     <!-- Recent Projects -->
-    <div class="col-xl-8 col-lg-7">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-project-diagram"></i> Recent Projects
-                </h5>
+    <div class="col-lg-8 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-project-diagram"></i> Projects</h5>
+                <a href="{% url 'project_list' %}" class="btn btn-sm btn-light">View All</a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead>
                             <tr>
-                                <th>Code</th>
-                                <th>Project Name</th>
+                                <th>Project</th>
                                 <th>Progress</th>
+                                <th>Units</th>
                                 <th>Status</th>
-                                <th>Actions</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {% for project in recent_projects|slice:":5" %}
+                            {% for project in recent_projects %}
                             <tr>
-                                <td><strong>{{ project.code }}</strong></td>
                                 <td>
-                                    <a href="{% url 'project_detail' project.pk %}" class="text-decoration-none">
-                                        {{ project.name|truncatechars:30 }}
-                                    </a>
-                                    <br>
-                                    <small class="text-muted">{{ project.project_type|title }}</small>
+                                    <strong>{{ project.code }}</strong><br>
+                                    <small class="text-muted">{{ project.name|truncatechars:25 }}</small>
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center">
-                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                            <div class="progress-bar bg-{{ project.overall_progress|progress_color }}"
-                                                 role="progressbar"
+                                        <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                            <div class="progress-bar bg-success"
                                                  style="width: {{ project.overall_progress }}%">
                                             </div>
                                         </div>
-                                        <span class="fw-bold">{{ project.overall_progress|floatformat:1 }}%</span>
+                                        <small>{{ project.overall_progress|floatformat:0 }}%</small>
                                     </div>
+                                </td>
+                                <td>
+                                    <!-- Use annotated fields instead of property -->
+                                    <small>{{ project.units_sold_count }}/{{ project.total_units_count }} sold</small>
+                                    <br>
+                                    <small class="text-muted">ETB {{ project.total_project_value_calculated|intcomma }}</small>
                                 </td>
                                 <td>
                                     <span class="badge bg-{% if project.status == 'active' %}success{% elif project.status == 'completed' %}info{% else %}warning{% endif %}">
@@ -100,7 +652,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <a href="{% url 'project_detail' project.pk %}" class="btn btn-sm btn-outline-golden">
+                                    <a href="{% url 'project_detail' project.pk %}" class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-eye"></i>
                                     </a>
                                 </td>
@@ -116,115 +668,258 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="text-center mt-3">
-                    <a href="{% url 'project_list' %}" class="btn btn-golden btn-sm">
-                        <i class="fas fa-list me-1"></i> View All Projects
-                    </a>
-                </div>
             </div>
         </div>
     </div>
 
-    <!-- Quick Stats & Tasks -->
-    <div class="col-xl-4 col-lg-5">
-        <!-- My Tasks -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-tasks"></i> My Tasks
-                </h5>
+    <!-- Alerts & Quick Actions -->
+    <div class="col-lg-4 mb-4">
+        <!-- Alerts Panel -->
+        <div class="card dashboard-card border-warning mb-4">
+            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-bell"></i> Alerts</h5>
+                {% if total_alerts > 0 %}
+                <span class="badge bg-danger">{{ total_alerts }}</span>
+                {% endif %}
             </div>
             <div class="card-body">
                 <div class="list-group list-group-flush">
-                    {% for task in recent_tasks|slice:":5" %}
-                    <div class="list-group-item list-group-item-action border-0 px-0 py-3">
+                    {% for alert in alerts %}
+                    <div class="list-group-item list-group-item-action border-0 px-0 py-2">
                         <div class="d-flex align-items-center">
                             <div class="flex-shrink-0">
-                                <i class="fas fa-circle fa-xs text-{{ task.get_status_class }}"></i>
+                                <div class="alert-icon bg-{{ alert.color }} text-white rounded-circle d-flex align-items-center justify-content-center"
+                                     style="width: 36px; height: 36px;">
+                                    <i class="fas fa-{{ alert.icon }}"></i>
+                                </div>
                             </div>
                             <div class="flex-grow-1 ms-3">
-                                <h6 class="mb-1">{{ task.name|truncatechars:40 }}</h6>
-                                <small class="text-muted">{{ task.project.code }} • Due {{ task.expected_completion_date|date:"M d" }}</small>
-                            </div>
-                            <div class="flex-shrink-0">
-                                <span class="badge bg-{{ task.get_priority_class }}">{{ task.get_priority_display }}</span>
+                                <h6 class="mb-1">{{ alert.title }}</h6>
+                                <p class="mb-0 text-muted small">{{ alert.message }}</p>
+                                <small class="text-muted">{{ alert.time }}</small>
                             </div>
                         </div>
                     </div>
                     {% empty %}
                     <div class="text-center py-3">
-                        <i class="fas fa-check-circle fa-2x text-muted mb-2"></i>
-                        <p class="text-muted mb-0">No tasks assigned</p>
+                        <i class="fas fa-check-circle fa-2x text-success mb-3"></i>
+                        <p class="text-muted">All caught up! No alerts.</p>
                     </div>
                     {% endfor %}
-                </div>
-                <div class="text-center mt-3">
-                    <a href="{% url 'task_list' %}" class="btn btn-outline-golden btn-sm">
-                        <i class="fas fa-eye me-1"></i> View All Tasks
-                    </a>
                 </div>
             </div>
         </div>
 
         <!-- Quick Actions -->
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-bolt"></i> Quick Actions
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    {% if perms.estate.add_project %}
-                    <a href="{% url 'project_create' %}" class="btn btn-golden">
-                        <i class="fas fa-plus me-2"></i> New Project
-                    </a>
-                    {% endif %}
 
-                    {% if perms.estate.add_projecttask %}
-                    <a href="{% url 'task_create' %}" class="btn btn-outline-golden">
-                        <i class="fas fa-tasks me-2"></i> New Task
-                    </a>
-                    {% endif %}
-
-                    {% if perms.auth.view_user %}
-                    <a href="{% url 'user_list' %}" class="btn btn-outline-golden">
-                        <i class="fas fa-users me-2"></i> Manage Users
-                    </a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
     </div>
 </div>
+{% endblock %}
 
-<!-- Project Progress Chart -->
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-chart-line"></i> Project Progress Overview
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    {% for data in progress_data %}
-                    <div class="col-md-3 col-sm-6 mb-3">
-                        <div class="d-flex align-items-center">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-circle fa-lg text-{% if data.status == 'active' %}success{% elif data.status == 'completed' %}info{% elif data.status == 'planning' %}primary{% else %}warning{% endif %}"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <h5 class="mb-0">{{ data.count }}</h5>
-                                <small class="text-muted">{{ data.status|title }} Projects</small>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Sales Performance Chart (Line Chart) - RESTORED
+const salesCtx = document.getElementById('salesPerformanceChart').getContext('2d');
+const salesChart = new Chart(salesCtx, {
+    type: 'line',
+    data: {
+        labels: {{ sales_periods|safe }},
+        datasets: [{
+            label: 'Sales (ETB)',
+            data: {{ sales_data|safe }},
+            borderColor: '#3498db',
+            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#2980b9',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return 'ETB ' + context.parsed.y.toLocaleString('en-US', {minimumFractionDigits: 2});
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    drawBorder: false
+                },
+                ticks: {
+                    callback: function(value) {
+                        return 'ETB ' + value.toLocaleString('en-US', {minimumFractionDigits: 0});
+                    }
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// Task Completion Chart (Column Chart) - RESTORED
+const taskCtx = document.getElementById('taskCompletionChart').getContext('2d');
+const taskChart = new Chart(taskCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Completed', 'In Progress', 'Overdue'],
+        datasets: [{
+            data: [
+                {{ completed_tasks|default:"0" }},
+                {{ in_progress_tasks|default:"0" }},
+                {{ overdue_tasks|default:"0" }}
+            ],
+            backgroundColor: [
+                '#2ecc71',
+                '#f39c12',
+                '#e74c3c'
+            ],
+            borderWidth: 0,
+            borderRadius: 8,
+            borderSkipped: false
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.data[context.dataIndex] + ' tasks';
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    drawBorder: false
+                },
+                ticks: {
+                    stepSize: 1
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                },
+                ticks: {
+                    font: {
+                        size: 12
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Unit Status Chart
+const unitStatusCtx = document.getElementById('unitStatusChart').getContext('2d');
+const unitStatusChart = new Chart(unitStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ unit_status_labels|safe }},
+        datasets: [{
+            data: {{ unit_status_data|safe }},
+            backgroundColor: [
+                '#2ecc71', // Sold - Green
+                '#3498db', // Available - Blue
+                '#f39c12', // Reserved - Orange
+                '#e74c3c', // Under Construction - Red
+                '#9b59b6', // Rented - Purple
+                '#1abc9c'  // Completed - Teal
+            ],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'right',
+                labels: {
+                    padding: 15,
+                    usePointStyle: true,
+                    font: {
+                        size: 11
+                    }
+                }
+            }
+        },
+        cutout: '60%'
+    }
+});
+
+// Payment Status Chart
+const paymentStatusCtx = document.getElementById('paymentStatusChart').getContext('2d');
+const paymentStatusChart = new Chart(paymentStatusCtx, {
+    type: 'pie',
+    data: {
+        labels: {{ payment_status_labels|safe }},
+        datasets: [{
+            data: {{ payment_status_data|safe }},
+            backgroundColor: [
+                '#28a745', // Paid - Green
+                '#ffc107', // Pending - Yellow
+                '#dc3545', // Overdue - Red
+                '#17a2b8', // Sent - Blue
+                '#6c757d', // Draft - Gray
+                '#fd7e14'  // Partially Paid - Orange
+            ],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'right',
+                labels: {
+                    padding: 10,
+                    usePointStyle: true,
+                    font: {
+                        size: 11
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Auto refresh every 60 seconds
+setInterval(() => {
+    salesChart.update();
+    taskChart.update();
+    unitStatusChart.update();
+    paymentStatusChart.update();
+}, 60000);
+</script>
 {% endblock %}

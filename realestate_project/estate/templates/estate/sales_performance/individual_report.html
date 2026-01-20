@@ -1,0 +1,482 @@
+<!-- estate/templates/estate/sales_performance/individual_report.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block page_title %}Individual Sales Performance Report{% endblock %}
+{% block page_subtitle %}Detailed analysis of individual sales staff performance{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" type="button" id="staffDropdown" data-bs-toggle="dropdown">
+            <i class="fas fa-user me-1"></i>
+            {% if staff %}{{ staff.get_full_name }}{% else %}Select Staff{% endif %}
+        </button>
+        <ul class="dropdown-menu" style="max-height: 300px; overflow-y: auto;">
+            <li><a class="dropdown-item" href="?">All Staff</a></li>
+            {% for sales_staff in all_sales_staff %}
+            <li>
+                <a class="dropdown-item" href="?staff_id={{ sales_staff.id }}{% if start_date %}&start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&end_date={{ end_date|date:'Y-m-d' }}{% endif %}">
+                    {{ sales_staff.get_full_name }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    {% if staff %}
+    <a href="{% url 'export_sales_report' %}?type=individual&staff_id={{ staff.id }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&format=csv"
+       class="btn btn-outline-primary">
+        <i class="fas fa-file-csv me-1"></i> Export CSV
+    </a>
+    <a href="{% url 'export_sales_report' %}?type=individual&staff_id={{ staff.id }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&format=excel"
+       class="btn btn-outline-success">
+        <i class="fas fa-file-excel me-1"></i> Export Excel
+    </a>
+    {% endif %}
+
+    <button type="button" class="btn btn-outline-info" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Date Filter -->
+<div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <input type="hidden" name="staff_id" value="{{ request.GET.staff_id }}">
+
+                <div class="col-md-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control"
+                           value="{{ start_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control"
+                           value="{{ end_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="col-md-3 align-self-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-1"></i> Apply
+                    </button>
+                    <a href="{% url 'individual_sales_report' %}{% if request.GET.staff_id %}?staff_id={{ request.GET.staff_id }}{% endif %}"
+                       class="btn btn-outline-secondary">
+                        Clear Dates
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if not staff %}
+<!-- Staff Selection Prompt -->
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-user-tie fa-4x text-muted mb-3"></i>
+        <h4>Select a Sales Staff</h4>
+        <p class="text-muted">Please select a sales staff member from the dropdown above to view their performance report.</p>
+    </div>
+</div>
+{% else %}
+<!-- Staff Information -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <h4>{{ staff.get_full_name }}</h4>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-envelope me-1"></i>{{ staff.email }}
+                    <span class="ms-3"><i class="fas fa-phone me-1"></i>{{ staff.contact|default:"Not provided" }}</span>
+                </p>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-calendar-alt me-1"></i>Report Period: {{ start_date|date:"M d, Y" }} to {{ end_date|date:"M d, Y" }}
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="avatar-circle-lg">
+                    {% if staff.profile_picture %}
+                    <img src="{{ staff.profile_picture.url }}" alt="{{ staff.get_full_name }}" class="avatar-img">
+                    {% else %}
+                    <div class="avatar-placeholder-lg">
+                        {{ staff.first_name|first }}{{ staff.last_name|first }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Units Sold</h6>
+                        <h3 class="stats-value mb-0">{{ performance_data.total_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-home"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Sales Value</h6>
+                        <h3 class="stats-value mb-0">ETB {{ performance_data.total_value|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Conversion Rate</h6>
+                        <h3 class="stats-value mb-0">{{ performance_data.conversion_rate|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-danger text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Overdue Follow-ups</h6>
+                        <h3 class="stats-value mb-0">{{ performance_data.overdue_followups|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Performance -->
+<div class="row">
+    <!-- Lead Analysis -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Lead Source Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Source</th>
+                                <th>Total Leads</th>
+                                <th>Converted</th>
+                                <th>Conversion Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for source in lead_analysis.lead_sources %}
+                            <tr>
+                                <td>{{ source.source }}</td>  <!-- Now using display value -->
+                                <td>{{ source.total }}</td>
+                                <td>{{ source.converted }}</td>
+                                <td>
+                                    <span class="badge bg-{% if source.conversion_rate >= 30 %}success{% elif source.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                        {{ source.conversion_rate|floatformat:1 }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">
+                                    No lead data available
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Follow-up Status -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Follow-up Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="followup-stat">
+                            <h3 class="text-danger">{{ followup_status.current_overdue }}</h3>
+                            <small class="text-muted">Overdue</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="followup-stat">
+                            <h3 class="text-warning">{{ followup_status.due_today }}</h3>
+                            <small class="text-muted">Due Today</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="followup-stat">
+                            <h3 class="text-info">{{ followup_status.due_this_week }}</h3>
+                            <small class="text-muted">This Week</small>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <h6>Follow-up Compliance Rate</h6>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar bg-{% if followup_status.compliance_rate >= 80 %}success{% elif followup_status.compliance_rate >= 60 %}warning{% else %}danger{% endif %}"
+                             style="width: {{ followup_status.compliance_rate }}%"
+                             role="progressbar">
+                            {{ followup_status.compliance_rate|floatformat:1 }}%
+                        </div>
+                    </div>
+                    <small class="text-muted">Percentage of scheduled follow-ups completed</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Timeline -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Sales Timeline</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Units Sold</th>
+                                <th>Sales Value</th>
+                                <th>Average Deal Size</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for timeline in sales_timeline %}
+                            <tr>
+                                <td>{{ timeline.month|date:"F Y" }}</td>
+                                <td>{{ timeline.units_sold }}</td>
+                                <td>ETB {{ timeline.sales_value|floatformat:0|intcomma }}</td>
+                                <td>ETB {{ timeline.sales_value|divide:timeline.units_sold|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    No sales data available for this period
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Project Performance -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-building me-2"></i>Project Performance</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Units Sold</th>
+                                <th>Sales Value</th>
+                                <th>Percentage of Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in performance_data.projects_worked %}
+                            <tr>
+                                <td>{{ project.project__name }}</td>
+                                <td>{{ project.count }}</td>
+                                <td>ETB {{ project.value|floatformat:0|intcomma }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar"
+                                             style="width: {{ project.value|divide:performance_data.total_value|multiply:100 }}%">
+                                            {{ project.value|divide:performance_data.total_value|multiply:100|floatformat:1 }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">
+                                    No project data available
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Commission Data -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-hand-holding-usd me-2"></i>Commission Data</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="commission-stat">
+                            <h4 class="text-primary">ETB {{ commission_data.total_commission|floatformat:0|intcomma }}</h4>
+                            <small class="text-muted">Total Commission</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="commission-stat">
+                            <h4 class="text-success">ETB {{ commission_data.collected_commission|floatformat:0|intcomma }}</h4>
+                            <small class="text-muted">Collected</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="commission-stat">
+                            <h4 class="text-warning">ETB {{ commission_data.outstanding_commission|floatformat:0|intcomma }}</h4>
+                            <small class="text-muted">Outstanding</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="commission-stat">
+                            <h4 class="text-{% if commission_data.collection_rate >= 80 %}success{% elif commission_data.collection_rate >= 60 %}warning{% else %}danger{% endif %}">
+                                {{ commission_data.collection_rate|floatformat:1 }}%
+                            </h4>
+                            <small class="text-muted">Collection Rate</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+<style>
+.stats-card {
+    border-radius: 10px;
+    transition: transform 0.3s;
+}
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+.avatar-circle-lg {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+    border: 3px solid #dee2e6;
+}
+.avatar-placeholder-lg {
+    font-size: 24px;
+    font-weight: bold;
+    color: #495057;
+}
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.followup-stat h3 {
+    margin-bottom: 5px;
+}
+.commission-stat h4 {
+    margin-bottom: 5px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Date picker validation
+    const startDateInput = document.querySelector('input[name="start_date"]');
+    const endDateInput = document.querySelector('input[name="end_date"]');
+
+    if (startDateInput && endDateInput) {
+        startDateInput.max = new Date().toISOString().split('T')[0];
+        endDateInput.max = new Date().toISOString().split('T')[0];
+
+        startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value;
+        });
+
+        endDateInput.addEventListener('change', function() {
+            startDateInput.max = this.value;
+        });
+    }
+});
+</script>
+{% endblock %}

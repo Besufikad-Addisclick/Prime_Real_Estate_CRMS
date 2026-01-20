@@ -45,82 +45,52 @@
     {% endif %}
 
     <!-- Quick Stats Cards -->
-    {% if project_data %}
-    <!-- Update the stats cards calculations -->
+    <!-- Quick Stats Cards - Updated to match example template style -->
+{% if project_data %}
 <div class="row mb-4">
     <!-- Active Projects Card -->
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
+    <div class="col-md-3 col-lg-3 mb-3">
+        <div class="card border-primary">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Active Projects</h6>
-                        <h3 class="stats-value mb-0">{{ project_data|length }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-building"></i>
-                    </div>
-                </div>
+                <h6 class="card-title text-muted">Active Projects</h6>
+                <h3 class="card-text text-primary">{{ project_data|length }}</h3>
             </div>
         </div>
     </div>
 
     <!-- Total Units Card -->
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
+    <div class="col-md-3 col-lg-3 mb-3">
+        <div class="card border-success">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Units</h6>
-                        <h3 class="stats-value mb-0">{{ total_units|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-home"></i>
-                    </div>
-                </div>
+                <h6 class="card-title text-muted">Total Units</h6>
+                <h3 class="card-text text-success">{{ total_units|add_commas }}</h3>
             </div>
         </div>
     </div>
 
     <!-- Total Sales Value Card -->
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
+    <div class="col-md-3 col-lg-3 mb-3">
+        <div class="card border-warning">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Sales Value</h6>
-                        <h3 class="stats-value mb-0">
-                            ETB {{ total_sales_value|floatformat:0|add_commas }}
-                        </h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-dollar-sign"></i>
-                    </div>
-                </div>
+                <h6 class="card-title text-muted">Total Sales Value</h6>
+                <h3 class="card-text text-warning">
+                    ETB {{ total_sales_value|floatformat:0|add_commas }}
+                </h3>
             </div>
         </div>
     </div>
 
     <!-- Collected Payments Card -->
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card purple h-100">
+    <div class="col-md-3 col-lg-3 mb-3">
+        <div class="card border-info">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Collected Payments</h6>
-                        <h3 class="stats-value mb-0">
-                            ETB {{ total_collected_payments|floatformat:0|add_commas }}
-                        </h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-money-bill-wave"></i>
-                    </div>
-                </div>
+                <h6 class="card-title text-muted">Collected Payments</h6>
+                <h3 class="card-text text-info">
+                    ETB {{ total_collected_payments|floatformat:0|add_commas }}
+                </h3>
             </div>
         </div>
     </div>
-
-
 </div>
 
     <!-- Advanced Filter Section -->

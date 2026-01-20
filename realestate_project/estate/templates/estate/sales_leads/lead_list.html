@@ -89,7 +89,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Lead Value</h6>
-                        <h3 class="stats-value mb-0">${{ total_lead_value|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ total_lead_value|floatformat:2|intcomma }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-money-bill-wave"></i>
@@ -331,7 +331,7 @@
                             {% endif %}
                             {% if lead.budget_range_min and lead.budget_range_max %}
                             <small class="text-muted">
-                                Budget: ${{ lead.budget_range_min|floatformat:0|intcomma }} - ${{ lead.budget_range_max|floatformat:0|intcomma }}
+                                Budget: ETB {{ lead.budget_range_min|floatformat:0|intcomma }} - ETB {{ lead.budget_range_max|floatformat:0|intcomma }}
                             </small>
                             <br>
                             {% endif %}

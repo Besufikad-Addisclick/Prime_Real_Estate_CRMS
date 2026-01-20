@@ -1,6 +1,8 @@
 <!-- estate/templates/estate/payments/paymentschedule_list.html -->
 {% extends 'estate/base.html' %}
 {% load humanize %}
+{% load custom_filters %}
+
 
 {% block title %}Payment Schedules{% endblock %}
 {% block page_title %}Payment Schedules{% endblock %}
@@ -110,7 +112,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Total Amount</h6>
-                        <h3 class="stats-value mb-0">${{ total_amount|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ total_amount|floatformat:2|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-dollar-sign"></i>
@@ -126,7 +128,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Paid Amount</h6>
-                        <h3 class="stats-value mb-0">${{ paid_amount|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ paid_amount|floatformat:2|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-check-circle"></i>
@@ -142,7 +144,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Pending Amount</h6>
-                        <h3 class="stats-value mb-0">${{ pending_amount|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">ETB {{ pending_amount|floatformat:2|add_commas }}</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-clock"></i>
@@ -209,7 +211,7 @@
                         </td>
                         <td>{{ schedule.description }}</td>
                         <td class="text-golden">
-                            <strong>${{ schedule.amount|floatformat:2|intcomma }}</strong>
+                            <strong>ETB {{ schedule.amount|floatformat:2|add_commas }}</strong>
                         </td>
                         <td>
                             {{ schedule.due_date|date:"M d, Y" }}
@@ -445,7 +447,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const amount = this.dataset.amount;
             const dueDate = this.dataset.dueDate;
 
-            // Update modal content
+            // Update modal content - FIXED THE TEMPLATE LITERAL SYNTAX
             scheduleDetails.innerHTML = `
                 <div class="card">
                     <div class="card-body">
@@ -457,7 +459,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             </div>
                             <div class="col-6">
                                 <small class="text-muted">Amount</small>
-                                <p class="mb-1 text-golden fw-bold">$${amount}</p>
+                                <p class="mb-1 text-golden fw-bold">ETB ${amount}</p>
                             </div>
                             <div class="col-6">
                                 <small class="text-muted">Client</small>
@@ -476,13 +478,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             `;
 
-            // Update form action
+            // Update form action - FIXED THE URL CONSTRUCTION
             confirmForm.action = `/payment-schedules/${currentScheduleId}/create-request/`;
 
             // Show modal
             confirmModal.show();
         });
-    });
+    })
 
     // Dependent filters functionality
     const clientSelect = document.querySelector('select[name="client"]');
@@ -584,7 +586,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Initialize tooltips
-    $('[data-bs-toggle="tooltip"]').tooltip();
+    ETB ('[data-bs-toggle="tooltip"]').tooltip();
 });
 </script>
 {% endblock %}

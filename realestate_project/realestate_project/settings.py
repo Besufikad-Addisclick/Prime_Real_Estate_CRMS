@@ -79,6 +79,8 @@ TEMPLATES = [
                 'estate.context_processors.theme_settings',
                 'estate.context_processors.current_year',
                 'estate.context_processors.navigation',
+                'estate.context_processors.notifications_processor',
+                'estate.context_processors.lead_notifications_processor',
             ],
         },
     },

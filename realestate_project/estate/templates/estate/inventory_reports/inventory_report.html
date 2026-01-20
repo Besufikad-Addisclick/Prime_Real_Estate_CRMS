@@ -1,0 +1,483 @@
+<!-- estate/templates/estate/inventory_reports/inventory_report.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block page_title %}Inventory Report{% endblock %}
+{% block page_subtitle %}Unit inventory with status tracking{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-filter me-1"></i> Filters
+    </button>
+
+    <a href="{% url 'export_inventory_report' %}{% for key, value in request.GET.items %}?{% if forloop.first %}{% else %}&{% endif %}{{ key }}={{ value }}{% endfor %}"
+       class="btn btn-success">
+        <i class="fas fa-file-csv me-1"></i> Export CSV
+    </a>
+
+    <button type="button" class="btn btn-info" id="refreshReport">
+        <i class="fas fa-sync-alt me-1"></i> Refresh
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Units</h6>
+                        <h3 class="stats-value mb-0">{{ total_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-building"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Available</h6>
+                        <h3 class="stats-value mb-0">{{ available_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Sold</h6>
+                        <h3 class="stats-value mb-0">{{ sold_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-home"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Reserved</h6>
+                        <h3 class="stats-value mb-0">{{ reserved_units|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>Filter Units</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Project</label>
+                    <select name="project" class="form-select" id="projectSelect">
+                        <option value="">All Projects</option>
+                        {% for project in all_projects %}
+                        <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>
+                            {{ project.name }} ({{ project.code }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Unit Type</label>
+                    <select name="unit_type" class="form-select">
+                        <option value="">All Unit Types</option>
+                        {% for unit_type in all_unit_types %}
+                        <option value="{{ unit_type.id }}" {% if selected_unit_type == unit_type.id|stringformat:"i" %}selected{% endif %}>
+                            {{ unit_type.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Floor Number</label>
+                    <select name="floor_number" class="form-select" id="floorSelect">
+                        <option value="">All Floors</option>
+                        {% for floor in floor_numbers %}
+                        <option value="{{ floor }}" {% if selected_floor == floor|stringformat:"i" %}selected{% endif %}>
+                            Floor {{ floor }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Block Number</label>
+                    <select name="block_number" class="form-select" id="blockSelect">
+                        <option value="">All Blocks</option>
+                        {% for block in block_numbers %}
+                        <option value="{{ block }}" {% if selected_block == block %}selected{% endif %}>
+                            Block {{ block }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        {% for value, label in status_options %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'inventory_report' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear Filters
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Unit Inventory</h6>
+        <small class="text-muted">{{ units.count }} units found</small>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th width="50">#</th>
+                        <th>Project</th>
+                        <th>Block</th>
+                        <th>Floor</th>
+                        <th>Unit Details</th>
+                        <th>Size & Price</th>
+                        <th>Status</th>
+                        <th>Client Info</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit in units %}
+                    <tr class="{% if unit.status == 'sold' %}table-success{% elif unit.status == 'available' %}table-light{% elif unit.status == 'reserved' %}table-warning{% elif unit.status == 'under_construction' %}table-info{% endif %}">
+                        <!-- Counter Column -->
+                        <td class="text-center fw-bold">
+                            {{ forloop.counter }}
+                        </td>
+
+                        <td>
+                            <strong>{{ unit.project.name }}</strong><br>
+                            <small class="text-muted">{{ unit.project.code }}</small>
+                        </td>
+
+                        <td class="text-center">
+                            {% if unit.block_number %}
+                            <span class="badge bg-secondary">Block {{ unit.block_number }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-center">
+                            <strong>Floor {{ unit.floor_number }}</strong>
+                        </td>
+
+                        <td>
+                            <strong>Unit {{ unit.unit_number }}</strong><br>
+                            <small class="text-muted">{{ unit.unit_type_ref.name|default:"N/A" }}</small>
+                        </td>
+
+                        <td>
+                            {% if unit.unit_area_sqft %}
+                            <small class="text-muted">Size:</small><br>
+                            <strong>{{ unit.unit_area_sqft|floatformat:2 }} m²</strong>
+                            {% endif %}
+
+                            {% if unit.base_price %}
+                            <br>
+                            <small class="text-muted">Price:</small><br>
+                            <strong>ETB {{ unit.base_price|floatformat:0|intcomma }}</strong>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if unit.status == 'available' %}
+                            <span class="badge bg-success">Available</span>
+                            {% elif unit.status == 'sold' %}
+                            <span class="badge bg-danger">Sold</span>
+                            {% elif unit.status == 'reserved' %}
+                            <span class="badge bg-warning">Reserved</span>
+                            {% elif unit.status == 'under_construction' %}
+                            <span class="badge bg-info">Under Construction</span>
+                            {% elif unit.status == 'completed' %}
+                            <span class="badge bg-primary">Completed</span>
+                            {% elif unit.status == 'rented' %}
+                            <span class="badge bg-secondary">Rented</span>
+                            {% else %}
+                            <span class="badge bg-dark">{{ unit.status|title }}</span>
+                            {% endif %}
+
+                            {% if unit.is_featured %}
+                            <br>
+                            <span class="badge bg-golden small mt-1">Featured</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if unit.client %}
+                            <strong>{{ unit.client.get_full_name }}</strong><br>
+                            <small class="text-muted">{{ unit.client.email|default:"" }}</small>
+                            {% if unit.sale_date %}
+                            <br>
+                            <small class="text-muted">Sold: {{ unit.sale_date|date:"M d, Y" }}</small>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">No client assigned</span>
+                            {% endif %}
+
+                            {% if unit.sales_agent %}
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-user-tie"></i> {{ unit.sales_agent.get_full_name }}
+                            </small>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'unit_detail' unit.pk %}" class="btn btn-sm btn-outline-primary" title="View Unit">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+
+                                {% if unit.status == 'available' and perms.estate.can_manage_units %}
+                                <a href="#" class="btn btn-sm btn-outline-success" title="Mark as Sold" data-bs-toggle="modal" data-bs-target="#sellModal{{ unit.id }}">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Sell Modal (simplified) -->
+                    {% if unit.status == 'available' and perms.estate.can_manage_units %}
+                    <div class="modal fade" id="sellModal{{ unit.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Mark Unit as Sold</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>Mark <strong>Unit {{ unit.unit_number }}</strong> in {{ unit.project.name }} as sold?</p>
+                                    <p><strong>Price:</strong> ETB {{ unit.base_price|floatformat:0|intcomma }}</p>
+                                    <p class="text-muted">This will change the unit status to "sold" and make it unavailable for other clients.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                            <h5>No units found</h5>
+                            <p class="text-muted">Try adjusting your filters or check back later</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Status Legend -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Status Legend</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2">
+                        <span class="badge bg-success">Available</span>
+                        <small class="text-muted d-block">Ready for sale</small>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="badge bg-danger">Sold</span>
+                        <small class="text-muted d-block">Unit has been sold</small>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="badge bg-warning">Reserved</span>
+                        <small class="text-muted d-block">Held for a client</small>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="badge bg-info">Under Construction</span>
+                        <small class="text-muted d-block">Currently being built</small>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="badge bg-primary">Completed</span>
+                        <small class="text-muted d-block">Construction finished</small>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="badge bg-secondary">Rented</span>
+                        <small class="text-muted d-block">Currently rented out</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stats-card {
+    border-radius: 10px;
+    transition: transform 0.3s;
+}
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+.bg-golden {
+    background-color: #daa520 !important;
+    color: white;
+}
+.table-success {
+    background-color: rgba(40, 167, 69, 0.1) !important;
+}
+.table-warning {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+}
+.table-info {
+    background-color: rgba(23, 162, 184, 0.1) !important;
+}
+.table-light {
+    background-color: rgba(248, 249, 250, 0.5) !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Refresh button
+    const refreshBtn = document.getElementById('refreshReport');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', function() {
+            window.location.reload();
+        });
+    }
+
+    // Dynamic floor and block number loading based on project
+    const projectSelect = document.getElementById('projectSelect');
+    const floorSelect = document.getElementById('floorSelect');
+    const blockSelect = document.getElementById('blockSelect');
+
+    if (projectSelect) {
+        projectSelect.addEventListener('change', function() {
+            const projectId = this.value;
+
+            // Clear and disable floor and block selects
+            floorSelect.innerHTML = '<option value="">All Floors</option>';
+            blockSelect.innerHTML = '<option value="">All Blocks</option>';
+            floorSelect.disabled = true;
+            blockSelect.disabled = true;
+
+            if (projectId) {
+                // Fetch floor numbers for selected project
+                fetch(`/api/project/${projectId}/floors/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        floorSelect.innerHTML = '<option value="">All Floors</option>';
+                        data.floors.forEach(floor => {
+                            const option = document.createElement('option');
+                            option.value = floor;
+                            option.textContent = `Floor ${floor}`;
+                            floorSelect.appendChild(option);
+                        });
+                        floorSelect.disabled = false;
+                    })
+                    .catch(error => console.error('Error loading floors:', error));
+
+                // Fetch block numbers for selected project
+                fetch(`/api/project/${projectId}/blocks/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        blockSelect.innerHTML = '<option value="">All Blocks</option>';
+                        data.blocks.forEach(block => {
+                            const option = document.createElement('option');
+                            option.value = block;
+                            option.textContent = `Block ${block}`;
+                            blockSelect.appendChild(option);
+                        });
+                        blockSelect.disabled = false;
+                    })
+                    .catch(error => console.error('Error loading blocks:', error));
+            }
+        });
+    }
+
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

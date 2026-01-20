@@ -74,6 +74,7 @@ class CustomUser(AbstractUser):
     contract_type = models.CharField(max_length=20, choices=CONTRACT_CHOICES, blank=True, null=True)
     contract_notes = models.TextField(blank=True, null=True)
     is_sales = models.BooleanField(default=False)
+    is_salesagent = models.BooleanField(default=False, help_text="Check if the user is a sales agent (external)")
     location = models.CharField(max_length=200, blank=True, null=True)
     contact = models.CharField(max_length=20, blank=True, null=True)
     emergency_contact = models.CharField(max_length=20, blank=True, null=True)
@@ -548,13 +549,49 @@ class Project(models.Model):
 
     def get_project_progress_from_tasks(self):
         """Calculate project progress based on task weights and completions"""
-        total_progress = 0
+        from decimal import Decimal
+
+        total_progress = Decimal('0')
         tasks = self.tasks.all()
 
         for task in tasks:
-            total_progress += task.project_progress_contribution
+            # Convert to Decimal for consistent calculations
+            weight_percentage = task.weight_percentage
+            completion_percentage = Decimal(str(task.task_completion_percentage))
+
+            # Each task contributes based on its weight percentage × completion percentage
+            task_contribution = (weight_percentage / Decimal('100')) * (
+                        completion_percentage / Decimal('100')) * Decimal('100')
+            total_progress += task_contribution
 
         return total_progress
+
+    @property
+    def total_task_expenses(self):
+        """Calculate total expenses from all tasks"""
+        total = Decimal('0')
+        for task in self.tasks.all():
+            total += task.total_expenses
+        return total
+
+    @property
+    def project_budget_utilization_percentage(self):
+        """Calculate project budget utilization"""
+        if self.allocated_budget > 0:
+            return (self.total_task_expenses / self.allocated_budget) * Decimal('100')
+        return Decimal('0')
+
+    @property
+    def is_project_over_budget(self):
+        """Check if project is over budget"""
+        return self.total_task_expenses > self.allocated_budget
+
+    # Also in the Project model, add:
+    def update_progress_from_tasks(self):
+        """Update and save project progress from tasks"""
+        self.overall_progress = self.get_project_progress_from_tasks()
+        self.save(update_fields=['overall_progress', 'updated_at'])
+        return self.overall_progress
 
     @property
     def unit_amenities_list(self):
@@ -1109,6 +1146,31 @@ class PaymentRequest(models.Model):
         return mapping.get(self.payment_trigger.trigger_type, 'other')
 
 
+# Commission Type Model
+class CommissionType(models.Model):
+    """Model to define commission types"""
+    TYPE_CHOICES = (
+        ('internal_sales', 'Internal Sales'),
+        ('sales_agent', 'Sales Agent'),
+    )
+
+    name = models.CharField(max_length=100)
+    commission_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='sales_agent')
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, help_text="Commission percentage")
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['commission_type', 'percentage']
+        verbose_name = 'Commission Type'
+        verbose_name_plural = 'Commission Types'
+
+    def __str__(self):
+        return f"{self.get_commission_type_display()} - {self.percentage}%"
+
+
+
 class ProjectUnit(models.Model):
     UNIT_STATUS_CHOICES = (
         ('available', 'Available'),
@@ -1185,6 +1247,30 @@ class ProjectUnit(models.Model):
     # Payment tracking
     advance_paid = models.BooleanField(default=False)
     advance_payment_date = models.DateField(null=True, blank=True)
+    # Commission Information
+    commission_type = models.ForeignKey(
+        CommissionType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='units',
+        verbose_name="Commission Type"
+    )
+
+
+    commission_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        verbose_name="Commission %"
+    )
+
+    calculated_commission = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+        verbose_name="Calculated Commission"
+    )
 
     # Current payment status
     total_paid = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1228,21 +1314,31 @@ class ProjectUnit(models.Model):
 
         # Calculate advance and remaining payments based on payment plan
         if self.payment_plan and self.base_price > 0:
-            # Get percentage from choices (e.g., "20" -> 0.20)
             try:
-                # The percentage is stored as string like "20", "30", etc.
                 percentage_str = self.payment_plan.percentage
                 percentage = Decimal(percentage_str) / Decimal('100')
                 self.advance_payment = self.base_price * percentage
                 self.remaining_payment = self.base_price - self.advance_payment
             except (ValueError, TypeError):
-                # Default to 0% if there's an error
                 self.advance_payment = Decimal('0')
                 self.remaining_payment = self.base_price
         else:
-            # Default to 0% advance if no payment plan
             self.advance_payment = Decimal('0')
             self.remaining_payment = self.base_price
+
+        # Calculate commission when unit is sold
+        if self.status == 'sold' and self.commission_type and self.sales_agent:
+            if not self.calculated_commission or self.calculated_commission == 0:
+                if self.commission_percentage > 0:
+                    self.calculated_commission = (self.base_price * self.commission_percentage) / 100
+                else:
+                    # Use commission type default percentage
+                    self.commission_percentage = self.commission_type.percentage
+                    self.calculated_commission = (self.base_price * self.commission_percentage) / 100
+
+        # Reset commission if unit is not sold
+        if self.status != 'sold':
+            self.calculated_commission = 0
 
         # Calculate balance
         if hasattr(self, 'total_paid'):
@@ -1251,11 +1347,27 @@ class ProjectUnit(models.Model):
             self.balance_due = self.base_price
             self.total_paid = Decimal('0')
 
-        # Set total_paid to 0 if it doesn't exist (for new units)
         if not hasattr(self, 'total_paid') or self.total_paid is None:
             self.total_paid = Decimal('0')
 
         super().save(*args, **kwargs)
+
+        # Create or update commission record when unit is sold
+        # Use sales_agent instead of commission_agent
+        if self.status == 'sold' and self.commission_type and self.sales_agent and self.calculated_commission > 0:
+            CommissionRecord.objects.update_or_create(
+                unit=self,
+                defaults={
+                    'commission_type': self.commission_type,
+                    'agent': self.sales_agent,  # Changed from commission_agent to sales_agent
+                    'unit_base_price': self.base_price,
+                    'commission_percentage': self.commission_percentage,
+                    'calculated_commission': self.calculated_commission,
+                    'outstanding_amount': self.calculated_commission,
+                    'sale_date': self.sale_date or timezone.now().date(),
+                    'created_by': self.created_by,
+                }
+            )
 
         # Update project statistics
         if self.project:
@@ -1444,6 +1556,189 @@ class ProjectUnit(models.Model):
         if self.base_price > 0:
             return (self.total_paid / self.base_price) * 100
         return 0
+
+
+# In models.py - Update CommissionRecord model:
+class CommissionRecord(models.Model):
+    """Model to track commission calculations for each unit sale"""
+    STATUS_CHOICES = (
+        ('pending', 'Pending Collection'),
+        ('partially_collected', 'Partially Collected'),
+        ('fully_collected', 'Fully Collected'),
+        ('cancelled', 'Cancelled'),
+    )
+
+    # Link to the sold unit
+    unit = models.ForeignKey(ProjectUnit, on_delete=models.CASCADE, related_name='commissions')
+
+    # Commission details
+    commission_type = models.ForeignKey(CommissionType, on_delete=models.CASCADE, related_name='records')
+
+    # Agent/Employee who gets the commission (links to sales_agent from ProjectUnit)
+    agent = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='commissions'
+    )
+
+    # Commission calculation
+    unit_base_price = models.DecimalField(max_digits=12, decimal_places=2)
+    commission_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+    calculated_commission = models.DecimalField(max_digits=12, decimal_places=2)
+
+    # Collection tracking
+    collected_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    outstanding_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+
+    # Dates
+    sale_date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_collection_date = models.DateField(null=True, blank=True)
+
+    # Metadata
+    created_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, related_name='created_commissions')
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-sale_date', '-created_at']
+        verbose_name = 'Commission Record'
+        verbose_name_plural = 'Commission Records'
+        unique_together = ['unit', 'agent']  # Add this to prevent duplicates
+        permissions = [
+            ('can_manage_commissions', 'Can manage commission records'),
+            ('can_view_commissions', 'Can view commission records'),
+            ('can_collect_commissions', 'Can collect commission payments'),
+        ]
+
+    def save(self, *args, **kwargs):
+        # Calculate commission if not set
+        if self.unit_base_price and self.commission_percentage and not self.calculated_commission:
+            self.calculated_commission = (self.unit_base_price * self.commission_percentage) / 100
+
+        # Calculate outstanding amount
+        self.outstanding_amount = self.calculated_commission - self.collected_amount
+
+        # Update status based on collection
+        if self.collected_amount >= self.calculated_commission:
+            self.status = 'fully_collected'
+            self.outstanding_amount = 0
+        elif self.collected_amount > 0:
+            self.status = 'partially_collected'
+        else:
+            self.status = 'pending'
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Commission for {self.unit.unit_number} - {self.agent.get_full_name()} - ETB {self.calculated_commission}"
+
+    def collect_payment(self, amount, collection_date=None, notes='', collected_by=None):
+        """Record a commission collection payment"""
+        from django.utils import timezone
+
+        if amount <= 0:
+            return False
+
+        # Ensure amount doesn't exceed outstanding amount
+        if amount > self.outstanding_amount:
+            amount = self.outstanding_amount
+
+        # Update collected amount
+        self.collected_amount += amount
+        self.last_collection_date = collection_date or timezone.now().date()
+
+        # Recalculate outstanding amount
+        self.outstanding_amount = self.calculated_commission - self.collected_amount
+
+        # Update status based on collection
+        if self.collected_amount >= self.calculated_commission:
+            self.status = 'fully_collected'
+            self.outstanding_amount = 0
+        elif self.collected_amount > 0:
+            self.status = 'partially_collected'
+        else:
+            self.status = 'pending'
+
+        if notes:
+            if self.notes:
+                self.notes += f"\n"
+            self.notes += f"Collection on {self.last_collection_date}: ETB {amount}. {notes}"
+
+        # Save the commission record
+        self.save()
+
+        # Create collection log
+        CommissionCollectionLog.objects.create(
+            commission=self,
+            collected_amount=amount,
+            collection_date=self.last_collection_date,
+            collected_by=collected_by,
+            notes=notes
+        )
+
+        return True
+
+    @property
+    def collection_percentage(self):
+        """Get collection percentage"""
+        if self.calculated_commission > 0:
+            return (self.collected_amount / self.calculated_commission) * 100
+        return 0
+
+
+@receiver(post_save, sender=ProjectUnit)
+def create_commission_record_on_unit_save(sender, instance, created, **kwargs):
+    """
+    Create or update commission record when ProjectUnit is saved as sold
+    """
+    if instance.status == 'sold' and instance.commission_type and instance.sales_agent:
+        # Calculate commission if not already calculated
+        if instance.calculated_commission == 0 and instance.commission_percentage > 0 and instance.base_price > 0:
+            instance.calculated_commission = (instance.base_price * instance.commission_percentage) / 100
+
+        if instance.calculated_commission > 0:
+            try:
+                CommissionRecord.objects.update_or_create(
+                    unit=instance,
+                    defaults={
+                        'commission_type': instance.commission_type,
+                        'agent': instance.sales_agent,
+                        'unit_base_price': instance.base_price,
+                        'commission_percentage': instance.commission_percentage,
+                        'calculated_commission': instance.calculated_commission,
+                        'outstanding_amount': instance.calculated_commission,
+                        'sale_date': instance.sale_date or timezone.now().date(),
+                        'created_by': instance.created_by,
+                    }
+                )
+                print(f"DEBUG: CommissionRecord {'created' if created else 'updated'} for unit {instance.unit_number}")
+            except Exception as e:
+                print(f"DEBUG: Error in commission record signal: {e}")
+
+# Commission Collection Log Model
+class CommissionCollectionLog(models.Model):
+    """Log commission collection payments"""
+    commission = models.ForeignKey(CommissionRecord, on_delete=models.CASCADE, related_name='collection_logs')
+    collected_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    collection_date = models.DateField()
+    collected_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-collection_date', '-created_at']
+
+    def __str__(self):
+        return f"Collection for {self.commission} - ETB {self.collected_amount} on {self.collection_date}"
+
+
+
+
+
+
+
+
 
 # Unit Status Update Model
 class UnitStatusUpdate(models.Model):
@@ -1669,6 +1964,11 @@ class ProjectTask(models.Model):
     start_date = models.DateField()
     expected_completion_date = models.DateField()
     actual_completion_date = models.DateField(null=True, blank=True)
+    weight_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2,
+        default=0,
+        help_text="Task weight percentage in the project"
+    )
 
     # NEW: Task weight calculation fields
     planned_man_hours = models.DecimalField(
@@ -1707,6 +2007,73 @@ class ProjectTask(models.Model):
     def __str__(self):
         return f"{self.project.code} - {self.name}"
 
+    def save(self, *args, **kwargs):
+        """Override save to calculate and store weight percentage"""
+        # Calculate weight percentage
+        self.weight_percentage = self._calculate_weight_percentage()
+
+        super().save(*args, **kwargs)
+
+
+    def _calculate_weight_percentage(self):
+        """Calculate task weight percentage"""
+        total_project_hours = self.project.get_total_planned_hours()
+        if total_project_hours > 0:
+            return (self.hourly_conversion / total_project_hours) * 100
+        return 0
+
+    @property
+    def total_expenses(self):
+        """Calculate total expenses for this task"""
+        return self.expenses.aggregate(total=models.Sum('amount'))['total'] or Decimal('0')
+
+    @property
+    def remaining_budget(self):
+        """Calculate remaining budget"""
+        return self.allocated_budget - self.total_expenses
+
+    @property
+    def budget_utilization_percentage(self):
+        """Calculate budget utilization percentage"""
+        if self.allocated_budget > 0:
+            return (self.total_expenses / self.allocated_budget) * Decimal('100')
+        return Decimal('0')
+
+    @property
+    def is_over_budget(self):
+        """Check if task is over budget"""
+        return self.total_expenses > self.allocated_budget
+
+    @property
+    def budget_status(self):
+        """Get budget status (good, warning, danger)"""
+        if self.is_over_budget:
+            return 'danger'
+        elif self.budget_utilization_percentage >= Decimal('90'):
+            return 'warning'
+        else:
+            return 'success'
+
+    @property
+    def get_budget_status_color(self):
+        """Get color for budget status"""
+        status_colors = {
+            'danger': 'danger',
+            'warning': 'warning',
+            'success': 'success'
+        }
+        return status_colors.get(self.budget_status, 'secondary')
+
+    @property
+    def get_budget_status_icon(self):
+        """Get icon for budget status"""
+        status_icons = {
+            'danger': 'exclamation-triangle',
+            'warning': 'exclamation-circle',
+            'success': 'check-circle'
+        }
+        return status_icons.get(self.budget_status, 'info-circle')
+
     def get_priority_class(self):
         return {
             'low': 'info',
@@ -1732,10 +2099,8 @@ class ProjectTask(models.Model):
     # NEW: Calculate task weight percentage
     @property
     def task_weight_percentage(self):
-        total_project_hours = self.project.get_total_planned_hours()
-        if total_project_hours > 0:
-            return (self.hourly_conversion / total_project_hours) * 100
-        return 0
+        """Get stored task weight percentage"""
+        return self.weight_percentage
 
     # NEW: Calculate task completion percentage
     @property
@@ -1747,7 +2112,7 @@ class ProjectTask(models.Model):
     # NEW: Calculate contribution to project progress
     @property
     def project_progress_contribution(self):
-        return (self.task_weight_percentage / 100) * (self.task_completion_percentage / 100) * 100
+        return (self.weight_percentage / 100) * (self.task_completion_percentage / 100) * 100
 
     def mark_as_completed(self, completion_date=None):
         """Mark task as completed and trigger any associated payments"""
@@ -1825,17 +2190,45 @@ def handle_task_completion(sender, instance, **kwargs):
     Handle payment triggering when task is marked as completed
     """
     if instance.is_completed and instance.actual_completion_date:
-        # Update project progress
+        # Update project progress using weighted calculation
         project = instance.project
-        total_tasks = project.tasks.count()
-        completed_tasks = project.tasks.filter(is_completed=True).count()
-
-        if total_tasks > 0:
-            project.overall_progress = (completed_tasks / total_tasks) * 100
-            project.save(update_fields=['overall_progress'])
+        project.update_progress_from_tasks()  # This will use the weighted calculation
 
         # Trigger payment requests if this task triggers payments
-        #instance.mark_as_completed(instance.actual_completion_date)
+        # instance.mark_as_completed(instance.actual_completion_date)
+
+
+# Add this to your models.py, after ProjectTask model
+class TaskExpense(models.Model):
+    EXPENSE_CATEGORIES = (
+        ('labor', 'Labor'),
+        ('materials', 'Materials'),
+        ('equipment', 'Equipment'),
+        ('transport', 'Transport'),
+        ('permits', 'Permits & Licenses'),
+        ('subcontractor', 'Subcontractor'),
+        ('other', 'Other'),
+    )
+
+    task = models.ForeignKey(ProjectTask, on_delete=models.CASCADE, related_name='expenses')
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    category = models.CharField(max_length=50, choices=EXPENSE_CATEGORIES, default='other')
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    date = models.DateField(default=timezone.now)
+    receipt_image = models.ImageField(upload_to='expense_receipts/', null=True, blank=True)
+    created_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+        verbose_name = 'Task Expense'
+        verbose_name_plural = 'Task Expenses'
+
+    def __str__(self):
+        return f"{self.name} - ${self.amount} - {self.date}"
+
 
 
 # Bulk import helper model
@@ -3183,6 +3576,7 @@ class SalesLead(models.Model):
             ('can_view_all_leads', 'Can view all leads'),
             ('can_convert_lead', 'Can convert lead to client'),
             ('can_export_leads', 'Can export leads data'),
+            ('can_view_sales_performance', 'Can view sales performance reports'),
         ]
 
     def save(self, *args, **kwargs):
@@ -3344,6 +3738,17 @@ class LeadFollowUp(models.Model):
         ('other', 'Other'),
     )
 
+    NEXT_ACTION_CHOICES = (
+        ('call', 'Make a Call'),
+        ('meeting', 'Schedule Meeting'),
+        ('proposal', 'Send Proposal'),
+        ('site_visit', 'Arrange Site Visit'),
+        ('documentation', 'Request Documents'),
+        ('negotiation', 'Continue Negotiation'),
+        ('close', 'Close Deal'),
+        ('follow_up', 'Follow Up'),
+    )
+
     lead = models.ForeignKey(SalesLead, on_delete=models.CASCADE, related_name='followups')
 
     # Follow-up Details
@@ -3362,7 +3767,11 @@ class LeadFollowUp(models.Model):
     # Notes
     notes = models.TextField()
     next_followup_date = models.DateField(null=True, blank=True)
-    next_action = models.CharField(max_length=200, blank=True)
+    next_action = models.CharField(
+        max_length=50,
+        choices=NEXT_ACTION_CHOICES,
+        default='follow_up'
+    )
 
     # Performed by
     performed_by = models.ForeignKey(
@@ -3403,6 +3812,20 @@ class LeadFollowUp(models.Model):
             self.lead.save(update_fields=['status'])
 
         super().save(*args, **kwargs)
+
+        # Create notification for today's follow-ups
+        if self.next_followup_date:
+            from django.utils import timezone
+            today = timezone.now().date()
+
+            if self.next_followup_date == today:
+                # Create notification for the user who created the follow-up
+                Notification.objects.create(
+                    user=self.performed_by,
+                    title=f"Today: Follow-up with {self.lead.full_name}",
+                    message=f"You have a follow-up scheduled today with {self.lead.full_name}. Next action: {self.get_next_action_display()}",
+                    lead=self.lead
+                )
 
 
 class LeadSource(models.Model):
@@ -3500,3 +3923,22 @@ class LeadDocument(models.Model):
 
     def __str__(self):
         return f"{self.lead.lead_number} - {self.title}"
+
+
+# In your models.py, add this simplified Notification model
+class Notification(models.Model):
+    """Simple notification model for follow-ups and other alerts"""
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=200)
+    message = models.TextField()
+    lead = models.ForeignKey(SalesLead, on_delete=models.SET_NULL, null=True, blank=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} - {self.user.get_full_name()}"
+

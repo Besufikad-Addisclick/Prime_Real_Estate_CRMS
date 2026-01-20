@@ -85,6 +85,10 @@ def user_permissions(request):
         context['can_convert_lead'] = request.user.has_perm('estate.can_convert_lead')
         context['can_export_leads'] = request.user.has_perm('estate.can_export_leads')
 
+        context['can_view_commissions'] = request.user.has_perm('estate.can_view_commissions')
+        context['can_manage_commissions'] = request.user.has_perm('estate.can_manage_commissions')
+        context['can_collect_commissions'] = request.user.has_perm('estate.can_collect_commissions')
+
         # Add client-specific data if user is a client
         if context['is_client']:
             context['can_view_client_dashboard'] = request.user.has_perm('estate.can_view_client_dashboard')
@@ -331,3 +335,84 @@ def navigation(request):
             context['user_role'] = 'User'
 
     return context
+
+
+from django.utils import timezone
+from .models import Notification, SalesLead
+
+
+def notifications_processor(request):
+    """Check for today's follow-ups and create notifications if needed"""
+    if request.user.is_authenticated:
+        # Check if user has leads with follow-ups today
+        if hasattr(request.user, 'is_sales') and request.user.is_sales:
+            today = timezone.now().date()
+
+            # Get leads assigned to user with follow-up today
+            today_followups = SalesLead.objects.filter(
+                assigned_to=request.user,
+                follow_up_date=today,
+                status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation'],
+                is_active=True
+            )
+
+            # Create notifications for each lead without existing notification today
+            for lead in today_followups:
+                if not Notification.objects.filter(
+                        user=request.user,
+                        lead=lead,
+                        created_at__date=today
+                ).exists():
+                    Notification.objects.create(
+                        user=request.user,
+                        title=f"Today: Follow-up with {lead.full_name}",
+                        message=f"You have a follow-up scheduled today with {lead.full_name}. Lead status: {lead.get_status_display()}",
+                        lead=lead
+                    )
+
+        # Get unread notifications for the user
+        unread_count = Notification.objects.filter(
+            user=request.user,
+            is_read=False
+        ).count()
+
+        # Get recent notifications
+        recent_notifications = Notification.objects.filter(
+            user=request.user
+        ).order_by('-created_at')[:5]
+
+        return {
+            'unread_notification_count': unread_count,
+            'recent_notifications': recent_notifications,
+        }
+
+    return {}
+
+
+def lead_notifications_processor(request):
+    """Check for overdue leads and create notifications"""
+    if request.user.is_authenticated:
+        today = timezone.now().date()
+
+        # Get overdue leads for this user
+        overdue_leads = SalesLead.objects.filter(
+            assigned_to=request.user,
+            follow_up_date__lt=today,
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation'],
+            is_active=True
+        ).count()
+
+        # Get today's follow-ups
+        today_followups = SalesLead.objects.filter(
+            assigned_to=request.user,
+            follow_up_date=today,
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation'],
+            is_active=True
+        ).count()
+
+        return {
+            'overdue_leads_count': overdue_leads,
+            'today_followups_count': today_followups,
+        }
+
+    return {}

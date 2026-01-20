@@ -145,3 +145,5 @@ def age_in_days(self):
     from django.utils import timezone
     delta = timezone.now() - self.created_date  # Both are datetime objects
     return delta.days
+
+

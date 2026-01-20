@@ -1,0 +1,285 @@
+{% extends 'estate/base.html' %}
+{% load static %}
+
+{% block title %}{{ object }} - EstatePro{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">{{ object.sales_team.name }} - {{ object.project.name }}</h1>
+            <p class="text-muted">Team Project Assignment Details</p>
+        </div>
+        <div>
+            <a href="{% url 'team_assignment_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left mr-2"></i>Back to List
+            </a>
+            {% if perms.estate.can_assign_team_projects %}
+            <a href="{% url 'team_assignment_update' object.pk %}" class="btn btn-warning">
+                <i class="fas fa-edit mr-2"></i>Edit
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Details -->
+    <div class="row mb-4">
+        <!-- Assignment Details -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Assignment Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Sales Team:</th>
+                                    <td>{{ object.sales_team.name }} ({{ object.sales_team.code }})</td>
+                                </tr>
+                                <tr>
+                                    <th>Project:</th>
+                                    <td>{{ object.project.name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Assigned By:</th>
+                                    <td>{{ object.assigned_by.get_full_name|default:object.assigned_by.username }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Assigned Date:</th>
+                                    <td>{{ object.assigned_date|date:"F d, Y" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Status:</th>
+                                    <td>
+                                        <span class="badge badge-{{ object.status|default:'secondary' }}">
+                                            {{ object.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Priority:</th>
+                                    <td>
+                                        <span class="badge badge-{{ object.priority|default:'secondary' }}">
+                                            {{ object.get_priority_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Expected Completion:</th>
+                                    <td>
+                                        {{ object.expected_completion_date|date:"F d, Y"|default:"Not set" }}
+                                        {% if object.is_overdue %}
+                                        <span class="badge badge-danger ml-2">Overdue</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Actual Completion:</th>
+                                    <td>{{ object.actual_completion_date|date:"F d, Y"|default:"Not completed" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    {% if object.notes %}
+                    <div class="mt-4">
+                        <h6 class="font-weight-bold text-gray-800">Notes:</h6>
+                        <p class="text-gray-600">{{ object.notes|linebreaks }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Performance Metrics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Units Progress -->
+                        <div class="col-md-6 mb-4">
+                            <h6 class="font-weight-bold text-gray-800">Units Progress</h6>
+                            <div class="progress mb-2" style="height: 25px;">
+                                <div class="progress-bar bg-{{ object.get_progress_color }}"
+                                     role="progressbar"
+                                     style="width: {{ object.progress_percentage|floatformat:0 }}%"
+                                     aria-valuenow="{{ object.progress_percentage|floatformat:0 }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+                                    {{ object.units_sold }}/{{ object.target_units }}
+                                </div>
+                            </div>
+                            <p class="text-center mb-0">{{ object.progress_percentage|floatformat:1 }}% Complete</p>
+                        </div>
+
+                        <!-- Value Progress -->
+                        <div class="col-md-6 mb-4">
+                            <h6 class="font-weight-bold text-gray-800">Value Progress</h6>
+                            <div class="progress mb-2" style="height: 25px;">
+                                <div class="progress-bar bg-{{ object.get_value_progress_color }}"
+                                     role="progressbar"
+                                     style="width: {{ object.value_progress_percentage|floatformat:0 }}%"
+                                     aria-valuenow="{{ object.value_progress_percentage|floatformat:0 }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+                                    ${{ object.achieved_value|floatformat:2 }}/${{ object.target_value|floatformat:2 }}
+                                </div>
+                            </div>
+                            <p class="text-center mb-0">{{ object.value_progress_percentage|floatformat:1 }}% Complete</p>
+                        </div>
+                    </div>
+
+                    <!-- Summary -->
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <div class="border rounded p-3">
+                                <h5 class="font-weight-bold text-primary">{{ object.target_units }}</h5>
+                                <p class="text-muted mb-0">Target Units</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="border rounded p-3">
+                                <h5 class="font-weight-bold text-success">{{ object.units_sold }}</h5>
+                                <p class="text-muted mb-0">Units Sold</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="border rounded p-3">
+                                <h5 class="font-weight-bold text-primary">${{ object.target_value|floatformat:2 }}</h5>
+                                <p class="text-muted mb-0">Target Value</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="border rounded p-3">
+                                <h5 class="font-weight-bold text-success">${{ object.achieved_value|floatformat:2 }}</h5>
+                                <p class="text-muted mb-0">Achieved Value</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Team Members -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Team Members</h6>
+                </div>
+                <div class="card-body">
+                    {% if team_members %}
+                    <div class="list-group">
+                        {% for member in team_members %}
+                        <div class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ member.get_full_name|default:member.username }}</h6>
+                                <small class="text-muted">{{ member.position|default:"Team Member" }}</small>
+                            </div>
+                            <p class="mb-1 text-muted">{{ member.email }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No team members assigned.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Team Sales -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Team Sales</h6>
+                </div>
+                <div class="card-body">
+                    {% if team_sales %}
+                    <div class="list-group">
+                        {% for sale in team_sales|slice:":5" %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ sale.unit_name|default:"Unit" }}</h6>
+                                <small class="text-muted">{{ sale.sale_date|date:"M d, Y" }}</small>
+                            </div>
+                            <p class="mb-1 text-muted">Sold by: {{ sale.sales_agent.get_full_name }}</p>
+                            <small class="text-muted">${{ sale.base_price|floatformat:2 }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No sales recorded yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Logs -->
+    <div class="card shadow">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Activity Logs</h6>
+        </div>
+        <div class="card-body">
+            {% if assignment_logs %}
+            <div class="timeline">
+                {% for log in assignment_logs|slice:":10" %}
+                <div class="timeline-item">
+                    <div class="timeline-marker"></div>
+                    <div class="timeline-content">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">{{ log.get_action_display }}</h6>
+                            <small class="text-muted">{{ log.created_at|timesince }} ago</small>
+                        </div>
+                        <p class="text-muted mb-1">{{ log.description }}</p>
+                        <small>By: {{ log.created_by.get_full_name|default:log.created_by.username }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted">No activity logs found.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e3e6f0;
+    }
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    .timeline-marker {
+        position: absolute;
+        left: -33px;
+        top: 5px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4e73df;
+    }
+    .timeline-content {
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e3e6f0;
+    }
+</style>
+{% endblock %}

@@ -116,30 +116,46 @@
 
                 <!-- Next Steps -->
                 <div class="card mb-4">
-                    <div class="card-header bg-golden text-white">
-                        <h5 class="mb-0">
-                            <i class="fas fa-forward me-2"></i>Next Steps
-                        </h5>
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-forward me-2"></i>Next Steps</h5>
                     </div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <!-- Next Follow-up Date -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Next Follow-up Date</label>
-                                {{ form.next_followup_date }}
-                                {% if form.next_followup_date.errors %}
-                                <div class="text-danger small">{{ form.next_followup_date.errors }}</div>
-                                {% endif %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Next Action *</label>
+                                <select name="next_action" class="form-control" required>
+                                    <option value="">Select Next Action</option>
+                                    <option value="call">Make a Call</option>
+                                    <option value="meeting">Schedule Meeting</option>
+                                    <option value="proposal">Send Proposal</option>
+                                    <option value="site_visit">Arrange Site Visit</option>
+                                    <option value="documentation">Request Documents</option>
+                                    <option value="negotiation">Continue Negotiation</option>
+                                    <option value="close">Close Deal</option>
+                                    <option value="follow_up">Follow Up</option>
+                                </select>
                             </div>
 
-                            <!-- Next Action -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Next Action</label>
-                                {{ form.next_action }}
-                                {% if form.next_action.errors %}
-                                <div class="text-danger small">{{ form.next_action.errors }}</div>
-                                {% endif %}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Next Follow-up Date *</label>
+                                <input type="date"
+                                       name="next_followup_date"
+                                       class="form-control"
+                                       value="{{ form.next_followup_date.value|default:'' }}"
+                                       min="{% now 'Y-m-d' %}"
+                                       required>
+                                <div class="form-text">
+                                    <i class="fas fa-bell text-warning"></i>
+                                    <strong>Notification:</strong> If set to today, you'll get a notification immediately.
+                                </div>
                             </div>
+                        </div>
+
+                        <!-- Today's follow-up warning -->
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Tip:</strong> Set the follow-up date to today to get an immediate notification.
+                            The system will remind you about today's follow-ups in the notification bell.
                         </div>
                     </div>
                 </div>

@@ -1,0 +1,343 @@
+<!-- estate/templates/estate/sales_performance/dashboard.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block page_title %}Sales Performance Dashboard{% endblock %}
+{% block page_subtitle %}Monitor and analyze sales performance{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'individual_sales_report' %}" class="btn btn-primary">
+        <i class="fas fa-user me-1"></i> Individual Reports
+    </a>
+    <a href="{% url 'team_sales_report' %}" class="btn btn-secondary">
+        <i class="fas fa-users me-1"></i> Team Reports
+    </a>
+    <button type="button" class="btn btn-outline-info" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+        <i class="fas fa-calendar-alt me-1"></i> Date Range
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Date Filter -->
+<div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control"
+                           value="{{ start_date|date:'Y-m-d' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control"
+                           value="{{ end_date|date:'Y-m-d' }}">
+                </div>
+                <div class="col-md-3 align-self-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-1"></i> Apply
+                    </button>
+                    <a href="{% url 'sales_performance_dashboard' %}" class="btn btn-outline-secondary">
+                        Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Overall Stats -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Sales Value</h6>
+                        <h3 class="stats-value mb-0">ETB {{ total_sales_value|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Units Sold</h6>
+                        <h3 class="stats-value mb-0">{{ total_units_sold|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-home"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Conversion Rate</h6>
+                        <h3 class="stats-value mb-0">{{ conversion_rate|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Avg Deal Size</h6>
+                        <h3 class="stats-value mb-0">ETB {{ average_deal_size|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Conversion Funnel -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-funnel-dollar me-2"></i>Conversion Funnel</h6>
+            </div>
+            <div class="card-body">
+                <div class="conversion-funnel">
+                    {% with funnel=conversion_funnel %}
+                    <div class="funnel-stage">
+                        <div class="funnel-label">New</div>
+                        <div class="funnel-value">{{ funnel.new }}</div>
+                        <div class="funnel-bar" style="height: {{ funnel.new|add:funnel.lost|default:100 }}px"></div>
+                    </div>
+                    <div class="funnel-stage">
+                        <div class="funnel-label">Contacted</div>
+                        <div class="funnel-value">{{ funnel.contacted }}</div>
+                        <div class="funnel-bar" style="height: {{ funnel.contacted|add:funnel.lost|default:80 }}px"></div>
+                        <div class="funnel-rate">{{ funnel.contacted_pct|floatformat:1 }}%</div>
+                    </div>
+                    <div class="funnel-stage">
+                        <div class="funnel-label">Qualified</div>
+                        <div class="funnel-value">{{ funnel.qualified }}</div>
+                        <div class="funnel-bar" style="height: {{ funnel.qualified|add:funnel.lost|default:60 }}px"></div>
+                        <div class="funnel-rate">{{ funnel.qualified_pct|floatformat:1 }}%</div>
+                    </div>
+                    <div class="funnel-stage">
+                        <div class="funnel-label">Proposal</div>
+                        <div class="funnel-value">{{ funnel.proposal_sent }}</div>
+                        <div class="funnel-bar" style="height: {{ funnel.proposal_sent|add:funnel.lost|default:40 }}px"></div>
+                        <div class="funnel-rate">{{ funnel.proposal_pct|floatformat:1 }}%</div>
+                    </div>
+                    <div class="funnel-stage">
+                        <div class="funnel-label">Negotiation</div>
+                        <div class="funnel-value">{{ funnel.negotiation }}</div>
+                        <div class="funnel-bar" style="height: {{ funnel.negotiation|add:funnel.lost|default:20 }}px"></div>
+                        <div class="funnel-rate">{{ funnel.negotiation_pct|floatformat:1 }}%</div>
+                    </div>
+                    <div class="funnel-stage">
+                        <div class="funnel-label">Won</div>
+                        <div class="funnel-value">{{ funnel.won }}</div>
+                        <div class="funnel-bar" style="height: {{ funnel.won|default:10 }}px"></div>
+                        <div class="funnel-rate">{{ funnel.won_pct|floatformat:1 }}%</div>
+                    </div>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Performers -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-trophy me-2 text-warning"></i>Top Performers</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Sales Staff</th>
+                                <th>Units Sold</th>
+                                <th>Sales Value</th>
+                                <th>Conversion Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for performer in top_performers %}
+                            <tr>
+                                <td>
+                                    <strong>{{ performer.staff.get_full_name }}</strong>
+                                </td>
+                                <td>{{ performer.total_units }}</td>
+                                <td>ETB {{ performer.total_value|floatformat:0|intcomma }}</td>
+                                <td>
+                                    <span class="badge bg-{% if performer.conversion_rate >= 30 %}success{% elif performer.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                        {{ performer.conversion_rate|floatformat:1 }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-users me-2 text-info"></i>Top Teams</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Team</th>
+                                <th>Units Sold</th>
+                                <th>Sales Value</th>
+                                <th>Success Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for team in top_teams %}
+                            <tr>
+                                <td>
+                                    <strong>{{ team.team.name }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ team.total_members }} members</small>
+                                </td>
+                                <td>{{ team.total_units }}</td>
+                                <td>ETB {{ team.total_value|floatformat:0|intcomma }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-{% if team.success_rate >= 100 %}success{% elif team.success_rate >= 80 %}info{% elif team.success_rate >= 60 %}warning{% else %}danger{% endif %}"
+                                             style="width: {{ team.success_rate }}%"
+                                             role="progressbar">
+                                            {{ team.success_rate|floatformat:1 }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stats-card {
+    border-radius: 10px;
+    transition: transform 0.3s;
+}
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+.stats-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+.stats-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.conversion-funnel {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 300px;
+    gap: 20px;
+    padding: 20px 0;
+}
+.funnel-stage {
+    text-align: center;
+    flex: 1;
+    max-width: 150px;
+}
+.funnel-label {
+    font-weight: bold;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+.funnel-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+.funnel-rate {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+.funnel-bar {
+    background: linear-gradient(to top, #4e73df, #224abe);
+    border-radius: 5px 5px 0 0;
+    margin: 0 auto;
+    width: 80%;
+    transition: height 0.5s;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize date pickers
+    const startDateInput = document.querySelector('input[name="start_date"]');
+    const endDateInput = document.querySelector('input[name="end_date"]');
+
+    if (startDateInput && endDateInput) {
+        // Set max date for start date
+        startDateInput.max = new Date().toISOString().split('T')[0];
+        endDateInput.max = new Date().toISOString().split('T')[0];
+
+        // Validate date range
+        startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value;
+        });
+
+        endDateInput.addEventListener('change', function() {
+            startDateInput.max = this.value;
+        });
+    }
+});
+</script>
+{% endblock %}

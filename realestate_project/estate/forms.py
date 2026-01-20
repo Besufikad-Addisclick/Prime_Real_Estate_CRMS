@@ -13,7 +13,8 @@ from .models import CustomUser, Project, ProjectTask, TaskList, TaskTemplate, Pr
     ProjectPhoto, UnitMedia, UnitAmenity, ClientUnitAccess, UnitStatusUpdate, ProjectUnit, Position, PaymentTriggerTask, \
     UnitImportTemplate, PaymentPlan, UnitType, UnitPayment, PaymentRequest, ManualPaymentRequest, \
     PaymentScheduleGenerator, PaymentPlan2, PaymentSchedule, ClientInterestRequest, SubContractorPayment, \
-    TeamProjectAssignment, SalesTeam, SalesLead, LeadFollowUp, LeadDocument
+    TeamProjectAssignment, SalesTeam, SalesLead, LeadFollowUp, LeadDocument, TaskExpense, CommissionType, \
+    CommissionRecord
 from django.utils import timezone
 
 User = get_user_model()
@@ -285,17 +286,35 @@ class ProjectPhotoForm(forms.ModelForm):
                 field.widget.attrs['type'] = 'date'
 
 
-# In forms.py - Update ProjectUnitForm
+# In forms.py - Updated ProjectUnitForm
 class ProjectUnitForm(forms.ModelForm):
+    commission_type = forms.ModelChoiceField(
+        queryset=CommissionType.objects.filter(is_active=True),
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        label="Commission Type"
+    )
+
+    commission_percentage = forms.DecimalField(
+        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.01',
+            'placeholder': 'Commission percentage'
+        }),
+        label="Commission %"
+    )
+
     class Meta:
         model = ProjectUnit
         fields = [
             'unit_number', 'unit_type_ref', 'floor_number', 'block_number',
             'payment_plan', 'unit_area_sqft', 'price_per_spft', 'status',
             'bedrooms', 'bathrooms', 'living_rooms', 'kitchens', 'stores',
-            'client',  # Changed from client_name, client_contact, client_email
+            'client',
             'manager_email', 'sales_manager_email',
-            'sale_date', 'sales_agent', 'is_featured'
+            'sale_date', 'is_featured', 'sales_agent',  # Keep sales_agent
+            'commission_type', 'commission_percentage'
         ]
         widgets = {
             'unit_number': forms.TextInput(attrs={
@@ -356,8 +375,8 @@ class ProjectUnitForm(forms.ModelForm):
                 'type': 'date',
                 'class': 'form-control'
             }),
-            'sales_agent': forms.Select(attrs={'class': 'form-select'}),
             'is_featured': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'sales_agent': forms.Select(attrs={'class': 'form-select'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -365,32 +384,43 @@ class ProjectUnitForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         # Set empty labels
-        self.fields['sales_agent'].empty_label = "Select Sales Agent (Optional)"
         self.fields['unit_type_ref'].empty_label = "Select Unit Type"
         self.fields['payment_plan'].empty_label = "Select Payment Plan"
         self.fields['client'].empty_label = "Select a client"
+        self.fields['commission_type'].empty_label = "Select Commission Type"
+        self.fields['sales_agent'].empty_label = "Select Sales Agent"
 
-        # Filter sales agents
-        self.fields['sales_agent'].queryset = CustomUser.objects.filter(
-            is_sales=True,
-            is_active=True
-        ).order_by('first_name', 'last_name')
-
-        # Filter unit types that are active
+        # Filter unit types
         self.fields['unit_type_ref'].queryset = UnitType.objects.filter(
             is_active=True
         ).order_by('name')
 
-        # Filter payment plans that are active
+        # Filter payment plans
         self.fields['payment_plan'].queryset = PaymentPlan.objects.filter(
             is_active=True
         ).order_by('percentage')
 
-        # Filter clients only
+        # Filter clients
         self.fields['client'].queryset = CustomUser.objects.filter(
             is_client=True,
             is_active=True
         ).order_by('first_name', 'last_name')
+
+        # Filter commission types
+        self.fields['commission_type'].queryset = CommissionType.objects.filter(
+            is_active=True
+        ).order_by('commission_type', 'percentage')
+
+        # Set initial sales_agent queryset (will be updated dynamically via JS)
+        self.fields['sales_agent'].queryset = CustomUser.objects.filter(
+            is_sales=True,  # Default to internal sales
+            is_active=True,
+            is_active_employee=True
+        ).order_by('first_name', 'last_name')
+
+        # If editing and commission_type is set, update sales_agent queryset
+        if self.instance and self.instance.pk and self.instance.commission_type:
+            self.update_sales_agent_queryset(self.instance.commission_type)
 
         # Add help text and labels
         self.fields['client'].label = "Client"
@@ -399,10 +429,10 @@ class ProjectUnitForm(forms.ModelForm):
         self.fields['unit_area_sqft'].help_text = 'Unit area in square feet. Required for price calculation.'
         self.fields['status'].help_text = 'Current status of the unit'
         self.fields['is_featured'].label = 'Mark as Featured Unit'
-
-        # Email fields help text
-        self.fields['manager_email'].help_text = 'Email for general manager notifications (optional)'
-        self.fields['sales_manager_email'].help_text = 'Email for sales manager notifications (optional)'
+        self.fields['commission_type'].help_text = 'Select commission type (required for sold units)'
+        self.fields['sales_agent'].help_text = 'Select sales agent based on commission type'
+        self.fields[
+            'commission_percentage'].help_text = 'Commission percentage (will use default from commission type if not specified)'
 
         # Make fields required
         self.fields['unit_number'].required = True
@@ -410,24 +440,55 @@ class ProjectUnitForm(forms.ModelForm):
         self.fields['unit_area_sqft'].required = True
         self.fields['price_per_spft'].required = True
 
-        # Remove old client fields from form if they exist
-        if 'client_name' in self.fields:
-            self.fields.pop('client_name')
-        if 'client_contact' in self.fields:
-            self.fields.pop('client_contact')
-        if 'client_email' in self.fields:
-            self.fields.pop('client_email')
+        # Email fields help text
+        self.fields['manager_email'].help_text = 'Email for general manager notifications (optional)'
+        self.fields['sales_manager_email'].help_text = 'Email for sales manager notifications (optional)'
+
+    def update_sales_agent_queryset(self, commission_type):
+        """Update sales_agent queryset based on commission type"""
+        if commission_type.commission_type == 'internal_sales':
+            self.fields['sales_agent'].queryset = CustomUser.objects.filter(
+                is_sales=True,
+                is_active=True,
+                is_active_employee=True
+            ).order_by('first_name', 'last_name')
+        else:  # sales_agent
+            self.fields['sales_agent'].queryset = CustomUser.objects.filter(
+                is_salesagent=True,
+                is_active=True
+            ).order_by('first_name', 'last_name')
 
     def clean(self):
         cleaned_data = super().clean()
         status = cleaned_data.get('status')
         client = cleaned_data.get('client')
+        commission_type = cleaned_data.get('commission_type')
+        sales_agent = cleaned_data.get('sales_agent')
+        commission_percentage = cleaned_data.get('commission_percentage')
 
         # Validate client for sold/reserved units
         if status in ['sold', 'reserved'] and not client:
             self.add_error('client', 'Client selection is required for sold/reserved units')
 
-        # Validate manager emails if provided
+        # Validate commission for sold units
+        if status == 'sold':
+            if not commission_type:
+                self.add_error('commission_type', 'Commission type is required for sold units')
+            if not sales_agent:
+                self.add_error('sales_agent', 'Sales agent is required for sold units')
+
+            # Validate sales agent based on commission type
+            if commission_type and sales_agent:
+                if commission_type.commission_type == 'internal_sales' and not sales_agent.is_sales:
+                    self.add_error('sales_agent', 'Selected agent must be an internal sales staff')
+                elif commission_type.commission_type == 'sales_agent' and not sales_agent.is_salesagent:
+                    self.add_error('sales_agent', 'Selected agent must be an external sales agent')
+
+            # Set default commission percentage if not specified
+            if commission_type and not commission_percentage:
+                cleaned_data['commission_percentage'] = commission_type.percentage
+
+        # Validate manager emails
         manager_email = cleaned_data.get('manager_email')
         if manager_email and not forms.EmailField().clean(manager_email):
             self.add_error('manager_email', 'Please enter a valid email address')
@@ -437,6 +498,50 @@ class ProjectUnitForm(forms.ModelForm):
             self.add_error('sales_manager_email', 'Please enter a valid email address')
 
         return cleaned_data
+
+    def save(self, commit=True):
+        """Override save to ensure commission data is saved properly"""
+        instance = super().save(commit=False)
+
+        # Calculate base price if not already calculated
+        if instance.unit_area_sqft and instance.price_per_spft:
+            instance.base_price = instance.unit_area_sqft * instance.price_per_spft
+
+        # Calculate commission if sold
+        if instance.status == 'sold' and instance.commission_type and instance.sales_agent:
+            if instance.commission_percentage == 0 and instance.commission_type:
+                instance.commission_percentage = instance.commission_type.percentage
+
+            # Calculate commission from base price
+            if instance.base_price > 0 and instance.commission_percentage > 0:
+                instance.calculated_commission = (instance.base_price * instance.commission_percentage) / 100
+
+        if commit:
+            instance.save()
+            self.save_m2m()
+
+            # IMPORTANT: After saving, trigger commission record creation
+            # This ensures all fields are saved before creating commission record
+            if instance.status == 'sold' and instance.commission_type and instance.sales_agent and instance.calculated_commission > 0:
+                try:
+                    CommissionRecord.objects.update_or_create(
+                        unit=instance,
+                        defaults={
+                            'commission_type': instance.commission_type,
+                            'agent': instance.sales_agent,
+                            'unit_base_price': instance.base_price,
+                            'commission_percentage': instance.commission_percentage,
+                            'calculated_commission': instance.calculated_commission,
+                            'outstanding_amount': instance.calculated_commission,
+                            'sale_date': instance.sale_date or timezone.now().date(),
+                            'created_by': instance.created_by,
+                        }
+                    )
+                    print(f"DEBUG: CommissionRecord created for unit {instance.unit_number}")
+                except Exception as e:
+                    print(f"DEBUG: Error creating CommissionRecord: {e}")
+
+        return instance
 
 
 class UnitMediaForm(forms.ModelForm):
@@ -1257,13 +1362,12 @@ class ClientFilterForm(forms.Form):
         })
     )
 
-
 # In forms.py - Replace the PaymentScheduleForm class
 class PaymentScheduleForm(forms.ModelForm):
     """Form for generating payment schedules - FIXED VERSION"""
 
     class Meta:
-        model = PaymentSchedule  # Changed from PaymentScheduleGenerator
+        model = PaymentSchedule
         fields = [
             'unit', 'client', 'schedule_number', 'description',
             'amount', 'due_date', 'status'
@@ -1299,10 +1403,24 @@ class PaymentScheduleForm(forms.ModelForm):
             is_active=True
         ).order_by('first_name', 'last_name')
 
-        # Filter units
+        # Initially show all sold/reserved units
         self.fields['unit'].queryset = ProjectUnit.objects.filter(
             status__in=['sold', 'reserved']
         ).order_by('unit_number')
+
+        # If a client is selected, show their units
+        client_id = self.data.get('client') if self.data else None
+        if client_id:
+            self.fields['unit'].queryset = ProjectUnit.objects.filter(
+                client_id=client_id,
+                status__in=['sold', 'reserved']
+            ).order_by('unit_number')
+        elif self.instance and self.instance.pk and self.instance.client:
+            # For existing instances
+            self.fields['unit'].queryset = ProjectUnit.objects.filter(
+                client=self.instance.client,
+                status__in=['sold', 'reserved']
+            ).order_by('unit_number')
 
         # Set help text
         self.fields['schedule_number'].help_text = 'Sequence number in the payment schedule'
@@ -2074,7 +2192,6 @@ class TeamProjectAssignmentForm(forms.ModelForm):
             'project',
             'assigned_date',
             'expected_completion_date',
-            'assigned_by',
             'notes',
             'status',
             'priority',
@@ -2153,7 +2270,6 @@ class TeamProjectAssignmentForm(forms.ModelForm):
             today = timezone.now().date()
             self.initial['assigned_date'] = today
             self.initial['expected_completion_date'] = today + timedelta(days=90)  # 90 days default
-            self.initial['assigned_by'] = self.request.user if self.request else None
             self.initial['is_active'] = True
             self.initial['status'] = 'active'
             self.initial['priority'] = 'medium'
@@ -2470,16 +2586,18 @@ class LeadFollowUpForm(forms.ModelForm):
                 'class': 'form-control',
                 'type': 'date'
             }),
-            'next_action': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter next action required'
-            }),
+            'next_action': forms.Select(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop('request', None)
         self.lead = kwargs.pop('lead', None)
         super().__init__(*args, **kwargs)
+
+        # Set initial next_followup_date to today
+        if not self.instance.pk and 'next_followup_date' not in self.initial:
+            from django.utils import timezone
+            self.initial['next_followup_date'] = timezone.now().date()
 
         # Set default values
         if not self.instance.pk:
@@ -2679,3 +2797,156 @@ class LeadBulkAssignForm(forms.Form):
         tomorrow = timezone.now().date() + timedelta(days=1)
         self.initial['follow_up_date'] = tomorrow
 
+
+class TaskExpenseForm(forms.ModelForm):
+    class Meta:
+        model = TaskExpense
+        fields = ['name', 'description', 'category', 'amount', 'date', 'receipt_image']
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Expense name'}),
+            'category': forms.Select(attrs={'class': 'form-control'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'step': '0.01'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['amount'].widget.attrs.update({'min': '0', 'step': '0.01'})
+
+
+class UserProfileUpdateForm(forms.ModelForm):
+    """Form for users to update their own profile (limited fields)"""
+
+    class Meta:
+        model = CustomUser
+        fields = [
+            'profile_picture',
+            'first_name',
+            'last_name',
+            'grand_father_name',
+            'gender',
+            'contact',
+            'secondary_phone',
+            'whatsapp_number',
+            'address_line1',
+            'address_line2',
+            'city',
+            'state',
+            'postal_code',
+            'country',
+            'emergency_contact',
+            'emergency_details',
+            'cv',
+        ]
+        widgets = {
+            'gender': forms.Select(attrs={'class': 'form-select'}),
+            'emergency_details': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+
+        # Set field attributes
+        self.fields['profile_picture'].widget.attrs.update({
+            'class': 'form-control',
+            'accept': 'image/*'
+        })
+
+        self.fields['cv'].widget.attrs.update({
+            'class': 'form-control',
+            'accept': '.pdf,.doc,.docx'
+        })
+
+        self.fields['cv'].validators.append(
+            FileExtensionValidator(['pdf', 'doc', 'docx'], 'Only PDF, DOC, and DOCX files are allowed.')
+        )
+
+        # Make some fields required
+        self.fields['first_name'].required = True
+        self.fields['last_name'].required = True
+        self.fields['contact'].required = True
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        # Ensure users can't change sensitive fields
+        if self.instance and self.user:
+            # Prevent changing email/username if not admin
+            if not self.user.has_perm('auth.change_user'):
+                # These fields should not be editable by regular users
+                prohibited_fields = [
+                    'email', 'username', 'is_active', 'is_staff', 'is_superuser',
+                    'is_client', 'is_sales', 'is_salesagent', 'is_active_employee',
+                    'position', 'salary', 'contract_type', 'contract_notes',
+                    'start_date', 'working_hours_per_day', 'working_days_per_week',
+                ]
+
+                for field in prohibited_fields:
+                    if hasattr(self.instance, field):
+                        original_value = getattr(self.instance, field)
+                        # If form has this field (shouldn't happen), reset it
+                        if field in self.fields:
+                            cleaned_data[field] = original_value
+
+        return cleaned_data
+
+
+class AdminUserUpdateForm(forms.ModelForm):
+    """Form for administrators to update any user (all fields)"""
+
+    class Meta:
+        model = CustomUser
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Group fields by category for better organization
+        self.fieldsets = [
+            {
+                'name': 'Basic Information',
+                'fields': [
+                    'username', 'email', 'first_name', 'last_name', 'grand_father_name',
+                    'gender', 'profile_picture'
+                ]
+            },
+            {
+                'name': 'Employment Information',
+                'fields': [
+                    'position', 'salary', 'is_sales', 'is_salesagent',
+                    'is_active_employee', 'start_date', 'contract_type',
+                    'contract_notes'
+                ]
+            },
+            {
+                'name': 'Contact Information',
+                'fields': [
+                    'contact', 'secondary_phone', 'whatsapp_number',
+                    'location'
+                ]
+            },
+            {
+                'name': 'Address Information',
+                'fields': [
+                    'address_line1', 'address_line2', 'city',
+                    'state', 'postal_code', 'country'
+                ]
+            },
+            {
+                'name': 'Emergency Contact',
+                'fields': ['emergency_contact', 'emergency_details']
+            },
+            {
+                'name': 'Documents',
+                'fields': ['cv']
+            },
+            {
+                'name': 'Account Settings',
+                'fields': [
+                    'is_active', 'is_staff', 'is_superuser',
+                    'groups', 'user_permissions'
+                ]
+            }
+        ]

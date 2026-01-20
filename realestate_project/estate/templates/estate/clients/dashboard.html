@@ -27,7 +27,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="card-title mb-1">Total Investment</h6>
-                        <h2 class="mb-0">${{ total_investment|floatformat:2 }}</h2>
+                        <h2 class="mb-0">ETB {{ total_investment|floatformat:2 }}</h2>
                     </div>
                     <i class="fas fa-dollar-sign fa-2x opacity-50"></i>
                 </div>
@@ -41,7 +41,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="card-title mb-1">Amount Paid</h6>
-                        <h2 class="mb-0">${{ total_paid|floatformat:2 }}</h2>
+                        <h2 class="mb-0">ETB {{ total_paid|floatformat:2 }}</h2>
                     </div>
                     <i class="fas fa-check-circle fa-2x opacity-50"></i>
                 </div>
@@ -55,7 +55,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="card-title mb-1">Balance Due</h6>
-                        <h2 class="mb-0">${{ balance_due|floatformat:2 }}</h2>
+                        <h2 class="mb-0">ETB {{ balance_due|floatformat:2 }}</h2>
                     </div>
                     <i class="fas fa-clock fa-2x opacity-50"></i>
                 </div>
@@ -100,7 +100,7 @@
                                         {{ unit.get_status_display }}
                                     </span>
                                 </td>
-                                <td>${{ unit.base_price|floatformat:2 }}</td>
+                                <td>ETB {{ unit.base_price|floatformat:2 }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -147,7 +147,7 @@
                                     <br>
                                     <small class="text-muted">{{ payment.get_payment_type_display }}</small>
                                 </td>
-                                <td>${{ payment.amount|floatformat:2 }}</td>
+                                <td>ETB {{ payment.amount|floatformat:2 }}</td>
                                 <td>
                                     <span class="badge bg-success">
                                         <i class="fas fa-check me-1"></i>Paid
@@ -201,7 +201,7 @@
                                     {% endif %}
                                 </td>
                                 <td>{{ request.reference_number }}</td>
-                                <td>${{ request.amount|floatformat:2 }}</td>
+                                <td>ETB {{ request.amount|floatformat:2 }}</td>
                                 <td>{{ request.title }}</td>
                                 <td>
                                     <span class="badge bg-{{ request.status|yesno:'warning,info' }}">
