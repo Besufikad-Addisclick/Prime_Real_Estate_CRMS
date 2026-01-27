@@ -123,7 +123,7 @@ WSGI_APPLICATION = 'realestate_project.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': os.getenv('DB_ENGINE'),
+        'ENGINE': 'django.db.backends.mysql',
         'NAME': os.getenv('DB_NAME'),
         'USER': os.getenv('DB_USER'),
         'PASSWORD': os.getenv('DB_PASSWORD'),
@@ -134,6 +134,7 @@ DATABASES = {
         },
     }
 }
+
 
 
 # Password validation
