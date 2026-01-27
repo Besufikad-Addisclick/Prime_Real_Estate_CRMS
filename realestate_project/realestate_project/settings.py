@@ -11,23 +11,28 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
+load_dotenv()
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-tw(7@z3&t=&36siv2$zxjzbf^7&o@c!8z=_u$siw7s_uw$fx@p'
+# SECRET_KEY = 'django-insecure-tw(7@z3&t=&36siv2$zxjzbf^7&o@c!8z=_u$siw7s_uw$fx@p'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# DEBUG = True
+DEBUG = os.getenv('DJANGO_DEBUG') == 'True'
 
-ALLOWED_HOSTS = []
-
+# ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv(
+    'DJANGO_ALLOWED_HOSTS',
+    'www.Prime-CRMS.com,127.0.0.1',
+).split(',')
 
 # Application definition
 
@@ -94,14 +99,39 @@ WSGI_APPLICATION = 'realestate_project.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 # Database
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'realestate_db',
+#         'USER': 'postgres',
+#         'PASSWORD': 'Just4Now',
+#         'HOST': 'localhost',
+#         'PORT': '5432',
+#     }
+# }
+
+# DATABASES = {
+#     'default': {
+#         'ENGINE': os.getenv('DB_ENGINE'),
+#         'NAME': os.getenv('DB_NAME'),
+#         'USER': os.getenv('DB_USER'),
+#         'PASSWORD': os.getenv('DB_PASSWORD'),
+#         'HOST': os.getenv('DB_HOST'),
+#         'PORT': os.getenv('DB_PORT'),
+#     }
+# }
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'realestate_db',
-        'USER': 'postgres',
-        'PASSWORD': 'Just4Now',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'ENGINE': os.getenv('DB_ENGINE'),
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST'),
+        'PORT': os.getenv('DB_PORT'),
+        'OPTIONS': {
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+        },
     }
 }
 
@@ -166,13 +196,27 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 # Email Configuration (for production)
 # settings.py - CORRECT EMAIL SETTINGS
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = 'mail.addisclickengineering.com'
+# EMAIL_PORT = 465  # Port 465 typically uses SSL
+# EMAIL_USE_SSL = True  # Change from TLS to SSL for port 465
+# # OR if you want to use TLS:
+# # EMAIL_PORT = 587
+# # EMAIL_USE_TLS = True
+# EMAIL_HOST_USER = 'besufikad.fikere@addisclickengineering.com'
+# EMAIL_HOST_PASSWORD = '@#$Dagim-8484'
+# DEFAULT_FROM_EMAIL = 'Real Estate Management System <besufikad.fikere@addisclickengineering.com>'
+
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'mail.addisclickengineering.com'
-EMAIL_PORT = 465  # Port 465 typically uses SSL
-EMAIL_USE_SSL = True  # Change from TLS to SSL for port 465
-# OR if you want to use TLS:
-# EMAIL_PORT = 587
-# EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'besufikad.fikere@addisclickengineering.com'
-EMAIL_HOST_PASSWORD = '@#$Dagim-8484'
-DEFAULT_FROM_EMAIL = 'Real Estate Management System <besufikad.fikere@addisclickengineering.com>'
+EMAIL_HOST = os.getenv('EMAIL_HOST')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT'))
+EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL') == 'True'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL')
+
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = True
