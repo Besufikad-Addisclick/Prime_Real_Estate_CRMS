@@ -20,7 +20,8 @@ from django.views import View
 from django.views.decorators.http import require_POST, require_GET
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView, TemplateView, FormView
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Sum, Count, Avg, F, Min, Max, When, Case
+from django.db.models import Q, Sum, Count, Avg, F, Min, Max, When, Case, ExpressionWrapper
+from django.db.models.functions import Coalesce
 from django.contrib import messages
 from django.utils import timezone
 from datetime import timedelta
@@ -84,6 +85,26 @@ class CustomLoginView(BaseLoginView):
         context = super().get_context_data(**kwargs)
         context['next'] = self.request.GET.get('next', '')
         return context
+
+    def get_success_url(self):
+        """
+        Override to redirect based on user type
+        """
+        # First check if there's a 'next' parameter in the URL
+        next_url = self.request.POST.get('next') or self.request.GET.get('next')
+
+        # If next URL is provided, use it (for protected pages)
+        if next_url:
+            return next_url
+
+        # Check if user is a client
+        user = self.request.user
+        if hasattr(user, 'is_client') and user.is_client:
+            # Redirect clients to client dashboard
+            return reverse('client_dashboard')  # Make sure you have this URL name
+
+        # For all other users, redirect to regular dashboard
+        return reverse('dashboard')  # Make sure you have this URL name
 
 
 @login_required
@@ -2416,8 +2437,8 @@ class SendPaymentRequestView(LoginRequiredMixin, PermissionRequiredMixin, View):
         payment_request = get_object_or_404(ManualPaymentRequest, pk=pk)
 
         if payment_request.status == 'draft':
-            # Send email to client
-            success = payment_request.send_to_client(request)
+            # Send email to client - simple approach
+            success = payment_request.send_to_client()
 
             if success:
                 messages.success(request, f'Payment request sent to {payment_request.client.get_full_name()}')
@@ -3061,7 +3082,7 @@ class ClientRegistrationView(CreateView):
     """View for client self-registration"""
     model = CustomUser
     form_class = ClientRegistrationForm
-    template_name = 'estate/users/client_register.html'
+    template_name = 'estate/users/client_register_standalone.html'
     success_url = reverse_lazy('client_registration_success')
 
     # No permission required - this is public registration
@@ -3277,15 +3298,14 @@ class ClientProfileView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView)
         return super().form_valid(form)
 
 
-# Add more client-specific views with permissions
+# Complete fixed ClientDashboardView with better debugging
 
 class ClientDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
-    """Dashboard for clients"""
+    """Dashboard for clients - Fixed calculations"""
     template_name = 'estate/clients/dashboard.html'
     permission_required = 'estate.can_view_client_dashboard'
 
     def dispatch(self, request, *args, **kwargs):
-        # Additional check to ensure user is a client
         if not request.user.is_client:
             messages.error(request, 'This page is for clients only.')
             return redirect('dashboard')
@@ -3294,33 +3314,400 @@ class ClientDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
+        today = timezone.now().date()
 
         # Get client's units
-        context['client_units'] = ProjectUnit.objects.filter(
+        client_units = ProjectUnit.objects.filter(
             Q(client_email=user.email) |
-            Q(client_name__icontains=user.first_name)
-        ).select_related('project').order_by('-created_at')[:5]
+            Q(client_name__icontains=user.first_name) |
+            Q(client=user)
+        ).select_related('project').order_by('-created_at')
 
-        # Get payment requests for client
-        context['payment_requests'] = ManualPaymentRequest.objects.filter(
+        # Get ALL manual payment requests for this client
+        all_payment_requests = ManualPaymentRequest.objects.filter(
             client=user
-        ).order_by('-created_at')[:5]
+        ).select_related('unit', 'project')
 
-        # Get recent payments
-        context['recent_payments'] = UnitPayment.objects.filter(
-            unit__in=context['client_units']
-        ).order_by('-payment_date')[:5]
+        # CORRECTED: Calculate TOTAL PAID amount ONLY from paid/partially_paid ManualPaymentRequest
+        total_paid = Decimal('0')
+
+        # Calculate total paid from paid/partially_paid payment requests
+        paid_requests = all_payment_requests.filter(
+            status__in=['paid', 'partially_paid']
+        )
+
+        for payment in paid_requests:
+            # Calculate amount for this payment
+            if payment.collected_amount > 0:
+                amount = payment.collected_amount
+            elif payment.amount_paid > 0:
+                amount = payment.amount_paid
+            elif payment.status == 'paid':
+                amount = payment.amount
+            else:
+                amount = Decimal('0')
+
+            total_paid += amount
 
         # Calculate totals
-        total_units = context['client_units'].count()
-        total_investment = sum(unit.base_price for unit in context['client_units'])
-        total_paid = sum(payment.amount for payment in context['recent_payments'])
+        total_units = client_units.count()
+        total_investment = sum(unit.base_price for unit in client_units)
+
+        # Calculate payment progress percentage (same as your original calculation)
+        if total_investment > 0:
+            payment_progress = (total_paid / total_investment) * 100
+        else:
+            payment_progress = Decimal('0')
+
+        # Get PENDING payment requests for display
+        payment_requests = all_payment_requests.filter(
+            status__in=['pending', 'sent', 'overdue']
+        ).order_by('original_due_date')[:5]
+
+        # Get recent paid payments for display
+        recent_paid_payments = all_payment_requests.filter(
+            status__in=['paid', 'partially_paid']
+        ).order_by('-collected_date', '-created_at')[:10]
+
+        # CORRECTED: Pre-calculate payment totals for each unit
+        client_units_with_payments = []
+        for unit in client_units[:5]:
+            # Get payment requests specifically for this unit
+            unit_payment_requests = all_payment_requests.filter(
+                unit=unit,
+                status__in=['paid', 'partially_paid']
+            )
+
+            # Calculate total paid for this unit using the SAME logic as above
+            unit_total_paid = Decimal('0')
+            for payment in unit_payment_requests:
+                # Use the same calculation logic
+                if payment.collected_amount > 0:
+                    amount = payment.collected_amount
+                elif payment.amount_paid > 0:
+                    amount = payment.amount_paid
+                elif payment.status == 'paid':
+                    amount = payment.amount
+                else:
+                    amount = Decimal('0')
+
+                unit_total_paid += amount
+
+            # Calculate percentage for this unit
+            if unit.base_price and unit.base_price > 0:
+                unit_payment_percentage = (unit_total_paid / unit.base_price) * 100
+            else:
+                unit_payment_percentage = Decimal('0')
+
+            client_units_with_payments.append({
+                'unit': unit,
+                'total_paid': unit_total_paid,
+                'payment_percentage': unit_payment_percentage,
+            })
+
+        # Get payment schedules
+        payment_schedule_items = PaymentSchedule.objects.filter(
+            client=user,
+            unit__in=client_units
+        ).select_related('unit').order_by('due_date')[:10]
+
+        # Additional calculations
+        sold_units_count = client_units.filter(status='sold').count()
+        available_units_count = client_units.filter(status='available').count()
+
+        overdue_payments_count = all_payment_requests.filter(
+            original_due_date__lt=today,
+            status__in=['pending', 'sent']
+        ).count()
+
+        upcoming_schedules = PaymentSchedule.objects.filter(
+            client=user,
+            due_date__gte=today,
+            status__in=['pending', 'upcoming']
+        ).order_by('due_date')[:5]
+
+        upcoming_payments_count = PaymentSchedule.objects.filter(
+            client=user,
+            due_date__gte=today,
+            status__in=['pending', 'upcoming']
+        ).count()
 
         context.update({
+            'client_units_with_payments': client_units_with_payments,
+            'payment_requests': payment_requests,
+            'recent_payments': recent_paid_payments,
+            'payment_schedule_items': payment_schedule_items,
+            'upcoming_schedules': upcoming_schedules,
             'total_units': total_units,
             'total_investment': total_investment,
             'total_paid': total_paid,
-            'balance_due': total_investment - total_paid,
+            'balance_due': max(Decimal('0'), total_investment - total_paid),
+            'sold_units_count': sold_units_count,
+            'available_units_count': available_units_count,
+            'overdue_payments_count': overdue_payments_count,
+            'upcoming_payments_count': upcoming_payments_count,
+            'avg_unit_price': total_investment / total_units if total_units > 0 else Decimal('0'),
+            'payment_progress': payment_progress,
+            'today': today,
+        })
+
+        return context
+
+
+class ClientPaymentHistoryView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    """Client Payment History - All paid payments"""
+    template_name = 'estate/clients/payment_history.html'
+    permission_required = 'estate.can_view_client_dashboard'
+    context_object_name = 'payments'
+    paginate_by = 20
+
+    def get_queryset(self):
+        user = self.request.user
+
+        # Get all paid payment requests for this client
+        paid_requests = ManualPaymentRequest.objects.filter(
+            client=user,
+            status__in=['paid', 'partially_paid']
+        ).select_related('unit', 'project').order_by('-collected_date', '-created_at')
+
+        # Get actual payments from UnitPayment
+        unit_payments = UnitPayment.objects.filter(
+            unit__client=user
+        ).select_related('unit', 'unit__project').order_by('-payment_date')
+
+        # Combine and sort by date
+        all_payments = list(paid_requests) + list(unit_payments)
+
+        # Sort by date (most recent first)
+        def get_payment_date(payment):
+            if hasattr(payment, 'collected_date') and payment.collected_date:
+                return payment.collected_date
+            elif hasattr(payment, 'payment_date'):
+                return payment.payment_date
+            elif hasattr(payment, 'created_at'):
+                return payment.created_at.date()
+            return timezone.now().date()
+
+        all_payments.sort(key=get_payment_date, reverse=True)
+        return all_payments
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+
+        # Calculate totals using a simpler approach
+        paid_requests = ManualPaymentRequest.objects.filter(
+            client=user,
+            status__in=['paid', 'partially_paid']
+        )
+
+        total_paid = Decimal('0')
+        payment_type_totals = {}
+
+        for payment in paid_requests:
+            # Calculate amount for this payment
+            if payment.collected_amount > 0:
+                amount = payment.collected_amount
+            elif payment.amount_paid > 0:
+                amount = payment.amount_paid
+            elif payment.status == 'paid':
+                amount = payment.amount
+            else:
+                amount = Decimal('0')
+
+            total_paid += amount
+
+            # Group by payment type
+            payment_type = payment.get_payment_type_display()
+            if payment_type not in payment_type_totals:
+                payment_type_totals[payment_type] = {
+                    'count': 0,
+                    'total': Decimal('0')
+                }
+            payment_type_totals[payment_type]['count'] += 1
+            payment_type_totals[payment_type]['total'] += amount
+
+        # Convert to list for template
+        payment_types = [
+            {
+                'payment_type': payment_type,
+                'count': data['count'],
+                'total': data['total']
+            }
+            for payment_type, data in payment_type_totals.items()
+        ]
+
+        # Sort by total amount (highest first)
+        payment_types.sort(key=lambda x: x['total'], reverse=True)
+
+        context.update({
+            'total_paid': total_paid,
+            'payment_count': paid_requests.count(),
+            'payment_types': payment_types,
+            'today': timezone.now().date(),
+        })
+
+        return context
+
+
+class ClientPaymentScheduleListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Client Payment Schedule - Only non-collected payments"""
+    template_name = 'estate/clients/payment_schedule.html'
+    permission_required = 'estate.can_view_client_dashboard'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        today = timezone.now().date()
+
+        # Get client's units
+        client_units = ProjectUnit.objects.filter(
+            Q(client_email=user.email) |
+            Q(client_name__icontains=user.first_name) |
+            Q(client=user)
+        ).select_related('project')
+
+        # Get payment schedules (excluding paid ones)
+        payment_schedules = PaymentSchedule.objects.filter(
+            client=user,
+            unit__in=client_units,
+            status__in=['pending', 'upcoming', 'due', 'overdue']
+        ).select_related('unit', 'unit__project').order_by('due_date')
+
+        # Get pending payment requests
+        pending_requests = ManualPaymentRequest.objects.filter(
+            client=user,
+            status__in=['pending', 'sent', 'overdue']
+        ).select_related('unit', 'project').order_by('original_due_date')
+
+        # Calculate totals
+        total_outstanding = Decimal('0')
+        upcoming_total = Decimal('0')
+        overdue_total = Decimal('0')
+
+        for schedule in payment_schedules:
+            if schedule.status == 'overdue':
+                overdue_total += schedule.amount
+            else:
+                upcoming_total += schedule.amount
+            total_outstanding += schedule.amount
+
+        for request in pending_requests:
+            total_outstanding += request.outstanding_amount
+            if request.is_overdue():
+                overdue_total += request.outstanding_amount
+            else:
+                upcoming_total += request.outstanding_amount
+
+        # Group by due date (this month, next month, later)
+        this_month_end = today.replace(day=28) + timedelta(days=4)
+        this_month_end = this_month_end.replace(day=1) - timedelta(days=1)
+        next_month_end = (this_month_end.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+        schedules_by_period = {
+            'overdue': [],
+            'this_month': [],
+            'next_month': [],
+            'later': []
+        }
+
+        for schedule in payment_schedules:
+            if schedule.status == 'overdue':
+                schedules_by_period['overdue'].append(schedule)
+            elif schedule.due_date <= this_month_end:
+                schedules_by_period['this_month'].append(schedule)
+            elif schedule.due_date <= next_month_end:
+                schedules_by_period['next_month'].append(schedule)
+            else:
+                schedules_by_period['later'].append(schedule)
+
+        context.update({
+            'payment_schedules': payment_schedules,
+            'pending_requests': pending_requests,
+            'total_outstanding': total_outstanding,
+            'upcoming_total': upcoming_total,
+            'overdue_total': overdue_total,
+            'schedules_by_period': schedules_by_period,
+            'today': today,
+            'this_month_end': this_month_end,
+            'next_month_end': next_month_end,
+        })
+
+        return context
+
+
+class ClientUpcomingPaymentsListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    """Client Upcoming Payments Only"""
+    template_name = 'estate/clients/upcoming_payments.html'
+    permission_required = 'estate.can_view_client_dashboard'
+    context_object_name = 'payments'
+    paginate_by = 20
+
+    def get_queryset(self):
+        user = self.request.user
+        today = timezone.now().date()
+
+        # Get upcoming payment schedules (not paid, not overdue)
+        upcoming_schedules = PaymentSchedule.objects.filter(
+            client=user,
+            status__in=['pending', 'upcoming', 'due'],
+            due_date__gte=today
+        ).select_related('unit', 'unit__project').order_by('due_date')
+
+        # Get pending payment requests (not overdue)
+        pending_requests = ManualPaymentRequest.objects.filter(
+            client=user,
+            status__in=['pending', 'sent'],
+            original_due_date__gte=today
+        ).select_related('unit', 'project').order_by('original_due_date')
+
+        # Combine results - we need to annotate them to distinguish
+        all_upcoming = []
+
+        for schedule in upcoming_schedules:
+            schedule.item_type = 'schedule'
+            all_upcoming.append(schedule)
+
+        for request in pending_requests:
+            request.item_type = 'request'
+            all_upcoming.append(request)
+
+        # Sort by due date
+        def get_due_date(item):
+            if item.item_type == 'schedule':
+                return item.due_date
+            else:  # request
+                return item.original_due_date
+
+        all_upcoming.sort(key=get_due_date)
+        return all_upcoming
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        today = timezone.now().date()
+
+        # Calculate totals for the next 30 days
+        thirty_days_later = today + timedelta(days=30)
+
+        upcoming_30_days = PaymentSchedule.objects.filter(
+            client=user,
+            due_date__range=[today, thirty_days_later],
+            status__in=['pending', 'upcoming', 'due']
+        ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
+
+        pending_30_days = ManualPaymentRequest.objects.filter(
+            client=user,
+            original_due_date__range=[today, thirty_days_later],
+            status__in=['pending', 'sent']
+        ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
+
+        total_30_days = upcoming_30_days + pending_30_days
+
+        context.update({
+            'today': today,
+            'thirty_days_later': thirty_days_later,
+            'total_30_days': total_30_days,
         })
 
         return context
@@ -3331,6 +3718,89 @@ class ClientUnitsView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = ProjectUnit
     template_name = 'estate/clients/my_units.html'
     context_object_name = 'units'
+    permission_required = 'estate.can_view_own_units'
+    paginate_by = 12
+
+    def dispatch(self, request, *args, **kwargs):
+        # Additional check to ensure user is a client
+        if not request.user.is_client:
+            messages.error(request, 'This page is for clients only.')
+            return redirect('dashboard')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        user = self.request.user
+        # Clients can only see their own units
+        queryset = ProjectUnit.objects.filter(
+            Q(client_email=user.email) |
+            Q(client_name__icontains=user.first_name) |
+            Q(client=user)
+        ).select_related('project', 'unit_type_ref', 'payment_plan').order_by('-created_at')
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+
+        # Get all units for this client (without pagination) - separate query
+        all_units = ProjectUnit.objects.filter(
+            Q(client_email=user.email) |
+            Q(client_name__icontains=user.first_name) |
+            Q(client=user)
+        )
+
+        # Calculate financial totals
+        total_investment = Decimal('0')
+        total_paid = Decimal('0')
+
+        # Using aggregation for better performance
+        from django.db.models import Sum
+        financials = all_units.aggregate(
+            total_investment=Sum('base_price'),
+            total_paid=Sum('total_paid')
+        )
+
+        total_investment = financials['total_investment'] or Decimal('0')
+        total_paid = financials['total_paid'] or Decimal('0')
+        balance_due = max(Decimal('0'), total_investment - total_paid)
+
+        # Calculate payment progress for each unit in paginated set
+        for unit in context['units']:
+            if unit.base_price > 0:
+                unit.payment_progress = (unit.total_paid / unit.base_price) * 100
+            else:
+                unit.payment_progress = 0
+
+        # Calculate overall progress
+        if total_investment > 0:
+            overall_progress = (total_paid / total_investment) * 100
+        else:
+            overall_progress = 0
+
+        # Get unique projects for filter - use a separate query
+        project_ids = all_units.values('project_id').distinct()
+        projects = Project.objects.filter(id__in=[item['project_id'] for item in project_ids])
+
+        context.update({
+            'total_investment': total_investment,
+            'total_paid': total_paid,
+            'balance_due': balance_due,
+            'overall_progress': overall_progress,
+            'projects': projects,
+            'today': timezone.now().date(),
+        })
+
+        return context
+
+
+# estate/views.py - Add this after ClientUnitsView
+
+class ClientUnitDetailView2(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    """View for clients to see detailed information about their unit"""
+    model = ProjectUnit
+    template_name = 'estate/clients/client_unit_detail.html'
+    context_object_name = 'unit'
     permission_required = 'estate.can_view_own_units'
 
     def dispatch(self, request, *args, **kwargs):
@@ -3345,8 +3815,94 @@ class ClientUnitsView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         # Clients can only see their own units
         return ProjectUnit.objects.filter(
             Q(client_email=user.email) |
-            Q(client_name__icontains=user.first_name)
-        ).select_related('project').order_by('-created_at')
+            Q(client_name__icontains=user.first_name) |
+            Q(client=user)
+        ).select_related('project', 'unit_type_ref', 'payment_plan')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        unit = self.object
+
+        # Calculate unit area in square meters
+        context['unit_area_sqm'] = unit.unit_area_sqm
+
+        # Calculate prices
+        context['price_per_sqft'] = unit.price_per_sqft
+        context['price_per_sqm'] = unit.price_per_sqm
+
+        # Get all media for the unit
+        from django.db.models import Q
+        context['all_media'] = unit.media.all().order_by('-is_featured', 'sequence')
+
+        # Get featured photos
+        context['featured_photos'] = unit.media.filter(
+            media_type='photo',
+            is_featured=True
+        ).order_by('sequence')
+
+        # Get all photos
+        context['photos'] = unit.media.filter(media_type='photo').order_by('-is_featured', 'sequence')
+
+        # Get floor plans
+        context['floor_plans'] = unit.media.filter(
+            Q(media_type='floor_plan') | Q(is_floor_plan=True)
+        ).order_by('sequence')
+
+        # Get videos
+        context['videos'] = unit.media.filter(media_type='video').order_by('-is_featured', 'sequence')
+
+        # Get documents
+        context['documents'] = unit.media.filter(media_type='document').order_by('-is_featured', 'sequence')
+
+        # Get unit amenities
+        context['amenities'] = unit.amenities.all()
+
+        # Get project amenities (from project)
+        if unit.project.amenities:
+            import json
+            try:
+                context['project_amenities'] = json.loads(unit.project.amenities)
+            except:
+                context['project_amenities'] = [unit.project.amenities]
+
+        # Count total media
+        context['total_media_count'] = context['all_media'].count()
+        context['featured_media_count'] = context['all_media'].filter(is_featured=True).count()
+
+        # Get payment progress
+        if unit.base_price > 0:
+            context['payment_progress'] = (unit.total_paid / unit.base_price) * 100
+        else:
+            context['payment_progress'] = 0
+
+        # Get payment schedule
+        context['payment_schedule'] = unit.get_payment_schedule()
+
+        # Get related payment requests
+        context['payment_requests'] = unit.payment_requests.all().order_by('-created_at')[:10]
+
+        # Get actual payments
+        context['actual_payments'] = unit.payments.all().order_by('-payment_date')[:10]
+
+        # Get upcoming payments
+        from django.utils import timezone
+        today = timezone.now().date()
+        context['upcoming_payments'] = unit.payment_schedules.filter(
+            due_date__gte=today,
+            status__in=['pending', 'upcoming', 'due']
+        ).order_by('due_date')[:5]
+
+        # Get client info (for display)
+        context['client_info'] = {
+            'name': unit.client_name or unit.client.get_full_name() if unit.client else 'Not assigned',
+            'email': unit.client_email or unit.client.email if unit.client else 'Not available',
+            'contact': unit.client_contact or unit.client.contact if unit.client else 'Not available'
+        }
+
+        # Add today's date for reference
+        context['today'] = today
+
+        return context
 
 
 class ClientPaymentsView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
@@ -3957,13 +4513,6 @@ class ClientInterestFormView(LoginRequiredMixin, PermissionRequiredMixin, View):
             # Send email notification to sales team
             email_sent = interest_request.send_email_notification()
 
-            # Log the action
-            print(f"Client interest registered:")
-            print(f"  Reference: {interest_request.reference_number}")
-            print(f"  Client: {client.get_full_name()} ({client.email})")
-            print(f"  Unit: {unit.unit_number} - {unit.project.name}")
-            print(f"  Message: {message}")
-            print(f"  Email sent: {email_sent}")
 
             return JsonResponse({
                 'success': True,
@@ -3977,7 +4526,6 @@ class ClientInterestFormView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 'error': 'Unit not found or not available.'
             })
         except Exception as e:
-            print(f"Error creating interest request: {e}")
             return JsonResponse({
                 'success': False,
                 'error': f'An error occurred: {str(e)}'
@@ -7677,3 +8225,5 @@ class UserProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMess
         kwargs = super().get_form_kwargs()
         kwargs['user'] = self.request.user
         return kwargs
+
+

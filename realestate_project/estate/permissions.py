@@ -51,6 +51,14 @@ def create_custom_permissions():
         ('can_manage_project_budget', 'Can manage project budget', project_ct),
         ('can_export_reports', 'Can export reports', project_ct),
 
+        # Financial Report permissions
+        ('can_view_financial_reports', 'Can view financial reports', project_ct),
+        ('can_export_financial_reports', 'Can export financial reports', project_ct),
+
+        # Inventory Report permissions
+        ('can_view_inventory_reports', 'Can view inventory reports', projectunit_ct),
+        ('can_export_inventory_reports', 'Can export inventory reports', projectunit_ct),
+
         # Task permissions
         ('can_assign_tasks', 'Can assign tasks to users', task_ct),
         ('can_approve_tasks', 'Can approve completed tasks', task_ct),

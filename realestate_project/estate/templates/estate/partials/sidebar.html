@@ -382,6 +382,16 @@
             </div>
             {% endif %}
 
+            <!-- My Units -->
+            {% if can_view_own_units %}
+            <div class="nav-item">
+                <a href="{% url 'client_units' %}" class="nav-link {% if request.resolver_match.url_name == 'client_units' %}active{% endif %}">
+                    <i class="nav-icon fas fa-building"></i>
+                    <span class="nav-text">My Units</span>
+                </a>
+            </div>
+            {% endif %}
+
             <!-- My Profile -->
             {% if can_update_own_profile %}
             <div class="nav-item">
@@ -390,6 +400,53 @@
                     <span class="nav-text">My Profile</span>
                 </a>
             </div>
+            {% endif %}
+
+            <!-- Payments Submenu -->
+            {% if can_view_client_dashboard %}
+            <div class="nav-section-header">
+                <span>Payments</span>
+            </div>
+
+            <!-- Payment History -->
+            {% if can_view_own_payments %}
+            <div class="nav-item">
+                <a href="{% url 'client_payment_history' %}" class="nav-link {% if request.resolver_match.url_name == 'client_payment_history' %}active{% endif %}">
+                    <i class="nav-icon fas fa-history"></i>
+                    <span class="nav-text">Payment History</span>
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Payment Schedule -->
+            {% if can_view_client_dashboard %}
+            <div class="nav-item">
+                <a href="{% url 'client_payment_schedule' %}" class="nav-link {% if request.resolver_match.url_name == 'client_payment_schedule' %}active{% endif %}">
+                    <i class="nav-icon fas fa-calendar-alt"></i>
+                    <span class="nav-text">Payment Schedule</span>
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Upcoming Payments -->
+<!--            {% if can_view_client_dashboard %}-->
+<!--            <div class="nav-item">-->
+<!--                <a href="{% url 'client_upcoming_payments' %}" class="nav-link {% if request.resolver_match.url_name == 'client_upcoming_payments' %}active{% endif %}">-->
+<!--                    <i class="nav-icon fas fa-calendar-check"></i>-->
+<!--                    <span class="nav-text">Upcoming Payments</span>-->
+<!--                </a>-->
+<!--            </div>-->
+<!--            {% endif %}-->
+
+            <!-- Documents (if you have this view) -->
+            {% if can_view_client_documents %}
+            <div class="nav-item">
+                <a href="#" class="nav-link">
+                    <i class="nav-icon fas fa-file-alt"></i>
+                    <span class="nav-text">My Documents</span>
+                </a>
+            </div>
+            {% endif %}
             {% endif %}
         </div>
         {% endif %}
@@ -466,7 +523,7 @@
         </div>
         {% endif %}
 
-        <!-- Reports Section -->
+        <!-- REPORTS SECTION -->
         <div class="nav-section">
             <div class="nav-item has-treeview {% if 'report' in request.resolver_match.url_name or 'sales-performance' in request.path %}open{% endif %}">
                 <a href="#" class="nav-link {% if 'report' in request.resolver_match.url_name or 'sales-performance' in request.path %}active{% endif %}">
@@ -477,7 +534,7 @@
                 <div class="nav-treeview">
                     <div class="nav-treeview-group">
                         <!-- Sales Performance Reports -->
-                        {% if perms.estate.can_view_sales_performance %}
+                        {% if perms.estate.can_view_sales_performance or perms.estate.can_view_sales_reports or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'sales_performance_dashboard' %}"
                                class="nav-treeview-link {% if 'sales-performance' in request.path and 'team' not in request.path and 'individual' not in request.path %}active{% endif %}">
@@ -485,7 +542,9 @@
                                 <span class="nav-treeview-text">Sales Performance Dashboard</span>
                             </a>
                         </div>
+                        {% endif %}
 
+                        {% if perms.estate.can_view_sales_performance or request.user|has_group:"Manager" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'individual_sales_report' %}"
                                class="nav-treeview-link {% if 'sales-performance/individual' in request.path %}active{% endif %}">
@@ -503,7 +562,8 @@
                         </div>
                         {% endif %}
 
-                        <!-- Existing Reports -->
+                        <!-- Financial Reports -->
+                        {% if perms.estate.can_view_financial_reports or perms.estate.can_view_sales_reports or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'financial_sales_report' %}"
                                class="nav-treeview-link {% if request.resolver_match.url_name == 'financial_sales_report' %}active{% endif %}">
@@ -511,7 +571,10 @@
                                 <span class="nav-treeview-text">Financial Sales Report</span>
                             </a>
                         </div>
+                        {% endif %}
 
+                        <!-- Inventory Reports -->
+                        {% if perms.estate.can_view_inventory_reports or perms.estate.view_projectunit or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'inventory_report' %}"
                                class="nav-treeview-link {% if request.resolver_match.url_name == 'inventory_report' %}active{% endif %}">
@@ -519,6 +582,7 @@
                                 <span class="nav-treeview-text">Inventory Report</span>
                             </a>
                         </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

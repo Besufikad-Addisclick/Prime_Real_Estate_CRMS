@@ -1,0 +1,1925 @@
+<!-- estate/templates/estate/clients/client_unit_detail.html -->
+{% extends 'estate/base.html' %}
+{% load custom_filters %}
+{% load humanize %}
+{% load estate_tags %}
+
+{% block title %}My Unit {{ unit.unit_number }} - {{ unit.project.name }}{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-home me-2"></i>My Unit {{ unit.unit_number }}
+<small class="text-muted">- {{ unit.project.name }}</small>
+{% endblock %}
+
+{% block page_subtitle %}{{ unit.project.address|default:"" }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_units' %}" class="btn btn-outline-secondary animated-button">
+        <i class="fas fa-arrow-left me-1"></i> Back to My Units
+    </a>
+    <a href="{% url 'client_payment_history' %}?unit={{ unit.id }}" class="btn btn-info animated-button">
+        <i class="fas fa-money-bill-wave me-1"></i> Payment History
+    </a>
+    <button type="button" class="btn btn-golden animated-button" onclick="printUnitDetails()">
+        <i class="fas fa-print me-1"></i> Print Details
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Loading Animation -->
+<div class="page-loading-animation">
+    <div class="loader"></div>
+</div>
+
+<div class="container-fluid px-0 animate-on-load">
+    <!-- Unit Status Alert -->
+    <div class="alert alert-info mb-4 animated-card slide-in-card" style="animation-delay: 0.1s;">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-info-circle fa-2x me-3"></i>
+            <div>
+                <h6 class="mb-1">Unit Status: <span class="badge bg-{{ unit.get_status_color }} animated-badge status-pulse">{{ unit.get_status_display }}</span></h6>
+                <p class="mb-0 small">
+                    <i class="fas fa-calendar-check me-1"></i>
+                    {% if unit.sale_date %}
+                    Purchased on {{ unit.sale_date|date:"F d, Y" }}
+                    {% else %}
+                    Added to your portfolio on {{ unit.created_at|date:"F d, Y" }}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Unit Gallery & Details -->
+        <div class="col-lg-8">
+            <!-- Unit Gallery with Zoom-out Sliding Effect -->
+            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.2s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-images me-2 text-golden"></i>Unit Gallery</h6>
+                </div>
+                <div class="card-body">
+                    {% if photos or floor_plans %}
+                    <div class="row">
+                        <!-- Main Image with Zoom-out Effect -->
+                        {% with main_photo=photos|first %}
+                        <div class="col-12 mb-3">
+                            <div class="unit-main-image-container zoom-out-slider" id="zoomOutSlider">
+                                {% if main_photo and main_photo.image %}
+                                <img src="{{ main_photo.image.url }}"
+                                     class="img-fluid w-100 h-100 zoom-out-image"
+                                     id="mainGalleryImage"
+                                     alt="{{ unit.unit_number }}"
+                                     style="object-fit: cover; cursor: pointer;"
+                                     data-bs-toggle="modal"
+                                     data-bs-target="#galleryModal">
+                                <!-- Navigation Arrows -->
+                                <button class="gallery-nav gallery-prev" onclick="prevMainImage()">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button class="gallery-nav gallery-next" onclick="nextMainImage()">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                                <!-- Zoom Controls -->
+                                <div class="zoom-controls">
+                                    <button class="zoom-btn" onclick="zoomIn()">
+                                        <i class="fas fa-search-plus"></i>
+                                    </button>
+                                    <button class="zoom-btn" onclick="zoomOut()">
+                                        <i class="fas fa-search-minus"></i>
+                                    </button>
+                                    <button class="zoom-btn" onclick="resetZoom()">
+                                        <i class="fas fa-expand"></i>
+                                    </button>
+                                    <button class="zoom-btn" onclick="openFullscreen()">
+                                        <i class="fas fa-expand-arrows-alt"></i>
+                                    </button>
+                                </div>
+                                {% else %}
+                                <div class="h-100 w-100 d-flex align-items-center justify-content-center bg-light">
+                                    <i class="fas fa-home fa-5x text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endwith %}
+
+                        <!-- Thumbnails Slider -->
+                        <div class="col-12">
+                            <div class="thumbnail-slider-container">
+                                <div class="thumbnail-slider" id="thumbnailSlider">
+                                    <!-- Unit Photos -->
+                                    {% for photo in photos %}
+                                    <div class="thumbnail-slide">
+                                        <div class="unit-thumbnail animated-thumbnail" onclick="changeMainImage('{{ photo.image.url }}', {{ forloop.counter0 }})">
+                                            <img src="{{ photo.image.url }}"
+                                                 class="img-fluid w-100 h-100 thumbnail-image"
+                                                 alt="Thumbnail {{ forloop.counter }}"
+                                                 style="object-fit: cover;">
+                                            <div class="thumbnail-overlay">
+                                                <i class="fas fa-search"></i>
+                                            </div>
+                                            {% if photo.is_featured %}
+                                            <span class="badge bg-warning position-absolute top-0 end-0 m-2">Featured</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+
+                                    <!-- Floor Plans -->
+                                    {% for plan in floor_plans %}
+                                    <div class="thumbnail-slide">
+                                        <div class="unit-thumbnail animated-thumbnail" onclick="changeMainImage('{{ plan.image.url }}', {{ photos|length|add:forloop.counter0 }})">
+                                            <img src="{{ plan.image.url }}"
+                                                 class="img-fluid w-100 h-100 thumbnail-image"
+                                                 alt="Floor Plan"
+                                                 style="object-fit: cover;">
+                                            <div class="thumbnail-overlay">
+                                                <i class="fas fa-vector-square"></i>
+                                            </div>
+                                            <span class="thumbnail-label">Floor Plan</span>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <!-- Navigation Arrows for Thumbnails -->
+                                <button class="thumbnail-nav thumbnail-prev" onclick="scrollThumbnails(-1)">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button class="thumbnail-nav thumbnail-next" onclick="scrollThumbnails(1)">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 fade-in-element">
+                        <i class="fas fa-camera fa-4x text-muted mb-3 pulse-animation"></i>
+                        <h5 class="fade-in-text">No Images Available</h5>
+                        <p class="text-muted fade-in-text" style="animation-delay: 0.3s;">Contact sales team for unit viewing.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Unit Details -->
+            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.3s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2 text-golden"></i>Unit Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless table-hover-animated">
+                                <tr>
+                                    <td width="40%"><strong>Unit Number:</strong></td>
+                                    <td><span class="detail-value">{{ unit.unit_number }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Unit Type:</strong></td>
+                                    <td>
+                                        <span class="detail-value">
+                                            {% if unit.unit_type_ref %}
+                                            {{ unit.unit_type_ref.name }} ({{ unit.unit_type_ref.code }})
+                                            {% else %}
+                                            {{ unit.get_unit_type_display }}
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Floor:</strong></td>
+                                    <td><span class="detail-value">Floor {{ unit.floor_number }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Block:</strong></td>
+                                    <td><span class="detail-value">{{ unit.block_number|default:"Not specified" }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Project:</strong></td>
+                                    <td><span class="detail-value">{{ unit.project.name }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Project Code:</strong></td>
+                                    <td><span class="detail-value">{{ unit.project.code }}</span></td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless table-hover-animated">
+                                <tr>
+                                    <td width="40%"><strong>Status:</strong></td>
+                                    <td>
+                                        <span class="badge bg-{{ unit.get_status_color }} animated-badge status-pulse">
+                                            {{ unit.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Purchased:</strong></td>
+                                    <td><span class="detail-value">{{ unit.sale_date|date:"M d, Y"|default:"Not purchased yet" }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Last Updated:</strong></td>
+                                    <td><span class="detail-value">{{ unit.updated_at|date:"M d, Y" }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Featured:</strong></td>
+                                    <td>
+                                        {% if unit.is_featured %}
+                                        <i class="fas fa-star text-warning star-pulse"></i> <span class="detail-value">Featured Unit</span>
+                                        {% else %}
+                                        <span class="detail-value">No</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% if unit.sales_agent %}
+                                <tr>
+                                    <td><strong>Sales Agent:</strong></td>
+                                    <td><span class="detail-value">{{ unit.sales_agent.get_full_name }}</span></td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Information -->
+            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.4s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-chart-line me-2 text-golden"></i>Financial Information</h6>
+                </div>
+                <div class="card-body">
+                    <!-- Price Display -->
+                    <div class="text-center mb-4">
+                        <h3 class="text-golden mb-2 price-display">ETB {{ unit.base_price|floatformat:0|add_commas }}</h3>
+                        <p class="text-muted small mb-4">Total Unit Price</p>
+                    </div>
+
+                    <!-- Payment Progress -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <h6 class="text-golden">Payment Progress</h6>
+                            <h6 class="text-golden">{{ payment_progress|floatformat:1 }}%</h6>
+                        </div>
+                        <div class="progress" style="height: 20px; border-radius: 10px;">
+                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar"
+                                 style="width: {{ payment_progress }}%; border-radius: 10px;">
+                                {{ payment_progress|floatformat:1 }}%
+                            </div>
+                        </div>
+                        <div class="row mt-3 text-center">
+                            <div class="col-4">
+                                <div class="p-3">
+                                    <div class="text-primary mb-1">
+                                        <i class="fas fa-tag fa-2x"></i>
+                                    </div>
+                                    <h5 class="mb-1">ETB {{ unit.base_price|floatformat:0|add_commas }}</h5>
+                                    <small class="text-muted">Total Price</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-3">
+                                    <div class="text-success mb-1">
+                                        <i class="fas fa-money-bill-wave fa-2x"></i>
+                                    </div>
+                                    <h5 class="mb-1">ETB {{ unit.total_paid|floatformat:0|add_commas }}</h5>
+                                    <small class="text-muted">Total Paid</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-3">
+                                    <div class="text-warning mb-1">
+                                        <i class="fas fa-balance-scale fa-2x"></i>
+                                    </div>
+                                    <h5 class="mb-1">ETB {{ unit.balance_due|floatformat:0|add_commas }}</h5>
+                                    <small class="text-muted">Balance Due</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Price Breakdown -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">Price Breakdown</h6>
+                        <table class="table table-sm table-borderless price-table">
+                            <tr>
+                                <td>Price per m²:</td>
+                                <td class="text-end">ETB {{ price_per_sqm|floatformat:2|add_commas }}</td>
+                            </tr>
+                            <tr>
+                                <td>Unit Area:</td>
+                                <td class="text-end">{{ unit.unit_area_sqft|floatformat:0 }} m² ({{ unit_area_sqm|floatformat:0 }} m²)</td>
+                            </tr>
+                            {% if unit.payment_plan %}
+                            <tr class="border-top">
+                                <td><strong>Payment Plan:</strong></td>
+                                <td class="text-end"><strong>{{ unit.payment_plan.name }} ({{ unit.payment_plan.get_percentage_display }})</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Advance Amount:</td>
+                                <td class="text-end">ETB {{ unit.advance_payment|floatformat:0|add_commas }}</td>
+                            </tr>
+                            <tr>
+                                <td>Advance Status:</td>
+                                <td class="text-end">
+                                    <span class="badge {% if unit.advance_paid %}bg-success{% else %}bg-warning{% endif %}">
+                                        {% if unit.advance_paid %}Paid{% else %}Pending{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% if unit.advance_payment_date %}
+                            <tr>
+                                <td>Paid on:</td>
+                                <td class="text-end">{{ unit.advance_payment_date|date:"M d, Y" }}</td>
+                            </tr>
+                            {% endif %}
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Room Configuration -->
+            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.5s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-door-open me-2 text-golden"></i>Room Configuration</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4 col-md-2 mb-3">
+                            <div class="room-icon animated-icon" style="animation-delay: 0.1s;">
+                                <i class="fas fa-bed fa-2x text-primary"></i>
+                                <h4 class="mt-2 mb-0 counter-animate" data-target="{{ unit.bedrooms }}">0</h4>
+                                <small class="text-muted">Bedroom{{ unit.bedrooms|pluralize }}</small>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2 mb-3">
+                            <div class="room-icon animated-icon" style="animation-delay: 0.2s;">
+                                <i class="fas fa-bath fa-2x text-info"></i>
+                                <h4 class="mt-2 mb-0 counter-animate" data-target="{{ unit.bathrooms }}">0</h4>
+                                <small class="text-muted">Bathroom{{ unit.bathrooms|pluralize }}</small>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2 mb-3">
+                            <div class="room-icon animated-icon" style="animation-delay: 0.3s;">
+                                <i class="fas fa-couch fa-2x text-success"></i>
+                                <h4 class="mt-2 mb-0 counter-animate" data-target="{{ unit.living_rooms }}">0</h4>
+                                <small class="text-muted">Living Room{{ unit.living_rooms|pluralize }}</small>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2 mb-3">
+                            <div class="room-icon animated-icon" style="animation-delay: 0.4s;">
+                                <i class="fas fa-utensils fa-2x text-warning"></i>
+                                <h4 class="mt-2 mb-0 counter-animate" data-target="{{ unit.kitchens }}">0</h4>
+                                <small class="text-muted">Kitchen{{ unit.kitchens|pluralize }}</small>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2 mb-3">
+                            <div class="room-icon animated-icon" style="animation-delay: 0.5s;">
+                                <i class="fas fa-box fa-2x text-secondary"></i>
+                                <h4 class="mt-2 mb-0 counter-animate" data-target="{{ unit.stores }}">0</h4>
+                                <small class="text-muted">Store{{ unit.stores|pluralize }}</small>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2 mb-3">
+                            <div class="room-icon animated-icon" style="animation-delay: 0.6s;">
+                                <i class="fas fa-home fa-2x text-golden"></i>
+                                <h4 class="mt-2 mb-0 counter-animate" data-target="{{ unit.total_rooms }}">0</h4>
+                                <small class="text-muted">Total Rooms</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-center fade-in-element">
+                        <p class="mb-0 text-muted room-summary">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Total configuration: {{ unit.room_summary }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unit Amenities -->
+            {% if amenities %}
+            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.6s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-check-circle me-2 text-golden"></i>Unit Amenities</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for amenity in amenities %}
+                        <div class="col-md-4 col-6 mb-3">
+                            <div class="amenity-item fade-in-element" style="animation-delay: {{ forloop.counter0|add:"0.1"|floatformat:1 }}s;">
+                                <div class="d-flex align-items-center">
+                                    <div class="amenity-icon">
+                                        <i class="{{ amenity.icon|default:'fas fa-check' }} text-success"></i>
+                                    </div>
+                                    <span class="amenity-name">{{ amenity.name }}</span>
+                                </div>
+                                {% if amenity.description %}
+                                <small class="text-muted d-block mt-1">{{ amenity.description|truncatechars:50 }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Payment Schedule -->
+            {% if payment_schedule %}
+            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.7s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-calendar-alt me-2 text-golden"></i>Payment Schedule</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Stage</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Percentage</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payment_schedule %}
+                                <tr class="{% if payment.status == 'paid' %}table-success{% elif payment.status == 'overdue' %}table-danger{% elif payment.status == 'pending' %}table-warning{% endif %}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if payment.type == 'advance' %}primary{% elif payment.type == 'final' %}danger{% else %}info{% endif %}">
+                                            {{ payment.type|title }}
+                                        </span>
+                                    </td>
+                                    <td>ETB {{ payment.amount|floatformat:2|add_commas }}</td>
+                                    <td>{{ payment.percentage }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if payment.status == 'paid' %}success{% elif payment.status == 'overdue' %}danger{% elif payment.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                                            {{ payment.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ payment.due_date|default:"-" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'client_payment_schedule' %}?unit={{ unit.id }}" class="btn btn-outline-primary">
+                            <i class="fas fa-calendar me-1"></i> View Full Schedule
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recent Payments -->
+            {% if actual_payments %}
+            <div class="card animated-card slide-in-left" style="animation-delay: 0.8s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-history me-2 text-golden"></i>Recent Payments</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Reference</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in actual_payments %}
+                                <tr>
+                                    <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                    <td>{{ payment.get_payment_type_display }}</td>
+                                    <td class="text-success">ETB {{ payment.amount|floatformat:2|add_commas }}</td>
+                                    <td>{{ payment.get_payment_method_display }}</td>
+                                    <td><code>{{ payment.reference_number|default:"-" }}</code></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'client_payment_history' %}?unit={{ unit.id }}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-1"></i> View All Payments
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Pricing & Actions -->
+        <div class="col-lg-4">
+            <!-- Summary Card -->
+            <div class="card mb-4 sticky-top animated-card slide-in-right" style="animation-delay: 0.3s; top: 20px;">
+                <div class="card-header bg-golden text-white">
+                    <h5 class="mb-0"><i class="fas fa-tag me-2"></i>Quick Summary</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Total Price -->
+                    <div class="text-center mb-4 price-header">
+                        <h3 class="text-golden mb-1 price-display">ETB {{ unit.base_price|floatformat:0|add_commas }}</h3>
+                        <p class="text-muted small mb-0">Total Unit Price</p>
+                    </div>
+
+                    <!-- Unit Quick Info -->
+                    <div class="mb-4">
+                        <div class="row text-center">
+                            <div class="col-6 mb-3">
+                                <div class="p-2">
+                                    <i class="fas fa-arrows-alt h4 text-primary mb-2"></i>
+                                    <div class="h5 mb-0">{{ unit.unit_area_sqft|floatformat:0 }}</div>
+                                    <small class="text-muted">Area (m²)</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="p-2">
+                                    <i class="fas fa-home h4 text-info mb-2"></i>
+                                    <div class="h5 mb-0">{{ unit.total_rooms }}</div>
+                                    <small class="text-muted">Total Rooms</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2">
+                                    <i class="fas fa-building h4 text-success mb-2"></i>
+                                    <div class="h5 mb-0">Floor {{ unit.floor_number }}</div>
+                                    <small class="text-muted">Floor Number</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2">
+                                    <i class="fas fa-camera h4 text-warning mb-2"></i>
+                                    <div class="h5 mb-0">{{ total_media_count }}</div>
+                                    <small class="text-muted">Media Items</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Information -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">Payment Status</h6>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Paid:</span>
+                            <strong class="text-success">ETB {{ unit.total_paid|floatformat:0|add_commas }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Balance:</span>
+                            <strong class="text-warning">ETB {{ unit.balance_due|floatformat:0|add_commas }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Progress:</span>
+                            <strong class="text-golden">{{ payment_progress|floatformat:1 }}%</strong>
+                        </div>
+                        {% if upcoming_payments %}
+                        <div class="alert alert-info animated-alert">
+                            <div class="d-flex align-items-start">
+                                <i class="fas fa-calendar-alt me-2 mt-1"></i>
+                                <div>
+                                    <strong>Next Payment Due</strong>
+                                    <p class="mb-0 small">
+                                        ETB {{ upcoming_payments.0.amount|floatformat:0|add_commas }} on {{ upcoming_payments.0.due_date|date:"M d, Y" }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="mb-3 fade-in-element" style="animation-delay: 0.5s;">
+                        <h6 class="border-bottom pb-2 mb-3">Quick Actions</h6>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'client_payment_history' %}?unit={{ unit.id }}"
+                               class="btn btn-info btn-lg animated-button action-button">
+                                <i class="fas fa-money-bill-wave me-2"></i> Payment History
+                            </a>
+                            <a href="{% url 'client_payment_schedule' %}?unit={{ unit.id }}"
+                               class="btn btn-primary animated-button action-button">
+                                <i class="fas fa-calendar-alt me-2"></i> Payment Schedule
+                            </a>
+                            <button class="btn btn-success animated-button action-button" onclick="downloadUnitCertificate()">
+                                <i class="fas fa-download me-2"></i> Download Certificate
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary animated-button action-button"
+                                    onclick="printUnitDetails()">
+                                <i class="fas fa-print me-2"></i> Print Details
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Contact Information -->
+                    <div class="mt-4 pt-3 border-top fade-in-element" style="animation-delay: 0.7s;">
+                        <h6 class="mb-2">Need Help?</h6>
+                        <p class="small text-muted mb-2">
+                            Contact our support team for assistance with your unit.
+                        </p>
+                        <div class="small contact-info">
+                            <div class="mb-1 contact-item">
+                                <i class="fas fa-phone text-success me-2"></i>
+                                Support: +251 900 000 000
+                            </div>
+                            <div class="mb-1 contact-item">
+                                <i class="fas fa-envelope text-primary me-2"></i>
+                                Email: support@estatepro.com
+                            </div>
+                            {% if unit.manager_email %}
+                            <div class="mb-1 contact-item">
+                                <i class="fas fa-user-tie text-info me-2"></i>
+                                Manager: <a href="mailto:{{ unit.manager_email }}">{{ unit.manager_email }}</a>
+                            </div>
+                            {% endif %}
+                            <div class="contact-item">
+                                <i class="fas fa-clock text-warning me-2"></i>
+                                Hours: Mon-Fri 9:00 AM - 6:00 PM
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Information -->
+            <div class="card mb-4 animated-card slide-in-right" style="animation-delay: 0.5s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-project-diagram me-2 text-golden"></i>Project Information</h6>
+                </div>
+                <div class="card-body">
+                    <h5>{{ unit.project.name }}</h5>
+                    <p class="text-muted small mb-3">{{ unit.project.description|truncatechars:100 }}</p>
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Project Type</small>
+                        <strong>{{ unit.project.get_project_type_display }}</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Status</small>
+                        <span class="badge bg-{{ unit.project.get_progress_color }}">
+                            {{ unit.project.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Progress</small>
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1 me-2">
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-success"
+                                         style="width: {{ unit.project.overall_progress }}%"></div>
+                                </div>
+                            </div>
+                            <small>{{ unit.project.overall_progress|floatformat:1 }}%</small>
+                        </div>
+                    </div>
+
+                    {% if unit.project.expected_completion_date %}
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Completion Date</small>
+                        <strong>{{ unit.project.expected_completion_date|date:"M d, Y" }}</strong>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4">
+                        <a href="{% url 'project_detail' unit.project.pk %}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-external-link-alt me-1"></i> View Project Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Important Dates -->
+            <div class="card animated-card slide-in-right" style="animation-delay: 0.7s;">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-calendar me-2 text-golden"></i>Important Dates</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% if unit.sale_date %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>
+                                <i class="fas fa-calendar-check text-success me-2"></i>
+                                Purchase Date
+                            </span>
+                            <strong>{{ unit.sale_date|date:"M d, Y" }}</strong>
+                        </div>
+                        {% endif %}
+
+                        {% if unit.advance_payment_date %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>
+                                <i class="fas fa-money-bill-wave text-primary me-2"></i>
+                                Advance Paid
+                            </span>
+                            <strong>{{ unit.advance_payment_date|date:"M d, Y" }}</strong>
+                        </div>
+                        {% endif %}
+
+                        {% if unit.project.expected_completion_date %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>
+                                <i class="fas fa-flag-checkered text-warning me-2"></i>
+                                Expected Completion
+                            </span>
+                            <strong>{{ unit.project.expected_completion_date|date:"M d, Y" }}</strong>
+                        </div>
+                        {% endif %}
+
+                        {% if upcoming_payments.0.due_date %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>
+                                <i class="fas fa-calendar-alt text-info me-2"></i>
+                                Next Payment Due
+                            </span>
+                            <strong>{{ upcoming_payments.0.due_date|date:"M d, Y" }}</strong>
+                        </div>
+                        {% endif %}
+
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>
+                                <i class="fas fa-calendar-plus text-secondary me-2"></i>
+                                Today's Date
+                            </span>
+                            <strong>{{ today|date:"M d, Y" }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gallery Modal - Fixed size -->
+<div class="modal fade" id="galleryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content animated-card">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">Unit {{ unit.unit_number }} - Gallery</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-0">
+                <div class="gallery-modal-container">
+                    <img id="galleryImage" src="" class="img-fluid gallery-modal-image" alt="Gallery Image">
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <div>
+                    <button type="button" class="btn btn-outline-secondary animated-button" onclick="prevImage()">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary ms-2 animated-button" onclick="nextImage()">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-info animated-button" onclick="zoomInModal()">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-info animated-button" onclick="zoomOutModal()">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-info animated-button" onclick="resetZoomModal()">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button type="button" class="btn btn-secondary animated-button" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content animated-card">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title" id="paymentModalLabel">Make Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Payment feature coming soon. In the meantime, please contact our accounts department to make payments.</p>
+                <div class="alert alert-info animated-alert">
+                    <h6><i class="fas fa-info-circle me-2"></i>Contact Information</h6>
+                    <p class="mb-1"><strong>Accounts Department:</strong> accounts@yourcompany.com</p>
+                    <p class="mb-1"><strong>Phone:</strong> +251-XXX-XXXXXX</p>
+                    <p class="mb-0"><strong>Bank Details:</strong> Will be provided upon request</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary animated-button" data-bs-dismiss="modal">Close</button>
+                <a href="mailto:accounts@yourcompany.com?subject=Payment%20for%20Unit%20{{ unit.unit_number }}"
+                   class="btn btn-primary animated-button">
+                    <i class="fas fa-envelope me-1"></i> Email Accounts
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lightbox CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/css/lightbox.min.css" rel="stylesheet">
+
+<style>
+/* Loading Animation */
+.page-loading-animation {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+}
+
+.page-loading-animation.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loader {
+    width: 60px;
+    height: 60px;
+    border: 5px solid var(--golden-light);
+    border-radius: 50%;
+    border-top-color: var(--golden-primary);
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Page Animation */
+.animate-on-load {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeInUp 0.8s ease forwards;
+}
+
+@keyframes fadeInUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Card Animations */
+.animated-card {
+    opacity: 0;
+    transform: translateY(30px);
+    animation: cardAppear 0.6s ease forwards;
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.animated-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12), 0 0 20px rgba(255, 215, 0, 0.1);
+}
+
+.slide-in-left {
+    animation-name: slideInFromLeft;
+}
+
+.slide-in-right {
+    animation-name: slideInFromRight;
+}
+
+@keyframes slideInFromLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideInFromRight {
+    from {
+        opacity: 0;
+        transform: translateX(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes cardAppear {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Card Header Styles */
+.card-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 2px solid rgba(218, 165, 32, 0.2);
+    padding: 1.25rem 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* Typography Improvements */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: -0.25px;
+    line-height: 1.3;
+}
+
+h4 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+h5 {
+    font-size: 1.25rem;
+}
+
+h6 {
+    font-size: 1rem;
+}
+
+.text-golden {
+    color: var(--golden-primary) !important;
+    font-weight: 600;
+}
+
+.price-display {
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    text-shadow: 0 2px 10px rgba(218, 165, 32, 0.2);
+    transition: all 0.3s ease;
+}
+
+.price-header:hover .price-display {
+    transform: scale(1.05);
+    text-shadow: 0 4px 20px rgba(218, 165, 32, 0.3);
+}
+
+/* Badge Animations */
+.animated-badge {
+    transition: all 0.3s ease;
+    transform-origin: center;
+    font-weight: 500;
+    padding: 0.4em 0.8em;
+}
+
+.animated-badge:hover {
+    transform: scale(1.1) rotate(5deg);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.status-pulse {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+.star-pulse {
+    animation: starPulse 1.5s infinite alternate;
+    display: inline-block;
+}
+
+@keyframes starPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.2); }
+}
+
+/* Button Animations */
+.animated-button {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+.animated-button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+.animated-button:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+.animated-button:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.action-button {
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+}
+
+.action-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.btn-golden {
+    background: linear-gradient(135deg, var(--golden-primary) 0%, var(--golden-dark) 100%);
+    border: none;
+    color: var(--dark-bg);
+    font-weight: 600;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-golden:hover {
+    background: linear-gradient(135deg, var(--golden-dark) 0%, #9c6b08 100%);
+    color: var(--dark-bg);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(218, 165, 32, 0.4);
+}
+
+/* Zoom-out Sliding Effect for Gallery */
+.zoom-out-slider {
+    position: relative;
+    height: 400px;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 3px solid var(--golden-primary);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.zoom-out-image {
+    animation: zoomOutSlide 20s infinite alternate ease-in-out;
+    transform-origin: center center;
+    transition: transform 0.8s ease;
+    transform: scale(1);
+}
+
+@keyframes zoomOutSlide {
+    0% {
+        transform: scale(1.2) translateX(0);
+    }
+    25% {
+        transform: scale(1.1) translateX(-5px);
+    }
+    50% {
+        transform: scale(1) translateX(0);
+    }
+    75% {
+        transform: scale(1.1) translateX(5px);
+    }
+    100% {
+        transform: scale(1.2) translateX(0);
+    }
+}
+
+/* Gallery Navigation */
+.gallery-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    border: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0;
+    transition: all 0.3s ease;
+}
+
+.gallery-prev {
+    left: 20px;
+}
+
+.gallery-next {
+    right: 20px;
+}
+
+.zoom-out-slider:hover .gallery-nav {
+    opacity: 1;
+}
+
+.gallery-nav:hover {
+    background: rgba(0, 0, 0, 0.8);
+    transform: translateY(-50%) scale(1.1);
+}
+
+/* Zoom Controls */
+.zoom-controls {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 10;
+}
+
+.zoom-out-slider:hover .zoom-controls {
+    opacity: 1;
+}
+
+.zoom-btn {
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.zoom-btn:hover {
+    background: rgba(0, 0, 0, 0.9);
+    transform: scale(1.1);
+}
+
+/* Thumbnail Slider */
+.thumbnail-slider-container {
+    position: relative;
+    overflow: hidden;
+    padding: 0 40px;
+}
+
+.thumbnail-slider {
+    display: flex;
+    gap: 15px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 10px 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.thumbnail-slider::-webkit-scrollbar {
+    display: none;
+}
+
+.thumbnail-slide {
+    flex: 0 0 auto;
+    width: 120px;
+}
+
+.animated-thumbnail {
+    position: relative;
+    height: 100px;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animated-thumbnail:hover {
+    border-color: var(--golden-primary);
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.thumbnail-image {
+    transition: transform 0.6s ease;
+}
+
+.animated-thumbnail:hover .thumbnail-image {
+    transform: scale(1.1);
+}
+
+.thumbnail-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.animated-thumbnail:hover .thumbnail-overlay {
+    opacity: 1;
+}
+
+.thumbnail-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    text-align: center;
+    padding: 4px;
+    font-size: 0.75rem;
+    opacity: 0.9;
+}
+
+.thumbnail-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--golden-primary);
+    color: var(--dark-bg);
+    border: none;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0.8;
+    transition: all 0.3s ease;
+}
+
+.thumbnail-prev {
+    left: 0;
+}
+
+.thumbnail-next {
+    right: 0;
+}
+
+.thumbnail-nav:hover {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.1);
+    box-shadow: 0 4px 10px rgba(218, 165, 32, 0.3);
+}
+
+/* Table Effects */
+.table-hover-animated tr {
+    transition: all 0.3s ease;
+}
+
+.table-hover-animated tr:hover {
+    background: rgba(218, 165, 32, 0.05);
+    transform: translateX(5px);
+}
+
+.detail-value {
+    font-weight: 500;
+    color: var(--dark-bg);
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.table-hover-animated tr:hover .detail-value {
+    color: var(--golden-primary);
+    transform: scale(1.05);
+}
+
+/* Room Icons */
+.room-icon {
+    padding: 20px 10px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(218, 165, 32, 0.1) 0%, transparent 100%);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.room-icon::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.7s ease;
+}
+
+.room-icon:hover::before {
+    left: 100%;
+}
+
+.animated-icon {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: iconSlideUp 0.6s ease forwards;
+}
+
+@keyframes iconSlideUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.room-icon:hover {
+    transform: translateY(-10px) scale(1.05);
+    background: linear-gradient(135deg, rgba(218, 165, 32, 0.2) 0%, transparent 100%);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+.room-icon i {
+    transition: all 0.3s ease;
+}
+
+.room-icon:hover i {
+    transform: scale(1.2);
+}
+
+.room-summary {
+    transition: all 0.3s ease;
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(218, 165, 32, 0.05);
+    font-size: 0.95rem;
+}
+
+.room-summary:hover {
+    background: rgba(218, 165, 32, 0.1);
+    transform: translateY(-2px);
+}
+
+/* Counter Animation */
+.counter-animate {
+    display: inline-block;
+    transition: all 0.3s ease;
+    font-size: 1.75rem;
+    font-weight: 600;
+}
+
+.room-icon:hover .counter-animate {
+    animation: counterPop 0.6s ease;
+    color: var(--golden-primary);
+}
+
+@keyframes counterPop {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+}
+
+/* Price Table */
+.price-table tr {
+    transition: all 0.3s ease;
+    font-size: 0.95rem;
+}
+
+.price-table tr:hover {
+    background: rgba(218, 165, 32, 0.05);
+    transform: translateX(5px);
+}
+
+/* Form Effects */
+.animated-alert {
+    animation: alertSlide 0.5s ease;
+    border-left: 4px solid;
+    font-size: 0.9rem;
+}
+
+@keyframes alertSlide {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Amenities */
+.amenity-item {
+    padding: 12px 15px;
+    border-radius: 8px;
+    background: rgba(218, 165, 32, 0.05);
+    transition: all 0.3s ease;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+.amenity-item:hover {
+    background: rgba(218, 165, 32, 0.1);
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.amenity-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(40, 167, 69, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    transition: all 0.3s ease;
+}
+
+.amenity-item:hover .amenity-icon {
+    background: rgba(40, 167, 69, 0.2);
+    transform: scale(1.1) rotate(10deg);
+}
+
+.amenity-name {
+    font-weight: 500;
+    transition: all 0.3s ease;
+    font-size: 0.95rem;
+}
+
+.amenity-item:hover .amenity-name {
+    color: var(--golden-primary);
+    transform: translateX(5px);
+}
+
+/* Contact Info */
+.contact-item {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(218, 165, 32, 0.05);
+    transition: all 0.3s ease;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.contact-item:hover {
+    background: rgba(218, 165, 32, 0.1);
+    transform: translateX(5px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Fade In Effects */
+.fade-in-element {
+    opacity: 0;
+    animation: fadeIn 0.6s ease forwards;
+}
+
+.fade-in-text {
+    opacity: 0;
+    animation: fadeIn 0.8s ease forwards;
+}
+
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+
+.pulse-animation {
+    animation: pulse 2s infinite;
+}
+
+/* Gallery Modal */
+.gallery-modal-container {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gallery-modal-image {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+    animation: modalImageAppear 0.5s ease;
+    transform: scale(1);
+}
+
+@keyframes modalImageAppear {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Modal Fixes */
+.modal-xl {
+    max-width: 1200px;
+}
+
+.modal-dialog-centered {
+    display: flex;
+    align-items: center;
+    min-height: calc(100% - 1rem);
+}
+
+.modal-body.p-0 {
+    overflow: hidden;
+}
+
+/* Sticky Top */
+.sticky-top {
+    position: sticky;
+    z-index: 1020;
+    transition: all 0.3s ease;
+}
+
+.sticky-top:hover {
+    transform: translateY(-5px);
+}
+
+/* Golden Elements */
+.bg-golden {
+    background: linear-gradient(135deg, var(--golden-primary) 0%, var(--golden-dark) 100%) !important;
+    color: var(--dark-bg);
+}
+
+/* Print styles */
+@media print {
+    .page-actions,
+    .btn,
+    .modal,
+    footer,
+    .sidebar-column,
+    .gallery-overlay,
+    .dropdown,
+    .carousel-controls,
+    .sticky-top {
+        display: none !important;
+    }
+
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    a {
+        text-decoration: none !important;
+        color: inherit !important;
+    }
+
+    .col-lg-8 {
+        width: 100% !important;
+    }
+
+    .col-lg-4 {
+        display: none !important;
+    }
+
+    .animated-card {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+</style>
+
+<!-- Lightbox JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
+
+<script>
+// Global variables for gallery functionality
+let currentImageIndex = 0;
+let unitImages = [];
+let imageCycleInterval;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Hide loading animation
+    const loadingAnimation = document.querySelector('.page-loading-animation');
+    if (loadingAnimation) {
+        setTimeout(() => {
+            loadingAnimation.classList.add('hidden');
+        }, 800);
+    }
+
+    // Collect all image URLs
+    {% for photo in photos %}
+    unitImages.push('{{ photo.image.url }}');
+    {% endfor %}
+
+    {% for plan in floor_plans %}
+    unitImages.push('{{ plan.image.url }}');
+    {% endfor %}
+
+    // Initialize counters
+    const counters = document.querySelectorAll('.counter-animate');
+    counters.forEach(counter => {
+        const target = parseInt(counter.dataset.target);
+        if (!isNaN(target)) {
+            let count = 0;
+            const increment = target / 30;
+            const timer = setInterval(() => {
+                count += increment;
+                if (count >= target) {
+                    count = target;
+                    clearInterval(timer);
+                }
+                counter.textContent = Math.floor(count);
+            }, 50);
+        }
+    });
+
+    // Initialize gallery
+    if (unitImages.length > 0) {
+        const mainImage = document.getElementById('mainGalleryImage');
+        const galleryImage = document.getElementById('galleryImage');
+
+        // Set initial images
+        if (mainImage) {
+            mainImage.src = unitImages[0];
+            galleryImage.src = unitImages[0];
+
+            // Start image cycling
+            startImageCycling();
+        }
+    }
+
+    // Initialize lightbox
+    lightbox.option({
+        'resizeDuration': 200,
+        'wrapAround': true,
+        'albumLabel': "Image %1 of %2",
+        'fadeDuration': 300,
+        'imageFadeDuration': 300
+    });
+
+    // Initialize Bootstrap tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Initialize payment modal
+    var paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+    window.paymentModal = paymentModal;
+
+    // Add hover effect to cards
+    const cards = document.querySelectorAll('.animated-card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.zIndex = '10';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.zIndex = '1';
+        });
+    });
+
+    // Scroll thumbnail slider
+    const thumbnailSlider = document.getElementById('thumbnailSlider');
+    if (thumbnailSlider) {
+        thumbnailSlider.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            this.scrollLeft += e.deltaY;
+        });
+    }
+
+    // Add CSS for ripple animation
+    const rippleStyle = document.createElement('style');
+    rippleStyle.textContent = `
+        @keyframes ripple {
+            to {
+                transform: scale(40);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(rippleStyle);
+});
+
+// Gallery Functions
+function startImageCycling() {
+    // Clear any existing interval
+    if (imageCycleInterval) {
+        clearInterval(imageCycleInterval);
+    }
+
+    // Start new interval
+    imageCycleInterval = setInterval(() => {
+        if (unitImages.length > 0) {
+            currentImageIndex = (currentImageIndex + 1) % unitImages.length;
+            changeMainImage(unitImages[currentImageIndex], currentImageIndex);
+        }
+    }, 5000); // Change image every 5 seconds
+}
+
+function changeMainImage(imageUrl, index) {
+    const mainImage = document.getElementById('mainGalleryImage');
+    const galleryImage = document.getElementById('galleryImage');
+
+    // Update current index
+    currentImageIndex = index;
+
+    if (mainImage) {
+        // Reset animation
+        mainImage.style.animation = 'none';
+        void mainImage.offsetWidth; // Trigger reflow
+        mainImage.src = imageUrl;
+        mainImage.style.animation = 'zoomOutSlide 20s infinite alternate ease-in-out';
+    }
+
+    if (galleryImage) {
+        galleryImage.src = imageUrl;
+        galleryImage.style.transform = 'scale(1)'; // Reset zoom
+    }
+
+    // Reset the cycling timer
+    startImageCycling();
+}
+
+function prevMainImage() {
+    if (unitImages.length > 0) {
+        currentImageIndex = (currentImageIndex - 1 + unitImages.length) % unitImages.length;
+        changeMainImage(unitImages[currentImageIndex], currentImageIndex);
+    }
+}
+
+function nextMainImage() {
+    if (unitImages.length > 0) {
+        currentImageIndex = (currentImageIndex + 1) % unitImages.length;
+        changeMainImage(unitImages[currentImageIndex], currentImageIndex);
+    }
+}
+
+function prevImage() {
+    if (unitImages.length > 0) {
+        currentImageIndex = (currentImageIndex - 1 + unitImages.length) % unitImages.length;
+        document.getElementById('galleryImage').src = unitImages[currentImageIndex];
+        document.getElementById('galleryImage').style.transform = 'scale(1)'; // Reset zoom
+    }
+}
+
+function nextImage() {
+    if (unitImages.length > 0) {
+        currentImageIndex = (currentImageIndex + 1) % unitImages.length;
+        document.getElementById('galleryImage').src = unitImages[currentImageIndex];
+        document.getElementById('galleryImage').style.transform = 'scale(1)'; // Reset zoom
+    }
+}
+
+// Zoom functions for main gallery
+function zoomIn() {
+    const image = document.getElementById('mainGalleryImage');
+    if (image) {
+        const currentScale = image.style.transform ?
+            parseFloat(image.style.transform.match(/scale\(([^)]+)\)/)[1]) : 1;
+        image.style.transform = `scale(${currentScale * 1.2})`;
+    }
+}
+
+function zoomOut() {
+    const image = document.getElementById('mainGalleryImage');
+    if (image) {
+        const currentScale = image.style.transform ?
+            parseFloat(image.style.transform.match(/scale\(([^)]+)\)/)[1]) : 1;
+        image.style.transform = `scale(${Math.max(currentScale * 0.8, 0.5)})`;
+    }
+}
+
+function resetZoom() {
+    const image = document.getElementById('mainGalleryImage');
+    if (image) {
+        image.style.transform = 'scale(1)';
+    }
+}
+
+// Zoom functions for modal
+function zoomInModal() {
+    const image = document.getElementById('galleryImage');
+    if (image) {
+        const currentScale = image.style.transform ?
+            parseFloat(image.style.transform.match(/scale\(([^)]+)\)/)[1]) : 1;
+        image.style.transform = `scale(${currentScale * 1.2})`;
+    }
+}
+
+function zoomOutModal() {
+    const image = document.getElementById('galleryImage');
+    if (image) {
+        const currentScale = image.style.transform ?
+            parseFloat(image.style.transform.match(/scale\(([^)]+)\)/)[1]) : 1;
+        image.style.transform = `scale(${Math.max(currentScale * 0.8, 0.5)})`;
+    }
+}
+
+function resetZoomModal() {
+    const image = document.getElementById('galleryImage');
+    if (image) {
+        image.style.transform = 'scale(1)';
+    }
+}
+
+// Fullscreen function
+function openFullscreen() {
+    const image = document.getElementById('mainGalleryImage');
+    if (image) {
+        if (image.requestFullscreen) {
+            image.requestFullscreen();
+        } else if (image.mozRequestFullScreen) { /* Firefox */
+            image.mozRequestFullScreen();
+        } else if (image.webkitRequestFullscreen) { /* Chrome, Safari & Opera */
+            image.webkitRequestFullscreen();
+        } else if (image.msRequestFullscreen) { /* IE/Edge */
+            image.msRequestFullscreen();
+        }
+    }
+}
+
+// Thumbnail slider navigation
+function scrollThumbnails(direction) {
+    const slider = document.getElementById('thumbnailSlider');
+    if (slider) {
+        const scrollAmount = 150;
+        slider.scrollLeft += direction * scrollAmount;
+    }
+}
+
+// Modal event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    const galleryModal = document.getElementById('galleryModal');
+    if (galleryModal) {
+        galleryModal.addEventListener('show.bs.modal', function() {
+            // Stop image cycling when modal opens
+            if (imageCycleInterval) {
+                clearInterval(imageCycleInterval);
+            }
+        });
+
+        galleryModal.addEventListener('hidden.bs.modal', function() {
+            // Restart image cycling when modal closes
+            startImageCycling();
+        });
+    }
+});
+
+// Payment functions
+function makePayment(paymentType, amount) {
+    if (window.paymentModal) {
+        window.paymentModal.show();
+    }
+}
+
+function downloadUnitCertificate() {
+    alert('Certificate download feature coming soon!');
+}
+
+function printUnitDetails() {
+    window.print();
+}
+
+function shareUnit() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'My Unit {{ unit.unit_number }} - {{ unit.project.name }}',
+            text: 'Check out my unit at {{ unit.project.name }}',
+            url: window.location.href,
+        })
+        .then(() => console.log('Successful share'))
+        .catch((error) => console.log('Error sharing:', error));
+    } else {
+        alert('Copy this link to share: ' + window.location.href);
+    }
+}
+</script>
+{% endblock %}

@@ -1,221 +1,939 @@
 {% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+{% load custom_filters %}
 
 {% block title %}Client Dashboard - EstatePro{% endblock %}
-{% block page_title %}Client Dashboard{% endblock %}
-{% block page_subtitle %}Welcome back, {{ request.user.first_name }}{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Track your investments and payments.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Golden Brand Theme */
+    :root {
+        --gold-primary: #D4AF37;
+        --gold-secondary: #B8860B;
+        --gold-light: #FFD700;
+        --gold-dark: #996515;
+        --gold-gradient: linear-gradient(135deg, #D4AF37 0%, #FFD700 100%);
+        --gold-subtle: linear-gradient(135deg, #FFF8DC 0%, #FAF3E0 100%);
+        --dark-bg: #1a1a1a;
+        --light-bg: #f9f7f0;
+        --card-bg: #ffffff;
+    }
+
+    /* Golden Background Theme */
+    body {
+        background: var(--light-bg);
+    }
+
+    .dashboard-container {
+        background: var(--light-bg);
+        min-height: calc(100vh - 160px);
+    }
+
+    /* Golden Stat Cards */
+    .stat-card-golden {
+        background: var(--card-bg);
+        border-radius: 12px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.08);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .stat-card-golden:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(212, 175, 55, 0.15);
+        border-color: rgba(212, 175, 55, 0.4);
+    }
+
+    .stat-card-golden::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--gold-gradient);
+    }
+
+    /* Card Color Variants with Gold Accents */
+    .stat-card-primary {
+        border-left: 3px solid var(--gold-primary);
+        background: linear-gradient(135deg, #ffffff 0%, #fffdf6 100%);
+    }
+    .stat-card-success {
+        border-left: 3px solid var(--gold-secondary);
+        background: linear-gradient(135deg, #ffffff 0%, #fffdf6 100%);
+    }
+    .stat-card-warning {
+        border-left: 3px solid var(--gold-light);
+        background: linear-gradient(135deg, #ffffff 0%, #fffdf6 100%);
+    }
+    .stat-card-info {
+        border-left: 3px solid var(--gold-dark);
+        background: linear-gradient(135deg, #ffffff 0%, #fffdf6 100%);
+    }
+
+    /* Golden Card Content */
+    .card-golden-content {
+        padding: 18px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-header-golden {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+
+    .stat-icon-golden {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.9rem;
+        background: var(--gold-gradient);
+        box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3);
+    }
+
+    .stat-main-golden {
+        flex: 1;
+    }
+
+    .stat-title-golden {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #666666;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 4px;
+    }
+
+    .stat-value-golden {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #333333;
+        line-height: 1;
+        margin-bottom: 6px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .stat-value-golden.currency {
+        color: var(--gold-dark);
+    }
+
+    .stat-subtitle-golden {
+        font-size: 0.7rem;
+        color: #777777;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    /* Golden Progress Indicator */
+    .progress-golden {
+        margin-top: 10px;
+    }
+
+    .progress-label-golden {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    .progress-percent-golden {
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: var(--gold-dark);
+    }
+
+    .progress-track-golden {
+        height: 5px;
+        border-radius: 4px;
+        background: rgba(212, 175, 55, 0.1);
+        overflow: hidden;
+    }
+
+    .progress-fill-golden {
+        height: 100%;
+        border-radius: 4px;
+        background: var(--gold-gradient);
+        transition: width 0.8s ease;
+    }
+
+    /* Golden Investment Summary */
+    .summary-card-golden {
+        background: var(--gold-gradient);
+        border-radius: 12px;
+        padding: 24px;
+        color: #333333;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 24px;
+        box-shadow: 0 8px 30px rgba(212, 175, 55, 0.2);
+    }
+
+    .summary-card-golden::before {
+        content: '';
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 150px;
+        height: 150px;
+        background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
+        border-radius: 50%;
+    }
+
+    .summary-header-golden h3 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #333333;
+        margin-bottom: 6px;
+    }
+
+    .summary-header-golden p {
+        color: #555555;
+        font-size: 0.9rem;
+        margin-bottom: 0;
+    }
+
+    .progress-summary-golden {
+        background: rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(10px);
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    /* Golden Section Headers */
+    .section-title-golden {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        position: relative;
+        padding-left: 15px;
+        margin-bottom: 0;
+    }
+
+    .section-title-golden::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 4px;
+        height: 20px;
+        background: var(--gold-gradient);
+        border-radius: 2px;
+    }
+
+    .section-header-golden {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 22px;
+        padding: 0 5px;
+        background: linear-gradient(135deg, #fffef9, #fdfaf0);
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 175, 55, 0.1);
+    }
+
+    /* Golden Action Button */
+    .action-btn-golden {
+        background: var(--gold-gradient);
+        border: none;
+        color: #333333;
+        padding: 8px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.25);
+    }
+
+    .action-btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+        color: #333333;
+    }
+
+    /* Golden Data Tables */
+    .data-table-golden {
+        background: var(--card-bg);
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(212, 175, 55, 0.15);
+        margin-bottom: 24px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .data-table-golden thead {
+        background: linear-gradient(135deg, #fffef9, #fdfaf0);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .data-table-golden th {
+        font-weight: 600;
+        color: var(--gold-dark);
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        padding: 14px 18px;
+    }
+
+    .data-table-golden td {
+        padding: 14px 18px;
+        vertical-align: middle;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.05);
+        color: #555555;
+        font-size: 0.85rem;
+    }
+
+    .data-table-golden tbody tr {
+        transition: all 0.2s ease;
+        background: linear-gradient(135deg, #ffffff, #fffef9);
+    }
+
+    .data-table-golden tbody tr:hover {
+        background: linear-gradient(135deg, #fffef9, #fdfaf0);
+        transform: translateX(2px);
+    }
+
+    /* Golden Status Badges */
+    .status-badge-golden {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .status-paid-golden {
+        background: linear-gradient(135deg, #e8f5e9, #d4edda);
+        color: #155724;
+        border-color: rgba(212, 175, 55, 0.3);
+    }
+    .status-pending-golden {
+        background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+        color: #856404;
+        border-color: rgba(212, 175, 55, 0.3);
+    }
+    .status-overdue-golden {
+        background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+        color: #721c24;
+        border-color: rgba(212, 175, 55, 0.3);
+    }
+
+    /* Golden Unit Status */
+    .unit-status-golden {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .unit-sold-golden {
+        background: linear-gradient(135deg, #e8f5e9, #d4edda);
+        color: #155724;
+    }
+    .unit-available-golden {
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        color: #0d47a1;
+    }
+
+    /* Golden Resource Cards */
+    .resource-grid-golden {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+        margin-top: 24px;
+    }
+
+    .resource-card-golden {
+        background: linear-gradient(135deg, #ffffff, #fffef9);
+        border-radius: 10px;
+        padding: 20px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .resource-card-golden:hover {
+        transform: translateY(-4px);
+        border-color: var(--gold-primary);
+        box-shadow: 0 8px 25px rgba(212, 175, 55, 0.15);
+    }
+
+    .resource-icon-golden {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: var(--gold-gradient);
+        color: #333333;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3);
+    }
+
+    /* Golden Empty States */
+    .empty-state-golden {
+        text-align: center;
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #fffef9, #fdfaf0);
+        border-radius: 10px;
+        border: 2px dashed rgba(212, 175, 55, 0.3);
+    }
+
+    .empty-state-icon-golden {
+        font-size: 3rem;
+        color: var(--gold-primary);
+        margin-bottom: 16px;
+        opacity: 0.7;
+    }
+
+    /* Golden Animations */
+    @keyframes fadeInGold {
+        from {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .stat-card-golden {
+        animation: fadeInGold 0.4s ease-out;
+    }
+
+    /* Golden Currency Highlights */
+    .currency-highlight {
+        color: var(--gold-dark);
+        font-weight: 700;
+    }
+
+    /* Golden Progress Bar */
+    .progress-golden-bar {
+        background: rgba(212, 175, 55, 0.1);
+    }
+
+    .progress-golden-bar .progress-bar {
+        background: var(--gold-gradient);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .stat-value-golden {
+            font-size: 1.3rem;
+        }
+
+        .section-header-golden {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .action-btn-golden {
+            align-self: stretch;
+            text-align: center;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .card-golden-content {
+            padding: 14px;
+        }
+
+        .resource-grid-golden {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="row">
-    <!-- Stats Cards -->
-    <div class="col-md-3 col-sm-6 mb-4">
-        <div class="card bg-golden text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title mb-1">My Units</h6>
-                        <h2 class="mb-0">{{ total_units }}</h2>
+<div class="dashboard-container">
+    <!-- Golden Stats Cards -->
+    <div class="row g-3 mb-4">
+        <!-- My Units -->
+        <div class="col-xl-3 col-lg-6 col-md-6">
+            <div class="stat-card-golden stat-card-primary h-100">
+                <div class="card-golden-content">
+                    <div class="stat-header-golden">
+                        <div class="stat-main-golden">
+                            <div class="stat-title-golden">My Properties</div>
+                            <div class="stat-value-golden">{{ total_units|intcomma }}</div>
+                            <div class="stat-subtitle-golden">
+                                <i class="fas fa-check-circle" style="color: var(--gold-secondary);"></i>
+                                <span>{{ sold_units_count|default:"0" }} sold</span>
+                                <span class="mx-1">•</span>
+                                <i class="fas fa-clock" style="color: var(--gold-light);"></i>
+                                <span>{{ available_units_count|default:"0" }} available</span>
+                            </div>
+                        </div>
+                        <div class="stat-icon-golden">
+                            <i class="fas fa-home"></i>
+                        </div>
                     </div>
-                    <i class="fas fa-home fa-2x opacity-50"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3 col-sm-6 mb-4">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title mb-1">Total Investment</h6>
-                        <h2 class="mb-0">ETB {{ total_investment|floatformat:2 }}</h2>
+                    <div class="progress-golden">
+                        <div class="progress-label-golden">
+                            <span class="progress-percent-golden">
+                                {% if total_units > 0 %}
+                                    {% widthratio sold_units_count total_units 100 %}%
+                                {% else %}0%{% endif %} sold
+                            </span>
+                        </div>
+                        <div class="progress-track-golden">
+                            <div class="progress-fill-golden" style="width:
+                                {% if total_units > 0 %}
+                                    {% widthratio sold_units_count total_units 100 %}%
+                                {% else %}0%{% endif %};">
+                            </div>
+                        </div>
                     </div>
-                    <i class="fas fa-dollar-sign fa-2x opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-md-3 col-sm-6 mb-4">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title mb-1">Amount Paid</h6>
-                        <h2 class="mb-0">ETB {{ total_paid|floatformat:2 }}</h2>
+        <!-- Total Investment -->
+        <div class="col-xl-3 col-lg-6 col-md-6">
+            <div class="stat-card-golden stat-card-success h-100">
+                <div class="card-golden-content">
+                    <div class="stat-header-golden">
+                        <div class="stat-main-golden">
+                            <div class="stat-title-golden">Total Investment</div>
+                            <div class="stat-value-golden currency-highlight">ETB {{ total_investment|floatformat:0|intcomma }}</div>
+                            <div class="stat-subtitle-golden">
+                                <i class="fas fa-building" style="color: var(--gold-dark);"></i>
+                                <span>{{ total_units }} properties</span>
+                            </div>
+                        </div>
+                        <div class="stat-icon-golden">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
                     </div>
-                    <i class="fas fa-check-circle fa-2x opacity-50"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3 col-sm-6 mb-4">
-        <div class="card bg-warning text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title mb-1">Balance Due</h6>
-                        <h2 class="mb-0">ETB {{ balance_due|floatformat:2 }}</h2>
+                    <div class="progress-golden">
+                        <div class="progress-label-golden">
+                            <span class="progress-percent-golden">Portfolio Value</span>
+                        </div>
+                        <div class="progress-track-golden">
+                            <div class="progress-fill-golden" style="width: 100%;"></div>
+                        </div>
                     </div>
-                    <i class="fas fa-clock fa-2x opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="row">
-    <!-- My Units -->
-    <div class="col-lg-6 mb-4">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                    <i class="fas fa-home me-2 text-golden"></i>My Units
-                </h5>
-                <a href="{% url 'client_units' %}" class="btn btn-sm btn-outline-golden">View All</a>
-            </div>
-            <div class="card-body">
-                {% if client_units %}
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Unit</th>
-                                <th>Project</th>
-                                <th>Status</th>
-                                <th>Value</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for unit in client_units %}
-                            <tr>
-                                <td>
-                                    <strong>{{ unit.unit_number }}</strong>
-                                    <br>
-                                    <small class="text-muted">{{ unit.floor_number }}F, {{ unit.block_number }}</small>
-                                </td>
-                                <td>{{ unit.project.name|truncatechars:20 }}</td>
-                                <td>
-                                    <span class="badge bg-{{ unit.get_status_color }}">
-                                        {{ unit.get_status_display }}
-                                    </span>
-                                </td>
-                                <td>ETB {{ unit.base_price|floatformat:2 }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <div class="text-center py-4">
-                    <i class="fas fa-home fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">No units assigned to you yet.</p>
-                    <a href="{% url 'project_list' %}" class="btn btn-golden">Browse Properties</a>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Payments -->
-    <div class="col-lg-6 mb-4">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                    <i class="fas fa-file-invoice-dollar me-2 text-golden"></i>Recent Payments
-                </h5>
-                <a href="{% url 'client_payments' %}" class="btn btn-sm btn-outline-golden">View All</a>
-            </div>
-            <div class="card-body">
-                {% if recent_payments %}
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Reference</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for payment in recent_payments %}
-                            <tr>
-                                <td>{{ payment.payment_date|date:"M d, Y" }}</td>
-                                <td>
-                                    <small>{{ payment.reference_number|truncatechars:12 }}</small>
-                                    <br>
-                                    <small class="text-muted">{{ payment.get_payment_type_display }}</small>
-                                </td>
-                                <td>ETB {{ payment.amount|floatformat:2 }}</td>
-                                <td>
-                                    <span class="badge bg-success">
-                                        <i class="fas fa-check me-1"></i>Paid
-                                    </span>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <div class="text-center py-4">
-                    <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">No payment history yet.</p>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Pending Payment Requests -->
-{% if payment_requests %}
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header bg-warning text-white">
-                <h5 class="mb-0">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Pending Payment Requests
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Due Date</th>
-                                <th>Reference</th>
-                                <th>Amount</th>
-                                <th>Description</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for request in payment_requests %}
-                            <tr>
-                                <td>
-                                    {{ request.get_due_date|date:"M d, Y" }}
-                                    {% if request.is_overdue %}
-                                    <br><small class="text-danger">Overdue</small>
+        <!-- Amount Paid -->
+        <div class="col-xl-3 col-lg-6 col-md-6">
+            <div class="stat-card-golden stat-card-warning h-100">
+                <div class="card-golden-content">
+                    <div class="stat-header-golden">
+                        <div class="stat-main-golden">
+                            <div class="stat-title-golden">Amount Paid</div>
+                            <div class="stat-value-golden currency-highlight">ETB {{ total_paid|floatformat:0|intcomma }}</div>
+                            <div class="stat-subtitle-golden">
+                                <i class="fas fa-percentage" style="color: var(--gold-primary);"></i>
+                                <span>
+                                    {% if payment_progress < 0.1 and payment_progress > 0 %}
+                                        &lt;0.1% of total
+                                    {% else %}
+                                        {{ payment_progress|floatformat:1 }}% of total
                                     {% endif %}
-                                </td>
-                                <td>{{ request.reference_number }}</td>
-                                <td>ETB {{ request.amount|floatformat:2 }}</td>
-                                <td>{{ request.title }}</td>
-                                <td>
-                                    <span class="badge bg-{{ request.status|yesno:'warning,info' }}">
-                                        {{ request.get_status_display }}
-                                    </span>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="stat-icon-golden">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    <div class="progress-golden">
+                        <div class="progress-label-golden">
+                            <span class="progress-percent-golden">
+                                {% if payment_progress < 0.1 and payment_progress > 0 %}
+                                    &lt;0.1%
+                                {% else %}
+                                    {{ payment_progress|floatformat:1 }}%
+                                {% endif %} paid
+                            </span>
+                        </div>
+                        <div class="progress-track-golden">
+                            <div class="progress-fill-golden" style="width:
+                                {% if payment_progress < 1 and payment_progress > 0 %}
+                                    1%
+                                {% else %}
+                                    {{ payment_progress|floatformat:1 }}%
+                                {% endif %};">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Balance Due -->
+        <div class="col-xl-3 col-lg-6 col-md-6">
+            <div class="stat-card-golden stat-card-info h-100">
+                <div class="card-golden-content">
+                    <div class="stat-header-golden">
+                        <div class="stat-main-golden">
+                            <div class="stat-title-golden">Balance Due</div>
+                            <div class="stat-value-golden currency-highlight">ETB {{ balance_due|floatformat:0|intcomma }}</div>
+                            <div class="stat-subtitle-golden">
+                                <span>
+                                    <i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i>
+                                    {{ overdue_payments_count|default:"0" }} overdue
+                                </span>
+                                <span class="mx-2">•</span>
+                                <span>
+                                    <i class="fas fa-calendar" style="color: var(--gold-light);"></i>
+                                    {{ upcoming_payments_count|default:"0" }} upcoming
+                                </span>
+                            </div>
+                        </div>
+                        <div class="stat-icon-golden">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                    <div class="progress-golden">
+                        <div class="progress-label-golden">
+                            <span class="progress-percent-golden">
+                                {% if total_investment > 0 %}
+                                    {% widthratio balance_due total_investment 100 %}%
+                                {% else %}0%{% endif %} remaining
+                            </span>
+                        </div>
+                        <div class="progress-track-golden">
+                            <div class="progress-fill-golden" style="width:
+                                {% if total_investment > 0 %}
+                                    {% widthratio balance_due total_investment 100 %}%
+                                {% else %}0%{% endif %};">
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Golden Investment Summary -->
+    <div class="summary-card-golden">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <div class="summary-header-golden">
+                    <h3>Investment Overview</h3>
+                    <p>Track your property portfolio and payment progress</p>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="progress-summary-golden">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span style="color: #333333; font-size: 0.9rem;">Payment Progress</span>
+                        <span class="fw-bold" style="color: #333333; font-size: 1rem;">
+                            {% if payment_progress < 0.1 and payment_progress > 0 %}
+                                &lt;0.1%
+                            {% else %}
+                                {{ payment_progress|floatformat:1 }}%
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="progress progress-golden-bar" style="height: 8px; border-radius: 6px;">
+                        <div class="progress-bar" style="width:
+                            {% if payment_progress < 1 and payment_progress > 0 %}
+                                1%
+                            {% else %}
+                                {{ payment_progress|floatformat:1 }}%
+                            {% endif %}; border-radius: 6px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Properties Section -->
+    <div class="section-header-golden">
+        <h3 class="section-title-golden">My Properties</h3>
+        <a href="{% url 'client_units' %}" class="action-btn-golden">
+            <i class="fas fa-eye"></i>
+            View All
+        </a>
+    </div>
+
+    {% if client_units_with_payments %}
+    <div class="data-table-golden">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Unit Details</th>
+                        <th>Project</th>
+                        <th>Status</th>
+                        <th>Investment Value</th>
+                        <th>Payment Progress</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unit_data in client_units_with_payments %}
+                    {% with unit=unit_data.unit total_paid=unit_data.total_paid payment_percentage=unit_data.payment_percentage %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="flex-shrink-0">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                         style="width: 36px; height: 36px; background: var(--gold-gradient);">
+                                        <i class="fas fa-home text-white" style="font-size: 0.9rem;"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1 fw-semibold" style="font-size: 0.9rem;">Unit {{ unit.unit_number }}</h6>
+                                    <small class="text-muted" style="font-size: 0.8rem;">
+                                        Floor {{ unit.floor_number }} • {{ unit.unit_area_sqft|default:"N/A" }} m²
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <h6 class="mb-1 fw-semibold" style="font-size: 0.9rem; color: var(--gold-dark);">{{ unit.project.code }}</h6>
+                            <small class="text-muted" style="font-size: 0.8rem;">{{ unit.project.name|truncatechars:20 }}</small>
+                        </td>
+                        <td>
+                            <span class="unit-status-golden unit-sold-golden">
+                                <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                {{ unit.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="fw-bold currency-highlight" style="font-size: 0.95rem;">ETB {{ unit.base_price|floatformat:0|intcomma }}</div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1 me-2">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <small class="text-muted" style="font-size: 0.8rem;">
+                                            {% if payment_percentage < 0.1 and payment_percentage > 0 %}
+                                                &lt;0.1% paid
+                                            {% else %}
+                                                {{ payment_percentage|floatformat:1 }}% paid
+                                            {% endif %}
+                                        </small>
+                                        <small class="fw-semibold currency-highlight" style="font-size: 0.8rem;">ETB {{ total_paid|floatformat:0|intcomma }}</small>
+                                    </div>
+                                    <div class="progress progress-golden-bar" style="height: 5px;">
+                                        <div class="progress-bar" style="width:
+                                            {% if payment_percentage < 1 and payment_percentage > 0 %}
+                                                1%
+                                            {% else %}
+                                                {{ payment_percentage|floatformat:1 }}%
+                                            {% endif %};">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state-golden">
+        <div class="empty-state-icon-golden">
+            <i class="fas fa-home"></i>
+        </div>
+        <h4 class="text-muted mb-3" style="font-size: 1.1rem; color: var(--gold-dark);">No Properties Found</h4>
+        <p class="text-muted mb-4" style="font-size: 0.9rem;">You haven't purchased any properties yet.</p>
+        <a href="{% url 'client_explore_projects' %}" class="action-btn-golden">
+            <i class="fas fa-search"></i>
+            Explore Properties
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Recent Payments Section -->
+    <div class="section-header-golden mt-4">
+        <h3 class="section-title-golden">Recent Payments</h3>
+        <a href="{% url 'client_payment_history' %}" class="action-btn-golden">
+            <i class="fas fa-history"></i>
+            Payment History
+        </a>
+    </div>
+
+    <div class="data-table-golden">
+        {% if recent_payments %}
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Reference</th>
+                        <th>Unit</th>
+                        <th>Amount</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in recent_payments|slice:":6" %}
+                    <tr>
+                        <td>
+                            {% if payment.collected_date %}
+                            <div class="fw-semibold" style="font-size: 0.9rem;">{{ payment.collected_date|date:"M d" }}</div>
+                            <small class="text-muted" style="font-size: 0.8rem;">{{ payment.collected_date|date:"Y" }}</small>
+                            {% elif payment.sent_at %}
+                            <div class="fw-semibold" style="font-size: 0.9rem;">{{ payment.sent_at|date:"M d" }}</div>
+                            <small class="text-muted" style="font-size: 0.8rem;">{{ payment.sent_at|date:"Y" }}</small>
+                            {% else %}
+                            <div class="fw-semibold" style="font-size: 0.9rem;">{{ payment.created_at|date:"M d" }}</div>
+                            <small class="text-muted" style="font-size: 0.8rem;">{{ payment.created_at|date:"Y" }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold currency-highlight" style="font-size: 0.9rem;">{{ payment.reference_number|truncatechars:10 }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold" style="font-size: 0.9rem;">{{ payment.unit.unit_number|default:"N/A" }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold currency-highlight" style="font-size: 0.95rem;">
+                                ETB
+                                {% if payment.collected_amount > 0 %}
+                                    {{ payment.collected_amount|floatformat:0|intcomma }}
+                                {% elif payment.amount_paid > 0 %}
+                                    {{ payment.amount_paid|floatformat:0|intcomma }}
+                                {% else %}
+                                    {{ payment.amount|floatformat:0|intcomma }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="text-muted" style="font-size: 0.85rem;">{{ payment.get_payment_type_display|truncatechars:12 }}</span>
+                        </td>
+                        <td>
+                            {% if payment.status == 'paid' %}
+                            <span class="status-badge-golden status-paid-golden">
+                                <i class="fas fa-check-circle"></i>Paid
+                            </span>
+                            {% elif payment.status == 'partially_paid' %}
+                            <span class="status-badge-golden status-pending-golden">
+                                <i class="fas fa-clock"></i>Partial
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row g-2 mt-3 pt-3 border-top" style="border-color: rgba(212, 175, 55, 0.2);">
+            <div class="col-6">
+                <div class="p-2 rounded" style="background: rgba(212, 175, 55, 0.1);">
+                    <div class="fw-bold currency-highlight text-center" style="font-size: 1rem;">ETB {{ total_paid|floatformat:0|intcomma }}</div>
+                    <small class="text-muted d-block text-center" style="font-size: 0.8rem;">Total Paid</small>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="p-2 rounded" style="background: rgba(212, 175, 55, 0.1);">
+                    <div class="fw-bold currency-highlight text-center" style="font-size: 1rem;">ETB {{ balance_due|floatformat:0|intcomma }}</div>
+                    <small class="text-muted d-block text-center" style="font-size: 0.8rem;">Balance Due</small>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state-golden">
+            <div class="empty-state-icon-golden">
+                <i class="fas fa-file-invoice-dollar"></i>
+            </div>
+            <h4 class="text-muted mb-3" style="font-size: 1.1rem; color: var(--gold-dark);">No Payment History</h4>
+            <p class="text-muted" style="font-size: 0.9rem;">Your payment history will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Resources & Support -->
+    <div class="section-header-golden mt-4">
+        <h3 class="section-title-golden">Resources & Support</h3>
+    </div>
+
+    <div class="resource-grid-golden">
+        <div class="resource-card-golden">
+            <div class="resource-icon-golden">
+                <i class="fas fa-headset"></i>
+            </div>
+            <h5 class="fw-semibold mb-2" style="font-size: 1rem; color: var(--gold-dark);">Need Help?</h5>
+            <p class="text-muted mb-3" style="font-size: 0.85rem;">Contact our support team for assistance.</p>
+            <button class="btn btn-sm" style="background: var(--gold-gradient); color: #333333; border: none;">Contact Support</button>
+        </div>
+
+        <div class="resource-card-golden">
+            <div class="resource-icon-golden">
+                <i class="fas fa-file-contract"></i>
+            </div>
+            <h5 class="fw-semibold mb-2" style="font-size: 1rem; color: var(--gold-dark);">Explore Properties</h5>
+            <p class="text-muted mb-3" style="font-size: 0.85rem;">Browse investment opportunities.</p>
+            <a href="{% url 'client_explore_projects' %}" class="btn btn-sm" style="background: var(--gold-gradient); color: #333333; border: none;">Browse Properties</a>
+        </div>
+
+        <div class="resource-card-golden">
+            <div class="resource-icon-golden">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h5 class="fw-semibold mb-2" style="font-size: 1rem; color: var(--gold-dark);">Investment Insights</h5>
+            <p class="text-muted mb-3" style="font-size: 0.85rem;">Track portfolio performance.</p>
+            <button class="btn btn-sm" style="background: var(--gold-gradient); color: #333333; border: none;">View Insights</button>
+        </div>
+    </div>
 </div>
-{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Golden hover effects for cards
+    const cards = document.querySelectorAll('.stat-card-golden');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-3px)';
+            this.style.boxShadow = '0 8px 25px rgba(212, 175, 55, 0.15)';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 4px 15px rgba(212, 175, 55, 0.08)';
+        });
+    });
+});
+</script>
 {% endblock %}

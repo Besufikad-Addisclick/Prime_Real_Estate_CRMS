@@ -1,0 +1,395 @@
+<!-- estate/templates/estate/clients/upcoming_payments.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Upcoming Payments - EstatePro{% endblock %}
+{% block page_title %}Upcoming Payments{% endblock %}
+{% block page_subtitle %}Payments due in the next 30 days{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_payment_history' %}" class="btn btn-outline-success">
+        <i class="fas fa-history me-2"></i>Payment History
+    </a>
+    <a href="{% url 'client_payment_schedule' %}" class="btn btn-outline-primary">
+        <i class="fas fa-calendar-alt me-2"></i>Full Schedule
+    </a>
+    <button onclick="window.print()" class="btn btn-outline-info">
+        <i class="fas fa-print me-2"></i>Print
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card warning h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Next 30 Days</h6>
+                        <h3 class="stats-value mb-0">ETB {{ total_30_days|floatformat:2|add_commas }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-calendar-week"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card info h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Total Due</h6>
+                        <h3 class="stats-value mb-0">{{ payments|length }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card primary h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Due Until</h6>
+                        <h3 class="stats-value mb-0">{{ thirty_days_later|date:"M d" }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card success h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Days Remaining</h6>
+                        <h3 class="stats-value mb-0">
+                            {% with days_diff=thirty_days_later|timeuntil:today %}
+                                {% if days_diff %}
+                                    {{ thirty_days_later|timeuntil:today|slice:":2"|add:"0" }}
+                                {% else %}
+                                    30
+                                {% endif %}
+                            {% endwith %}
+                        </h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Payments Table -->
+<div class="card">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="fas fa-list me-2"></i>Upcoming Payments (Next 30 Days)</h6>
+    </div>
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Due Date</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Property</th>
+                        <th class="text-end">Amount</th>
+                        <th>Days Left</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>
+                            {% if payment.due_date %}
+                                {{ payment.due_date|date:"M d, Y" }}
+                            {% elif payment.original_due_date %}
+                                {{ payment.original_due_date|date:"M d, Y" }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">
+                                {% if payment.get_payment_type_display %}
+                                    {{ payment.get_payment_type_display }}
+                                {% else %}
+                                    Schedule
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if payment.description %}
+                                {{ payment.description|truncatechars:30 }}
+                            {% elif payment.title %}
+                                {{ payment.title|truncatechars:30 }}
+                            {% else %}
+                                Payment #{{ forloop.counter }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.unit %}
+                                Unit {{ payment.unit.unit_number }}<br>
+                                <small class="text-muted">{{ payment.unit.project.code }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <strong>ETB
+                                {% if payment.amount %}
+                                    {{ payment.amount|floatformat:2|add_commas }}
+                                {% endif %}
+                            </strong>
+                        </td>
+                        <td>
+                            {% if payment.due_date %}
+                                {% if payment.due_date <= today %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                {% else %}
+                                    <span class="badge bg-warning">
+                                        {% with days=payment.due_date|timeuntil:today %}
+                                            {{ days }}
+                                        {% endwith %}
+                                    </span>
+                                {% endif %}
+                            {% elif payment.original_due_date %}
+                                {% if payment.original_due_date <= today %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                {% else %}
+                                    <span class="badge bg-warning">
+                                        {% with days=payment.original_due_date|timeuntil:today %}
+                                            {{ days }}
+                                        {% endwith %}
+                                    </span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.status %}
+                                <span class="badge bg-{% if payment.status == 'overdue' %}danger{% else %}warning{% endif %}">
+                                    {{ payment.get_status_display|default:"Upcoming" }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">Upcoming</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.id %}
+                                {% if payment.item_type == 'schedule' %}
+                                    <a href="{% url 'create_payment_request_from_schedule' payment.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-credit-card me-1"></i> Pay
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'manual_payment_request_detail' payment.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="fas fa-calendar-check fa-4x text-muted"></i>
+            </div>
+            <h4 class="text-muted mb-3">No Upcoming Payments</h4>
+            <p class="text-muted mb-4">You don't have any payments due in the next 30 days.</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{% url 'client_payment_history' %}" class="btn btn-success">
+                    <i class="fas fa-history me-2"></i>View Payment History
+                </a>
+                <a href="{% url 'client_payment_schedule' %}" class="btn btn-primary">
+                    <i class="fas fa-calendar-alt me-2"></i>View Full Schedule
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Payment Timeline View (Alternative) -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="fas fa-timeline me-2"></i>Payment Timeline</h6>
+    </div>
+    <div class="card-body">
+        <div class="payment-timeline">
+            {% for payment in payments|slice:":10" %}
+            <div class="payment-timeline-item {% if payment.due_date <= today or payment.original_due_date <= today %}overdue{% else %}upcoming{% endif %}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1">
+                            {% if payment.description %}
+                                {{ payment.description }}
+                            {% elif payment.title %}
+                                {{ payment.title }}
+                            {% else %}
+                                Payment Due
+                            {% endif %}
+                        </h6>
+                        <small class="text-muted">
+                            {% if payment.unit %}
+                                Unit {{ payment.unit.unit_number }}
+                            {% endif %}
+                            • Due
+                            {% if payment.due_date %}
+                                {{ payment.due_date|date:"M d, Y" }}
+                            {% elif payment.original_due_date %}
+                                {{ payment.original_due_date|date:"M d, Y" }}
+                            {% endif %}
+                        </small>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-dark">ETB {{ payment.amount|floatformat:2|add_commas }}</div>
+                        <span class="badge bg-{% if payment.due_date <= today or payment.original_due_date <= today %}danger{% else %}warning{% endif %}">
+                            {% if payment.due_date <= today or payment.original_due_date <= today %}
+                                Overdue
+                            {% else %}
+                                {% if payment.due_date %}
+                                    {% with days=payment.due_date|timeuntil:today %}
+                                        {{ days }} left
+                                    {% endwith %}
+                                {% elif payment.original_due_date %}
+                                    {% with days=payment.original_due_date|timeuntil:today %}
+                                        {{ days }} left
+                                    {% endwith %}
+                                {% endif %}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-4">
+                <p class="text-muted mb-0">No upcoming payments in the timeline.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+        color: white;
+    }
+    .stats-card:hover { transform: translateY(-5px); }
+    .stats-card.warning { background: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%); }
+    .stats-card.info { background: linear-gradient(135deg, #36b9cc 0%, #258391 100%); }
+    .stats-card.primary { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); }
+    .stats-card.success { background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%); }
+    .stats-label { font-size: 0.85rem; opacity: 0.9; margin-bottom: 5px; }
+    .stats-value { font-size: 1.8rem; font-weight: bold; }
+    .icon-circle {
+        width: 50px; height: 50px; border-radius: 50%;
+        background: rgba(255,255,255,0.2);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.5rem;
+    }
+    .payment-timeline-item {
+        position: relative;
+        padding-left: 30px;
+        margin-bottom: 25px;
+        border-left: 2px solid #dee2e6;
+    }
+    .payment-timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -7px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #6c757d;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px #dee2e6;
+    }
+    .payment-timeline-item.upcoming::before { background: #36b9cc; }
+    .payment-timeline-item.overdue::before { background: #e74a3b; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Print styling
+    const style = document.createElement('style');
+    style.textContent = `
+        @media print {
+            .navbar, .page-actions, .card-header, .btn {
+                display: none !important;
+            }
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+            .payment-timeline-item {
+                page-break-inside: avoid;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+{% endblock %}

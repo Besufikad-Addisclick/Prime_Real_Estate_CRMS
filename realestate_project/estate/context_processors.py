@@ -89,6 +89,14 @@ def user_permissions(request):
         context['can_manage_commissions'] = request.user.has_perm('estate.can_manage_commissions')
         context['can_collect_commissions'] = request.user.has_perm('estate.can_collect_commissions')
 
+        context['can_view_sales_performance'] = request.user.has_perm('estate.can_view_sales_performance')
+        context['can_view_sales_reports'] = request.user.has_perm('estate.can_view_sales_reports')
+        context['can_export_sales_reports'] = request.user.has_perm('estate.can_export_sales_reports')
+        context['can_view_financial_reports'] = request.user.has_perm('estate.can_view_financial_reports')
+        context['can_export_financial_reports'] = request.user.has_perm('estate.can_export_financial_reports')
+        context['can_view_inventory_reports'] = request.user.has_perm('estate.can_view_inventory_reports')
+        context['can_export_inventory_reports'] = request.user.has_perm('estate.can_export_inventory_reports')
+        
         # Add client-specific data if user is a client
         if context['is_client']:
             context['can_view_client_dashboard'] = request.user.has_perm('estate.can_view_client_dashboard')

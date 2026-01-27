@@ -246,6 +246,8 @@ class CustomUser(AbstractUser):
             ('can_update_own_profile', 'Can update client profile'),
             ('can_explore_projects', 'Can explore available projects'),
             ('can_view_unit_details', 'Can view unit details'),
+            ('can_view_sales_reports', 'Can view sales reports'),
+            ('can_view_sales_performance', 'Can view sales performance'),
 
 
         ]
@@ -372,6 +374,8 @@ class Project(models.Model):
         permissions = [
             ('can_manage_project', 'Can manage project'),
             ('can_view_project_financials', 'Can view project financials'),
+            ('can_view_sales_reports', 'Can view sales reports'),
+            ('can_view_sales_performance', 'Can view sales performance'),
         ]
 
     def save(self, *args, **kwargs):
@@ -2469,7 +2473,6 @@ class ManualPaymentRequest(models.Model):
 
     # In your ManualPaymentRequest model's send_to_client method
     def send_to_client(self, request=None):
-        """Send payment request to client - accepts optional request parameter"""
         from django.core.mail import send_mail
         from django.template.loader import render_to_string
         from django.conf import settings
@@ -2477,7 +2480,7 @@ class ManualPaymentRequest(models.Model):
         from datetime import datetime
 
         try:
-            # Prepare email context
+            # Simple context
             context = {
                 'payment_request': self,
                 'client': self.client,
@@ -2488,20 +2491,20 @@ class ManualPaymentRequest(models.Model):
                 'outstanding': self.outstanding_amount,
                 'is_advance': self.is_advance_payment,
                 'stage_number': self.payment_stage_number,
-                'current_year': datetime.now().year,  # Add this line
+                'current_year': datetime.now().year,
             }
 
-            # Render email
+            # Render the golden template
             subject = f"Payment Request: {self.reference_number} - {self.project.name}"
             html_message = render_to_string('estate/email/manual_payment_request.html', context)
 
             # Send email
             send_mail(
                 subject=subject,
-                message='',
-                html_message=html_message,
+                message='',  # Empty plain text, using HTML only
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[self.client.email],
+                html_message=html_message,
                 fail_silently=True,
             )
 

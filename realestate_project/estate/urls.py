@@ -23,7 +23,8 @@ from .views import CustomLoginView, ProjectDetailView, UnitDetailView, UnitUpdat
     CollectCommissionView, SalesPerformanceAPIView, ExportSalesReportView, TeamSalesReportView, \
     IndividualSalesReportView, SalesPerformanceDashboard, SalesReportAPIView, ExportFinancialSalesReportView, \
     FinancialSalesReportView, InventoryReportView, ExportInventoryReportView, get_project_blocks, get_project_floors, \
-    UserProfileView, UserProfileUpdateView
+    UserProfileView, UserProfileUpdateView, ClientUpcomingPaymentsListView, ClientPaymentScheduleListView, \
+    ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2
 
 urlpatterns = [
     # Authentication
@@ -172,6 +173,7 @@ urlpatterns = [
     path('client/dashboard/', views.ClientDashboardView.as_view(), name='client_dashboard'),
     path('client/profile/', views.ClientProfileView.as_view(), name='client_profile'),
     path('client/units/', views.ClientUnitsView.as_view(), name='client_units'),
+    path('client/units/<int:pk>/', ClientUnitDetailView2.as_view(), name='client_unit_detail2'),
     path('client/payments/', views.ClientPaymentsView.as_view(), name='client_payments'),
     path('client/test/', views.client_test_view, name='client_test'),
     path('register/client/', views.ClientRegistrationView.as_view(), name='client_register'),
@@ -291,6 +293,12 @@ urlpatterns = [
     path('ajax/update-lead-status/<int:pk>/', update_lead_status, name='update_lead_status'),
     path('ajax/get-leads-by-project/', get_leads_by_project, name='get_leads_by_project'),
     path('ajax/get-leads-by-team/', get_leads_by_team, name='get_leads_by_team'),
+
+
+    # Client Payment URLs
+    path('client/payment-history/', ClientPaymentHistoryView.as_view(), name='client_payment_history'),
+    path('client/payment-schedule/', ClientPaymentScheduleListView.as_view(), name='client_payment_schedule'),
+    path('client/upcoming-payments/', ClientUpcomingPaymentsListView.as_view(), name='client_upcoming_payments'),
 
     # Password Reset URLs
     path('password-reset/',

@@ -184,3 +184,42 @@ def running_total(value, arg):
         return value + arg
     except (TypeError, ValueError):
         return value
+
+
+@register.filter
+def sum_payments(payments):
+    """Sum all payment amounts"""
+    total = Decimal('0')
+    for payment in payments:
+        if hasattr(payment, 'amount'):
+            total += payment.amount
+    return total
+
+@register.filter
+def calculate_percentage(value, total):
+    """Calculate percentage"""
+    if total > 0:
+        return (value / total) * 100
+    return Decimal('0')
+
+
+@register.filter
+def split(value, delimiter):
+    """Split a string by delimiter and return list"""
+    if value:
+        return value.split(delimiter)
+    return []
+
+@register.filter
+def get_username_from_email(email):
+    """Extract username from email (part before @)"""
+    if email and '@' in email:
+        return email.split('@')[0]
+    return email or ''
+
+@register.filter
+def first_part(value, delimiter='@'):
+    """Get first part of string before delimiter"""
+    if value and delimiter in value:
+        return value.split(delimiter)[0]
+    return value or ''

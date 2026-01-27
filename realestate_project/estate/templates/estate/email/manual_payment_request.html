@@ -1,5 +1,4 @@
 <!-- estate/templates/estate/email/manual_payment_request.html -->
-{% load email_filters %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -7,757 +6,411 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment Request - {{ payment_request.reference_number }}</title>
     <style>
-        /* Reset and Base Styles */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f5f5f5;
             margin: 0;
-            padding: 0;
+            padding: 20px;
         }
 
         .email-container {
-            max-width: 700px;
+            max-width: 600px;
             margin: 0 auto;
-            background-color: #ffffff;
-            border-radius: 12px;
+            background: white;
+            border-radius: 10px;
             overflow: hidden;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
 
-        /* Header */
-        .email-header {
-            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
-            color: white;
+        /* Golden Header */
+        .header {
+            background: linear-gradient(to right, #FFD700, #DAA520);
+            color: #1a1a2e;
             padding: 30px;
             text-align: center;
-            border-bottom: 4px solid #FFD700;
-        }
-
-        .logo {
-            font-size: 32px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            color: #FFD700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .logo i {
-            font-size: 36px;
+            border-bottom: 4px solid #1a1a2e;
         }
 
         .company-name {
-            font-size: 24px;
-            font-weight: 600;
+            font-size: 28px;
+            font-weight: bold;
             margin-bottom: 5px;
         }
 
-        .company-tagline {
-            font-size: 14px;
-            opacity: 0.9;
-            margin-bottom: 20px;
+        .email-title {
+            font-size: 20px;
+            font-weight: 600;
         }
 
         /* Content */
-        .email-content {
-            padding: 40px;
+        .content {
+            padding: 30px;
         }
 
-        .payment-title {
-            font-size: 24px;
-            color: #1a1a2e;
+        .greeting {
             margin-bottom: 25px;
-            text-align: center;
-            font-weight: 600;
-            border-bottom: 2px solid #f0f0f0;
-            padding-bottom: 15px;
+            color: #333;
         }
 
-        .payment-reference {
-            background: linear-gradient(135deg, #FFD700 0%, #B8860B 100%);
-            color: white;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-size: 18px;
-            font-weight: bold;
-            text-align: center;
-            margin-bottom: 30px;
-            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.2);
-        }
-
-        /* Alert Box */
-        .alert-box {
-            background-color: #fff8e1;
-            border-left: 4px solid #FFD700;
-            padding: 20px;
-            margin-bottom: 30px;
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        }
-
-        .alert-icon {
-            color: #B8860B;
-            font-size: 24px;
-            margin-right: 10px;
-            float: left;
-        }
-
-        .alert-content {
-            overflow: hidden;
-        }
-
-        .alert-title {
-            font-weight: 600;
-            color: #1a1a2e;
-            margin-bottom: 5px;
-        }
-
-        /* Payment Details */
-        .payment-details {
-            background-color: #f8f9fa;
-            border-radius: 10px;
-            padding: 25px;
-            margin-bottom: 30px;
-            border: 1px solid #eaeaea;
-        }
-
-        .detail-section {
-            margin-bottom: 25px;
-        }
-
-        .section-title {
-            font-size: 18px;
-            color: #1a1a2e;
-            margin-bottom: 15px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border-bottom: 2px solid #eaeaea;
-            padding-bottom: 8px;
-        }
-
-        .section-title i {
+        /* Reference */
+        .reference {
+            background: #1a1a2e;
             color: #FFD700;
+            padding: 12px 20px;
+            border-radius: 30px;
+            display: inline-block;
+            font-weight: bold;
+            margin-bottom: 25px;
         }
 
-        .detail-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        /* Amount Cards */
+        .amount-cards {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
             gap: 15px;
         }
 
+        @media (max-width: 600px) {
+            .amount-cards {
+                flex-direction: column;
+            }
+        }
+
+        .amount-card {
+            flex: 1;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 0;
+        }
+
+        .total {
+            background: #f8f9fa;
+            border: 2px solid #1a1a2e;
+        }
+
+        .paid {
+            background: #e8f5e8;
+            border: 2px solid #28a745;
+        }
+
+        .outstanding {
+            background: #ffe6e6;
+            border: 2px solid #dc3545;
+        }
+
+        .amount-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .amount-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+
+        /* Status */
+        .status {
+            background: #FFD700;
+            color: #1a1a2e;
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        /* Details */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        @media (max-width: 600px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .detail-item {
-            background: white;
+            background: #f8f9fa;
             padding: 15px;
             border-radius: 8px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+            border-left: 4px solid #FFD700;
         }
 
         .detail-label {
-            font-size: 13px;
+            font-size: 11px;
             color: #666;
             margin-bottom: 5px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
 
         .detail-value {
-            font-size: 16px;
+            font-size: 14px;
             color: #1a1a2e;
             font-weight: 500;
         }
 
-        .highlight-value {
-            color: #FFD700;
-            font-weight: 600;
-        }
-
-        /* Amount Display */
-        .amount-display {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-            margin: 30px 0;
-        }
-
-        .amount-box {
-            text-align: center;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        }
-
-        .total-amount {
-            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
-            color: white;
-        }
-
-        .paid-amount {
-            background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
-            color: white;
-        }
-
-        .outstanding-amount {
-            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-            color: white;
-        }
-
-        .amount-label {
-            font-size: 14px;
-            opacity: 0.9;
-            margin-bottom: 8px;
-        }
-
-        .amount-figure {
-            font-size: 28px;
-            font-weight: bold;
-        }
-
-        /* Progress Bar */
-        .progress-container {
-            margin: 30px 0;
-        }
-
-        .progress-header {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 10px;
-            font-size: 14px;
-            color: #666;
-        }
-
-        .progress-bar {
-            height: 20px;
-            background-color: #e9ecef;
-            border-radius: 10px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #FFD700 0%, #B8860B 100%);
-            border-radius: 10px;
-            transition: width 0.3s ease;
-            position: relative;
-        }
-
-        .progress-text {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            color: white;
-            font-size: 12px;
-            font-weight: bold;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-        }
-
-        /* Unit Information */
-        .unit-info {
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border-radius: 10px;
-            padding: 25px;
-            margin-top: 30px;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-        }
-
-        .info-item {
-            padding: 12px;
-            background: white;
-            border-radius: 8px;
-            border-left: 4px solid #FFD700;
-        }
-
-        /* Payment Instructions */
-        .instructions {
-            background-color: #e8f4fd;
-            border-radius: 10px;
-            padding: 25px;
-            margin: 30px 0;
-            border: 1px solid #b8daff;
-        }
-
-        .instructions-title {
-            color: #004085;
-            margin-bottom: 15px;
+        /* Section Titles */
+        .section-title {
             font-size: 18px;
-        }
-
-        .instructions-list {
-            list-style: none;
-        }
-
-        .instructions-list li {
-            margin-bottom: 10px;
-            padding-left: 25px;
-            position: relative;
-        }
-
-        .instructions-list li:before {
-            content: "✓";
-            position: absolute;
-            left: 0;
-            color: #28a745;
             font-weight: bold;
+            color: #1a1a2e;
+            margin: 30px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #FFD700;
+        }
+
+        /* Unit Info */
+        .unit-info {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 25px 0;
+            border: 2px solid #FFD700;
+        }
+
+        /* Important Box */
+        .important-box {
+            background: #fffaf0;
+            border: 2px solid #FFD700;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 25px 0;
         }
 
         /* Timeline */
         .timeline {
-            margin: 30px 0;
-            position: relative;
-            padding-left: 30px;
-        }
-
-        .timeline:before {
-            content: '';
-            position: absolute;
-            left: 15px;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background-color: #FFD700;
-        }
-
-        .timeline-item {
-            position: relative;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: white;
+            background: #f8f9fa;
+            padding: 20px;
             border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            margin-top: 25px;
         }
 
-        .timeline-marker {
-            position: absolute;
-            left: -30px;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background-color: #FFD700;
-            border: 3px solid white;
-            box-shadow: 0 0 0 3px #FFD700;
+        .timeline-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #FFD700;
         }
 
-        .timeline-content h6 {
+        /* Button */
+        .action-button {
+            display: inline-block;
+            background: #FFD700;
             color: #1a1a2e;
-            margin-bottom: 5px;
+            padding: 14px 30px;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            margin: 25px 0;
+            border: 2px solid #1a1a2e;
         }
 
-        /* Footer */
-        .email-footer {
-            background-color: #1a1a2e;
+        /* Golden Footer */
+        .footer {
+            background: #1a1a2e;
             color: white;
             padding: 30px;
             text-align: center;
-            border-top: 4px solid #FFD700;
+            border-top: 5px solid #FFD700;
         }
 
         .contact-info {
-            margin-bottom: 20px;
+            margin-bottom: 25px;
         }
 
         .contact-item {
             margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
         }
 
-        .contact-item i {
+        .gold-icon {
             color: #FFD700;
-        }
-
-        .social-links {
-            margin: 20px 0;
-        }
-
-        .social-link {
-            display: inline-block;
-            margin: 0 10px;
-            color: #FFD700;
-            font-size: 20px;
-            text-decoration: none;
+            margin-right: 8px;
         }
 
         .copyright {
+            color: #aaa;
             font-size: 12px;
-            opacity: 0.7;
             margin-top: 20px;
             padding-top: 20px;
             border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        /* Buttons */
-        .action-buttons {
-            text-align: center;
-            margin: 30px 0;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 14px 28px;
-            background: linear-gradient(135deg, #FFD700 0%, #B8860B 100%);
-            color: #1a1a2e;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: 600;
-            margin: 0 10px;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.2);
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(255, 215, 0, 0.3);
-        }
-
-        .btn-secondary {
-            background: linear-gradient(135deg, #6c757d 0%, #545b62 100%);
-            color: white;
-            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.2);
-        }
-
-        /* Responsive */
-        @media (max-width: 600px) {
-            .email-content {
-                padding: 20px;
-            }
-
-            .amount-display {
-                grid-template-columns: 1fr;
-                gap: 15px;
-            }
-
-            .detail-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .btn {
-                display: block;
-                margin: 10px 0;
-                width: 100%;
-            }
-
-            .action-buttons {
-                text-align: center;
-            }
         }
     </style>
 </head>
 <body>
     <div class="email-container">
         <!-- Header -->
-        <div class="email-header">
-            <div class="logo">
-                <i class="fas fa-building"></i>
-                Prime Real Estate
-            </div>
-            <div class="company-name">PRIME REAL ESTATE DEVELOPMENT</div>
-            <div class="company-tagline">Building Dreams, Creating Legacies</div>
+        <div class="header">
+            <div class="company-name">PRIME REAL ESTATE</div>
+            <div class="email-title">Payment Request Notification</div>
         </div>
 
         <!-- Content -->
-        <div class="email-content">
-            <h1 class="payment-title">PAYMENT REQUEST</h1>
-
-            <div class="payment-reference">
-                Reference: {{ payment_request.reference_number }}
+        <div class="content">
+            <!-- Greeting -->
+            <div class="greeting">
+                <p>Dear <strong>{{ payment_request.client.get_full_name }}</strong>,</p>
+                <p>A new payment request has been issued for your property investment.</p>
             </div>
 
-            <!-- Alert Box -->
-            <div class="alert-box">
-                <i class="fas fa-exclamation-circle alert-icon"></i>
-                <div class="alert-content">
-                    <div class="alert-title">Important Payment Notice</div>
-                    <p>Dear {{ payment_request.client.get_full_name }}, please find below the details of your payment request. Kindly ensure payment is made by the due date to avoid any late fees or penalties.</p>
-                </div>
+            <!-- Reference -->
+            <div style="text-align: center;">
+                <div class="reference">REFERENCE: {{ payment_request.reference_number }}</div>
             </div>
 
-            <!-- Amount Display -->
-            <div class="amount-display">
-                <div class="amount-box total-amount">
+            <!-- Amount Summary -->
+            <div class="section-title">Payment Summary</div>
+
+            <div class="amount-cards">
+                <div class="amount-card total">
                     <div class="amount-label">Total Amount</div>
-                    <div class="amount-figure">${{ payment_request.amount|floatformat:2 }}</div>
+                    <div class="amount-value">ETB {{ payment_request.amount|floatformat:2 }}</div>
                 </div>
-                <div class="amount-box paid-amount">
+                <div class="amount-card paid">
                     <div class="amount-label">Amount Paid</div>
-                    <div class="amount-figure">${{ payment_request.amount_paid|floatformat:2 }}</div>
+                    <div class="amount-value">ETB {{ payment_request.amount_paid|floatformat:2 }}</div>
                 </div>
-                <div class="amount-box outstanding-amount">
+                <div class="amount-card outstanding">
                     <div class="amount-label">Outstanding</div>
-                    <div class="amount-figure">${{ payment_request.outstanding_amount|floatformat:2 }}</div>
+                    <div class="amount-value">ETB {{ payment_request.outstanding_amount|floatformat:2 }}</div>
                 </div>
             </div>
 
-            <!-- Progress Bar -->
-            <div class="progress-container">
-                <div class="progress-header">
-                    <span>Payment Progress</span>
-                    <span>
-                        {% if payment_request.amount > 0 %}
-                        {{ payment_request.amount_paid|floatformat:0 }}/{{ payment_request.amount|floatformat:0 }}
-                        ({{ payment_request.amount_paid|floatformat:"0" }}/{{ payment_request.amount|floatformat:"0" }})
-                        {% else %}
-                        0/0 (0%)
-                        {% endif %}
-                    </span>
-                </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" style="width: {% if payment_request.amount > 0 %}{{ payment_request.amount_paid|divide:payment_request.amount|multiply:100 }}%{% else %}0%{% endif %};">
-                        <span class="progress-text">
-                            {% if payment_request.amount > 0 %}
-                            {{ payment_request.amount_paid|divide:payment_request.amount|multiply:100|floatformat:0 }}%
-                            {% else %}
-                            0%
-                            {% endif %}
-                        </span>
-                    </div>
-                </div>
+            <!-- Status -->
+            <div style="text-align: center;">
+                <div class="status">Status: {{ payment_request.get_status_display }}</div>
             </div>
 
             <!-- Payment Details -->
-            <div class="payment-details">
-                <div class="detail-section">
-                    <div class="section-title">
-                        <i class="fas fa-file-invoice-dollar"></i>
-                        Payment Information
-                    </div>
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <div class="detail-label">Payment Title</div>
-                            <div class="detail-value highlight-value">{{ payment_request.title }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Payment Type</div>
-                            <div class="detail-value">{{ payment_request.get_payment_type_display }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Payment Stage</div>
-                            <div class="detail-value">
-                                {% if payment_request.is_advance_payment %}
-                                Advance Payment (Stage {{ payment_request.payment_stage_number }})
-                                {% else %}
-                                Stage {{ payment_request.payment_stage_number }}
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Due Date</div>
-                            <div class="detail-value highlight-value">{{ payment_request.get_due_date|date:"F d, Y" }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Status</div>
-                            <div class="detail-value">
-                                <span style="color:
-                                    {% if payment_request.status == 'paid' %}#28a745
-                                    {% elif payment_request.status == 'pending' %}#ffc107
-                                    {% elif payment_request.status == 'overdue' %}#dc3545
-                                    {% elif payment_request.status == 'sent' %}#17a2b8
-                                    {% else %}#6c757d{% endif %};
-                                    font-weight: bold;">
-                                    {{ payment_request.get_status_display }}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Percentage of Unit Price</div>
-                            <div class="detail-value highlight-value">{{ payment_request.percentage|floatformat:2 }}%</div>
-                        </div>
-                    </div>
-                </div>
+            <div class="section-title">Payment Details</div>
 
-                <div class="detail-section">
-                    <div class="section-title">
-                        <i class="fas fa-user"></i>
-                        Client Information
-                    </div>
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <div class="detail-label">Client Name</div>
-                            <div class="detail-value highlight-value">{{ payment_request.client.get_full_name }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Client Email</div>
-                            <div class="detail-value">{{ payment_request.client.email }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Client ID</div>
-                            <div class="detail-value">{{ payment_request.client.id_number|default:"Not Provided" }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Client Category</div>
-                            <div class="detail-value">{{ payment_request.client.get_client_category_display|default:"Individual" }}</div>
-                        </div>
-                    </div>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <div class="detail-label">Payment Title</div>
+                    <div class="detail-value">{{ payment_request.title }}</div>
                 </div>
-
-                <div class="detail-section">
-                    <div class="section-title">
-                        <i class="fas fa-building"></i>
-                        Property Information
-                    </div>
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <div class="detail-label">Project Name</div>
-                            <div class="detail-value highlight-value">{{ payment_request.project.name }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Unit Number</div>
-                            <div class="detail-value">Unit {{ payment_request.unit.unit_number }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Unit Type</div>
-                            <div class="detail-value">{{ payment_request.unit.unit_type_ref.name|default:"Not Specified" }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Floor Number</div>
-                            <div class="detail-value">Floor {{ payment_request.unit.floor_number }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Total Unit Price</div>
-                            <div class="detail-value highlight-value">${{ payment_request.unit.base_price|floatformat:2 }}</div>
-                        </div>
-                        <div class="detail-item">
-                            <div class="detail-label">Area</div>
-                            <div class="detail-value">{{ payment_request.unit.unit_area_sqft|floatformat:0 }} sqft ({{ payment_request.unit.unit_area_sqm|floatformat:2 }} m²)</div>
-                        </div>
+                <div class="detail-item">
+                    <div class="detail-label">Payment Type</div>
+                    <div class="detail-value">{{ payment_request.get_payment_type_display }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Due Date</div>
+                    <div class="detail-value">{{ payment_request.get_due_date|date:"F d, Y" }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Payment Stage</div>
+                    <div class="detail-value">
+                        {% if payment_request.is_advance_payment %}
+                            Advance Payment
+                        {% else %}
+                            Stage {{ payment_request.payment_stage_number }}
+                        {% endif %}
                     </div>
                 </div>
             </div>
 
-            <!-- Payment Instructions -->
-            <div class="instructions">
-                <h3 class="instructions-title">Payment Instructions</h3>
-                <ul class="instructions-list">
-                    <li>Payment must be made by {{ payment_request.get_due_date|date:"F d, Y" }}</li>
-                    <li>Please include your reference number ({{ payment_request.reference_number }}) in all payments</li>
-                    <li>Payments can be made via bank transfer, cash, or check</li>
-                    <li>Late payments may incur penalties as per your contract</li>
-                    <li>Contact our accounts department for any payment-related queries</li>
-                </ul>
-            </div>
+            <!-- Property Information -->
+            <div class="section-title">Property Information</div>
 
-            <!-- Unit Information -->
             <div class="unit-info">
-                <div class="section-title">
-                    <i class="fas fa-info-circle"></i>
-                    Additional Unit Details
-                </div>
-                <div class="info-grid">
-                    <div class="info-item">
-                        <div class="detail-label">Bedrooms</div>
-                        <div class="detail-value">{{ payment_request.unit.bedrooms }}</div>
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Project</div>
+                        <div class="detail-value">{{ payment_request.project.name }}</div>
                     </div>
-                    <div class="info-item">
-                        <div class="detail-label">Bathrooms</div>
-                        <div class="detail-value">{{ payment_request.unit.bathrooms }}</div>
+                    <div class="detail-item">
+                        <div class="detail-label">Unit Number</div>
+                        <div class="detail-value">Unit {{ payment_request.unit.unit_number }}</div>
                     </div>
-                    <div class="info-item">
-                        <div class="detail-label">Living Rooms</div>
-                        <div class="detail-value">{{ payment_request.unit.living_rooms }}</div>
+                    <div class="detail-item">
+                        <div class="detail-label">Unit Type</div>
+                        <div class="detail-value">{{ payment_request.unit.unit_type_ref.name|default:"Not Specified" }}</div>
                     </div>
-                    <div class="info-item">
-                        <div class="detail-label">Project Status</div>
-                        <div class="detail-value">{{ payment_request.project.get_status_display }}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="detail-label">Project Progress</div>
-                        <div class="detail-value">{{ payment_request.project.overall_progress|floatformat:1 }}%</div>
+                    <div class="detail-item">
+                        <div class="detail-label">Total Unit Price</div>
+                        <div class="detail-value">ETB {{ payment_request.unit.base_price|floatformat:2 }}</div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Important Notice -->
+            <div class="section-title">Important Notice</div>
+
+            <div class="important-box">
+                <div style="font-weight: bold; color: #1a1a2e; margin-bottom: 15px;">
+                    Payment Instructions
+                </div>
+                <div style="color: #444; line-height: 1.6;">
+                    <p>• Payment must be made by <strong>{{ payment_request.get_due_date|date:"F d, Y" }}</strong></p>
+                    <p>• Always include reference number <strong>{{ payment_request.reference_number }}</strong></p>
+                    <p>• Payments can be made via bank transfer, cash, or check</p>
+                    <p>• Late payments may incur penalties</p>
+                    <p>• Contact our accounts department for queries</p>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div style="text-align: center;">
+                <a href="#" class="action-button">VIEW PAYMENT DETAILS</a>
             </div>
 
             <!-- Timeline -->
+            <div class="section-title">Payment Timeline</div>
+
             <div class="timeline">
-                <div class="timeline-item">
-                    <div class="timeline-marker"></div>
-                    <div class="timeline-content">
-                        <h6>Payment Request Created</h6>
-                        <p>{{ payment_request.created_at|date:"F d, Y H:i" }}</p>
-                        <small>Created by: {{ payment_request.created_by.get_full_name }}</small>
+                <div class="timeline-row">
+                    <div>
+                        <div style="font-weight: bold; color: #1a1a2e;">Request Created</div>
+                        <div style="color: #666;">{{ payment_request.created_at|date:"F d, Y" }}</div>
+                    </div>
+                    <div>
+                        <div style="font-weight: bold; color: #1a1a2e;">Due Date</div>
+                        <div style="color: #666;">{{ payment_request.get_due_date|date:"F d, Y" }}</div>
                     </div>
                 </div>
-
-                <div class="timeline-item">
-                    <div class="timeline-marker"></div>
-                    <div class="timeline-content">
-                        <h6>Payment Due Date</h6>
-                        <p>{{ payment_request.get_due_date|date:"F d, Y" }}</p>
-                        <small>
-                            {% with days_left=payment_request.get_due_date|timeuntil %}
-                            {% if payment_request.is_overdue %}
-                            Overdue by {{ payment_request.get_due_date|timesince }}
-                            {% else %}
-                            Due in {{ days_left }}
-                            {% endif %}
-                            {% endwith %}
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Action Buttons (for web version) -->
-            <div class="action-buttons">
-                <a href="#" class="btn">Download Invoice</a>
-                <a href="#" class="btn btn-secondary">View Payment History</a>
             </div>
         </div>
 
         <!-- Footer -->
-        <div class="email-footer">
+        <div class="footer">
             <div class="contact-info">
+                <div style="font-weight: bold; color: #FFD700; margin-bottom: 20px; font-size: 18px;">
+                    Prime Real Estate Development
+                </div>
+
                 <div class="contact-item">
-                    <i class="fas fa-map-marker-alt"></i>
+                    <span class="gold-icon">📍</span>
                     <span>Prime Real Estate Development HQ, Addis Ababa, Ethiopia</span>
                 </div>
                 <div class="contact-item">
-                    <i class="fas fa-phone"></i>
+                    <span class="gold-icon">📞</span>
                     <span>+251 11 123 4567</span>
                 </div>
                 <div class="contact-item">
-                    <i class="fas fa-envelope"></i>
+                    <span class="gold-icon">📧</span>
                     <span>accounts@primerealestate.et</span>
                 </div>
                 <div class="contact-item">
-                    <i class="fas fa-globe"></i>
+                    <span class="gold-icon">🌐</span>
                     <span>www.primerealestate.et</span>
                 </div>
             </div>
 
-            <div class="social-links">
-                <a href="#" class="social-link"><i class="fab fa-facebook-f"></i></a>
-                <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
-                <a href="#" class="social-link"><i class="fab fa-linkedin-in"></i></a>
-                <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
-            </div>
-
             <div class="copyright">
-                <p>&copy; {{ current_year }} Prime Real Estate Development. All rights reserved.</p>
-                <p>This email was sent from Prime Real Estate's automated payment system. Please do not reply to this email.</p>
-                <p>If you have any questions, please contact our customer service department.</p>
+                <p>© {{ current_year }} Prime Real Estate Development</p>
+                <p>Building Dreams, Creating Legacies</p>
+                <p>This is an automated notification. Please do not reply.</p>
             </div>
         </div>
     </div>
-
-    <!-- Font Awesome Icons (CDN) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </body>
 </html>
