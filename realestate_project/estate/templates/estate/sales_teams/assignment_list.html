@@ -157,7 +157,7 @@
                                 {% endif %}
                             </td>
                             <td>
-                                <span class="badge badge-{{ assignment.status|default:'secondary' }}">
+                                <span class="badge bg-{% if assignment.status == 'active' %}success{% elif assignment.status == 'completed' %}info{% elif assignment.status == 'on_hold' %}warning{% elif assignment.status == 'cancelled' %}danger{% else %}secondary{% endif %} text-white">
                                     {{ assignment.get_status_display }}
                                 </span>
                             </td>

@@ -130,24 +130,21 @@
                             <!-- Target Sales -->
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Target Sales *</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">ETB </span>
-                                    {{ form.target_sales }}
-                                </div>
-                                {% if form.target_sales.errors %}
-                                <div class="text-danger small">{{ form.target_sales.errors }}</div>
+                                {{ form.target_sales_units }}
+                                {% if form.target_sales_units.errors %}
+                                <div class="text-danger small">{{ form.target_sales_units.errors }}</div>
                                 {% endif %}
-                                <small class="text-muted">Total sales target for the team</small>
+                                <small class="text-muted">Target number of units to sell</small>
                             </div>
 
                             <!-- Achieved Sales -->
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Achieved Sales</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">ETB </span>
-                                    {{ form.achieved_sales }}
-                                </div>
-                                <small class="text-muted">Sales already achieved by the team</small>
+                                {{ form.achieved_sales_units }}
+                                {% if form.achieved_sales_units.errors %}
+                                <div class="text-danger small">{{ form.achieved_sales_units.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Number of units actually sold</small>
                             </div>
 
                             <!-- Success Rate Display -->
@@ -357,8 +354,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const teamNameSelect = document.getElementById('id_name');
     const teamLeaderSelect = document.getElementById('teamLeaderSelect');
     const teamMembersSelect = document.getElementById('teamMembersSelect');
-    const targetSalesInput = document.getElementById('id_target_sales');
-    const achievedSalesInput = document.getElementById('id_achieved_sales');
+    const targetSalesInput = document.getElementById('id_target_sales_units');
+    const achievedSalesInput = document.getElementById('id_achieved_sales_units');
     const isActiveCheckbox = document.getElementById('id_is_active');
     const descriptionTextarea = document.getElementById('id_description');
 
@@ -430,35 +427,28 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Performance metrics
-        const targetSales = targetSalesInput ? parseFloat(targetSalesInput.value || 0) : 0;
-        const achievedSales = achievedSalesInput ? parseFloat(achievedSalesInput.value || 0) : 0;
+        const targetSales = targetSalesInput ? parseInt(targetSalesInput.value || 0) : 0;
+        const achievedSales = achievedSalesInput ? parseInt(achievedSalesInput.value || 0) : 0;
         let successRate = 0;
 
         if (targetSales > 0) {
             successRate = (achievedSales / targetSales) * 100;
         }
 
-        // Format currency
-        const formatCurrency = (amount) => {
-            return '$' + amount.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
+        // Format as units
+        const formatUnits = (amount) => {
+            return amount.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
             });
         };
 
-        summaryTarget.textContent = formatCurrency(targetSales);
-        summaryAchieved.textContent = formatCurrency(achievedSales);
+        summaryTarget.textContent = formatUnits(targetSales) + ' units';
+        summaryAchieved.textContent = formatUnits(achievedSales) + ' units';
         summarySuccessRate.textContent = successRate.toFixed(2) + '%';
 
-        statsTarget.textContent = '$' + targetSales.toLocaleString('en-US', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        });
-
-        statsAchieved.textContent = '$' + achievedSales.toLocaleString('en-US', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        });
+        statsTarget.textContent = formatUnits(targetSales);
+        statsAchieved.textContent = formatUnits(achievedSales);
 
         statsSuccessRate.textContent = successRate.toFixed(1) + '%';
 
@@ -535,8 +525,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Validate sales amounts
     if (targetSalesInput && achievedSalesInput) {
         function validateSalesAmounts() {
-            const targetSales = parseFloat(targetSalesInput.value || 0);
-            const achievedSales = parseFloat(achievedSalesInput.value || 0);
+            const targetSales = parseInt(targetSalesInput.value || 0);
+            const achievedSales = parseInt(achievedSalesInput.value || 0);
 
             if (achievedSales > targetSales) {
                 achievedSalesInput.setCustomValidity('Achieved sales cannot exceed target sales');
@@ -554,7 +544,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Set default target if not set
     if (targetSalesInput && !targetSalesInput.value) {
-        targetSalesInput.value = 1000000;
+        targetSalesInput.value = 100;
         updateSummary();
     }
 });

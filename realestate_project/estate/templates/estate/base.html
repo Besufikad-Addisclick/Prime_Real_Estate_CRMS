@@ -1049,140 +1049,8 @@
         <!-- Main Content -->
         <div class="main-content" id="mainContent">
             <!-- Top Header with Mobile Hamburger -->
-            <header class="top-header">
-                <div class="header-left">
-                    <button class="mobile-hamburger" id="mobileHamburger">
-                        <i class="fas fa-bars"></i>
-                    </button>
-                    <h4>{% block header_title %}{% block page_title %}{% endblock %}{% endblock %}</h4>
-                </div>
-
-                <div class="header-right">
-                    <!-- Notification Bell -->
-                    <div class="notification-bell dropdown">
-                        <a href="#" class="dropdown-toggle" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-bell"></i>
-                            {% if unread_notification_count > 0 %}
-                            <span class="notification-badge">{{ unread_notification_count }}</span>
-                            {% endif %}
-                        </a>
-
-                        <div class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown">
-                            <div class="notification-header">
-                                <h6 class="mb-0">Notifications</h6>
-                                {% if unread_notification_count > 0 %}
-                                <a href="#" class="text-primary small mark-all-read">Mark all read</a>
-                                {% endif %}
-                            </div>
-
-                            <div class="notification-list">
-                                {% if recent_notifications %}
-                                    {% for notification in recent_notifications %}
-                                    <a href="{% if notification.lead %}{% url 'lead_detail' pk=notification.lead.id %}{% else %}#{% endif %}"
-                                       class="dropdown-item notification-item {% if not notification.is_read %}unread{% endif %}"
-                                       data-notification-id="{{ notification.id }}">
-                                        <div class="d-flex">
-                                            <div class="notification-icon me-3">
-                                                <i class="fas fa-bell text-{% if notification.lead %}warning{% else %}info{% endif %}"></i>
-                                            </div>
-                                            <div class="notification-content">
-                                                <div class="notification-title">{{ notification.title }}</div>
-                                                <div class="notification-message">{{ notification.message|truncatechars:50 }}</div>
-                                                <div class="notification-time text-muted small">
-                                                    {{ notification.created_at|timesince }} ago
-                                                </div>
-                                            </div>
-                                            {% if not notification.is_read %}
-                                            <div class="notification-dot ms-auto">
-                                                <span class="badge bg-danger rounded-circle" style="width: 8px; height: 8px;"></span>
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                    </a>
-                                    {% endfor %}
-                                {% else %}
-                                    <div class="dropdown-item text-center py-3">
-                                        <i class="fas fa-bell-slash fa-2x text-muted mb-2"></i>
-                                        <p class="mb-0 text-muted">No notifications</p>
-                                    </div>
-                                {% endif %}
-                            </div>
-
-                            <div class="notification-footer">
-                                <a href="#" class="view-all-btn" data-bs-toggle="modal" data-bs-target="#allNotificationsModal">
-                                    <i class="fas fa-eye me-1"></i> View All
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Quick Add Dropdown -->
-                    {% if perms.estate.add_project or perms.estate.add_projecttask %}
-                    <div class="dropdown">
-                        <button class="btn btn-golden dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                            <i class="fas fa-plus me-1"></i> Quick Add
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            {% if perms.estate.add_project %}
-                            <li>
-                                <a class="dropdown-item" href="{% url 'project_create' %}">
-                                    <i class="fas fa-project-diagram me-2 text-golden"></i> New Project
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if perms.estate.add_projecttask %}
-                            <li>
-                                <a class="dropdown-item" href="#">
-                                    <i class="fas fa-tasks me-2 text-success"></i> New Task
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if perms.auth.add_user %}
-                            <li>
-                                <a class="dropdown-item" href="{% url 'user_create' %}">
-                                    <i class="fas fa-user-plus me-2 text-info"></i> New User
-                                </a>
-                            </li>
-                            {% endif %}
-                        </ul>
-                    </div>
-                    {% endif %}
-
-                    <!-- User Dropdown -->
-                    <div class="user-dropdown dropdown">
-                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
-                            {% if request.user.profile_picture %}
-                                <img src="{{ request.user.profile_picture.url }}" alt="{{ request.user.get_full_name }}">
-                            {% else %}
-                                <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name }}&background=FFD700&color=000" alt="{{ request.user.get_full_name }}">
-                            {% endif %}
-                            <span class="ms-2 d-none d-sm-inline">{{ request.user.first_name }}</span>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            {% if is_client %}
-                            <li><a class="dropdown-item" href="{% url 'client_profile' %}"><i class="fas fa-user me-2"></i> Profile</a></li>
-                            {% else %}
-                            <li><a class="dropdown-item" href="{% url 'user_profile' %}"><i class="fas fa-user me-2"></i> Profile</a></li>
-                            {% endif %}
-
-                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> Settings</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            {% if perms.auth.view_user %}
-                            <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-user-shield me-2"></i> Admin Panel</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            {% endif %}
-                            <li>
-                                <form method="post" action="{% url 'logout' %}" class="dropdown-item p-0">
-                                    {% csrf_token %}
-                                    <button type="submit" class="dropdown-item border-0 bg-transparent w-100 text-start">
-                                        <i class="fas fa-sign-out-alt me-2"></i> Logout
-                                    </button>
-                                </form>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </header>
+            
+            {% include 'estate/partials/header.html' %}
 
             <!-- Add this modal to your base template -->
 <div class="modal fade" id="allNotificationsModal" tabindex="-1" aria-hidden="true">
@@ -1453,15 +1321,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
         });
-
-        // Auto-hide alerts after 5 seconds
-        setTimeout(function() {
-            const alerts = document.querySelectorAll('.alert');
-            alerts.forEach(alert => {
-                const bsAlert = new bootstrap.Alert(alert);
-                bsAlert.close();
-            });
-        }, 5000);
 
         // Close sidebar when clicking outside on mobile
         document.addEventListener('click', function(event) {

@@ -155,15 +155,15 @@
                     <div class="row">
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(28, 200, 138, 0.1);">
-                                <h6 class="text-success">Target Sales</h6>
-                                <h3 class="fw-bold">ETB {{ object.target_sales|floatformat:2|intcomma }}</h3>
+                                <h6 class="text-success">Target Sales Units</h6>
+                                <h3 class="fw-bold">{{ object.target_sales_units|intcomma }}</h3>
                             </div>
                         </div>
 
                         <div class="col-md-4 text-center">
                             <div class="p-3 rounded" style="background: rgba(218, 165, 32, 0.1);">
-                                <h6 class="text-warning">Achieved Sales</h6>
-                                <h3 class="fw-bold">ETB {{ object.achieved_sales|floatformat:2|intcomma }}</h3>
+                                <h6 class="text-warning">Achieved Sales Units</h6>
+                                <h3 class="fw-bold">{{ object.achieved_sales_units|intcomma }}</h3>
                             </div>
                         </div>
 
@@ -388,11 +388,11 @@
 
                     <div class="row text-center">
                         <div class="col-6">
-                            <div class="h4 mb-1">{{ object.total_members }}</div>
+                            <div class="h5 mb-1">{{ object.total_members }}</div>
                             <small class="text-muted">Team Size</small>
                         </div>
                         <div class="col-6">
-                            <div class="h4 mb-1">{{ total_units_sold }}</div>
+                            <div class="h5 mb-1">{{ total_units_sold }}</div>
                             <small class="text-muted">Units Sold</small>
                         </div>
                     </div>
@@ -401,12 +401,12 @@
 
                     <div class="row text-center">
                         <div class="col-6">
-                            <div class="h5 mb-1">ETB {{ object.target_sales|floatformat:0|intcomma }}</div>
-                            <small class="text-muted">Target</small>
+                            <div class="h5 mb-1">{{ object.target_sales_units|intcomma }}</div>
+                            <small class="text-muted">Target Units</small>
                         </div>
                         <div class="col-6">
-                            <div class="h5 mb-1">ETB {{ object.achieved_sales|floatformat:0|intcomma }}</div>
-                            <small class="text-muted">Achieved</small>
+                            <div class="h5 mb-1">{{ object.achieved_sales_units|intcomma }}</div>
+                            <small class="text-muted">Achieved Units</small>
                         </div>
                     </div>
                 </div>
@@ -543,6 +543,19 @@
     border: 2px solid #dee2e6;
 }
 
+.avatar-circle-xs {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    flex-shrink: 0;
+}
+
 .avatar-placeholder-lg {
     font-size: 20px;
     font-weight: bold;
@@ -553,6 +566,18 @@
     font-size: 16px;
     font-weight: bold;
     color: #495057;
+}
+
+.avatar-placeholder-sm {
+    font-size: 12px;
+    font-weight: bold;
+    color: #495057;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .timeline {

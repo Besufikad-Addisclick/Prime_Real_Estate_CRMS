@@ -1,3 +1,4 @@
+<!-- project_detail.html-->
 {% extends 'estate/base.html' %}
 {% load humanize %}
 
@@ -297,7 +298,7 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h6 class="mb-0"><i class="fas fa-home me-2 text-golden"></i>Recent Units</h6>
-                <a href="#" class="btn btn-sm btn-outline-golden">View All</a>
+                <a href="{% url 'unit_list' project_pk=project.pk %}" class="btn btn-sm btn-outline-golden">View All</a>
             </div>
             <div class="card-body">
                 <div class="list-group list-group-flush">
@@ -362,28 +363,40 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h6 class="mb-0"><i class="fas fa-images me-2 text-golden"></i>Project Photos</h6>
-                <a href="#" class="btn btn-sm btn-outline-golden" data-bs-toggle="modal" data-bs-target="#addPhotoModal">
+                <button type="button" class="btn btn-sm btn-outline-golden" data-bs-toggle="modal" data-bs-target="#addPhotoModal">
                     <i class="fas fa-plus"></i> Add
-                </a>
+                </button>
             </div>
             <div class="card-body">
                 {% if photos %}
                 <div class="row g-2">
                     {% for photo in photos|slice:":4" %}
                     <div class="col-6">
-                        <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="img-fluid rounded" style="height: 150px; width: 100%; object-fit: cover;">
+                        <a href="{{ photo.image.url }}" target="_blank" class="d-block position-relative photo-card">
+                            <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="img-fluid rounded" style="height: 150px; width: 100%; object-fit: cover;">
+                            {% if photo.title %}
+                            <div class="position-absolute bottom-0 start-0 end-0 p-1 text-white text-center" style="background: rgba(0,0,0,0.5); border-radius: 0 0 0.375rem 0.375rem;">
+                                <small>{{ photo.title|truncatechars:20 }}</small>
+                            </div>
+                            {% endif %}
+                        </a>
                     </div>
                     {% endfor %}
                 </div>
                 {% if photos.count > 4 %}
                 <div class="text-center mt-3">
-                    <a href="#" class="btn btn-sm btn-outline-secondary">View All {{ photos.count }} Photos</a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#allPhotosModal">
+                        View All {{ photos.count }} Photos
+                    </button>
                 </div>
                 {% endif %}
                 {% else %}
                 <div class="text-center text-muted py-4">
                     <i class="fas fa-images fa-3x mb-3"></i>
                     <p>No photos uploaded yet</p>
+                    <button type="button" class="btn btn-sm btn-outline-golden" data-bs-toggle="modal" data-bs-target="#addPhotoModal">
+                        <i class="fas fa-upload me-1"></i> Upload First Photo
+                    </button>
                 </div>
                 {% endif %}
             </div>
@@ -400,17 +413,48 @@
                 {% if unit_media %}
                 <div class="row g-2">
                     {% for media in unit_media %}
-                    <div class="col-4">
-                        <div class="border rounded p-2 text-center">
-                            {% if media.media_type == 'photo' or media.media_type == 'floor_plan' %}
-                            <i class="fas fa-image fa-2x text-primary mb-2"></i>
-                            {% elif media.media_type == 'video' %}
-                            <i class="fas fa-video fa-2x text-danger mb-2"></i>
+                    <div class="col-4 mb-2">
+                        {% if media.media_type == 'photo' or media.media_type == 'floor_plan' %}
+                            {% if media.image %}
+                            <a href="{{ media.image.url }}" target="_blank" class="d-block position-relative media-card">
+                                <img src="{{ media.image.url }}" alt="{{ media.title }}" class="img-fluid rounded" style="height: 120px; width: 100%; object-fit: cover;">
+                                <div class="position-absolute top-0 end-0 m-1">
+                                    <span class="badge bg-{% if media.media_type == 'floor_plan' %}info{% else %}primary{% endif %}">
+                                        {% if media.media_type == 'floor_plan' %}
+                                        <i class="fas fa-drafting-compass"></i>
+                                        {% else %}
+                                        <i class="fas fa-image"></i>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="position-absolute bottom-0 start-0 end-0 p-1 text-white text-center" style="background: rgba(0,0,0,0.55); border-radius: 0 0 0.375rem 0.375rem;">
+                                    <small>{{ media.title|truncatechars:18 }}</small>
+                                    <br><small class="opacity-75">Unit: {{ media.unit.unit_number }}</small>
+                                </div>
+                            </a>
                             {% else %}
-                            <i class="fas fa-file fa-2x text-secondary mb-2"></i>
+                            <div class="border rounded p-2 text-center d-flex flex-column align-items-center justify-content-center" style="height: 120px;">
+                                <i class="fas fa-image fa-2x text-primary mb-1"></i>
+                                <small class="text-muted">{{ media.title|truncatechars:15 }}</small>
+                            </div>
                             {% endif %}
-                            <p class="small mb-0">{{ media.title|truncatechars:15 }}</p>
-                        </div>
+                        {% elif media.media_type == 'video' %}
+                            <a href="{{ media.video_url }}" target="_blank" class="d-block position-relative media-card">
+                                <div class="border rounded d-flex flex-column align-items-center justify-content-center bg-dark text-white" style="height: 120px;">
+                                    <i class="fas fa-play-circle fa-3x mb-1"></i>
+                                    <small>{{ media.title|truncatechars:15 }}</small>
+                                    <small class="opacity-75">Unit: {{ media.unit.unit_number }}</small>
+                                </div>
+                            </a>
+                        {% else %}
+                            <a href="{% if media.file %}{{ media.file.url }}{% else %}#{% endif %}" target="_blank" class="d-block">
+                                <div class="border rounded p-2 text-center d-flex flex-column align-items-center justify-content-center" style="height: 120px;">
+                                    <i class="fas fa-file fa-2x text-secondary mb-1"></i>
+                                    <small class="text-muted">{{ media.title|truncatechars:15 }}</small>
+                                    <small class="text-muted">Unit: {{ media.unit.unit_number }}</small>
+                                </div>
+                            </a>
+                        {% endif %}
                     </div>
                     {% endfor %}
                 </div>
@@ -424,6 +468,87 @@
         </div>
     </div>
 </div>
+
+<!-- Add Photo Modal -->
+<div class="modal fade" id="addPhotoModal" tabindex="-1" aria-labelledby="addPhotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'project_detail' project.pk %}" enctype="multipart/form-data" id="photoUploadForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_photo">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="addPhotoModalLabel">
+                        <i class="fas fa-upload me-2"></i>Upload Project Photo
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="photo_title" class="form-label">Photo Title</label>
+                        <input type="text" class="form-control" id="photo_title" name="photo_title" placeholder="e.g. Front View, Construction Progress...">
+                    </div>
+                    <div class="mb-3">
+                        <label for="photo_description" class="form-label">Description <small class="text-muted">(optional)</small></label>
+                        <textarea class="form-control" id="photo_description" name="photo_description" rows="2" placeholder="Brief description of the photo..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="photo_image" class="form-label">Select Image <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="photo_image" name="photo_image" accept="image/*" required>
+                        <small class="form-text text-muted">Accepted formats: JPG, PNG, WEBP. Max size: 5MB</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="photo_taken_at" class="form-label">Date Taken <small class="text-muted">(optional)</small></label>
+                        <input type="date" class="form-control" id="photo_taken_at" name="photo_taken_at">
+                    </div>
+                    <!-- Image Preview -->
+                    <div id="imagePreviewContainer" class="text-center d-none">
+                        <label class="form-label">Preview</label>
+                        <img id="imagePreview" src="#" alt="Preview" class="img-fluid rounded" style="max-height: 200px;">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-upload me-1"></i> Upload Photo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- All Photos Modal (Gallery) -->
+{% if photos.count > 4 %}
+<div class="modal fade" id="allPhotosModal" tabindex="-1" aria-labelledby="allPhotosModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="allPhotosModalLabel">
+                    <i class="fas fa-images me-2"></i>All Project Photos ({{ photos.count }})
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2">
+                    {% for photo in photos %}
+                    <div class="col-4 col-md-3">
+                        <a href="{{ photo.image.url }}" target="_blank">
+                            <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="img-fluid rounded" style="height: 140px; width: 100%; object-fit: cover;">
+                        </a>
+                        {% if photo.title %}
+                        <small class="d-block text-center text-muted mt-1">{{ photo.title|truncatechars:20 }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- Documents Section -->
 <div class="card mb-4">
@@ -471,6 +596,63 @@
             <p>No documents uploaded yet</p>
         </div>
         {% endif %}
+    </div>
+</div>
+
+<!-- Add Document Modal -->
+<div class="modal fade" id="addDocumentModal" tabindex="-1" aria-labelledby="addDocumentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'project_detail' project.pk %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_document">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="addDocumentModalLabel">
+                        <i class="fas fa-file-upload me-2"></i>Upload Project Document
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="doc_title" class="form-label">Document Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="doc_title" name="doc_title" placeholder="e.g. Site Plan, Building Permit..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="doc_type" class="form-label">Document Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="doc_type" name="doc_type" required>
+                            <option value="" selected disabled>Select document type</option>
+                            <option value="plan">Architectural Plan</option>
+                            <option value="permit">Permit</option>
+                            <option value="contract">Contract</option>
+                            <option value="financial">Financial Document</option>
+                            <option value="report">Report</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="doc_description" class="form-label">Description <small class="text-muted">(optional)</small></label>
+                        <textarea class="form-control" id="doc_description" name="doc_description" rows="2" placeholder="Brief description of the document..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="doc_file" class="form-label">Select File <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="doc_file" name="doc_file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" required>
+                        <small class="form-text text-muted">Accepted: PDF, Word, Excel, PowerPoint, Images, ZIP. Max size: 10MB</small>
+                    </div>
+                    <!-- File info preview -->
+                    <div id="fileInfoContainer" class="alert alert-light d-none">
+                        <i class="fas fa-file me-2"></i>
+                        <span id="fileInfoName"></span>
+                        <span class="text-muted ms-2" id="fileInfoSize"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-upload me-1"></i> Upload Document
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -676,4 +858,78 @@ document.addEventListener('DOMContentLoaded', function() {
         color: white;
     }
 </style>
+
+<script>
+// Image Preview for Upload Modal
+document.addEventListener('DOMContentLoaded', function() {
+    const photoInput = document.getElementById('photo_image');
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    const previewImg = document.getElementById('imagePreview');
+
+    if (photoInput) {
+        photoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    previewContainer.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                previewContainer.classList.add('d-none');
+            }
+        });
+    }
+});
+</script>
+
+<style>
+    .photo-card:hover img,
+    .media-card:hover img {
+        opacity: 0.85;
+        transition: opacity 0.2s ease;
+    }
+
+    .photo-card img,
+    .media-card img {
+        transition: opacity 0.2s ease;
+    }
+
+    .btn-golden {
+        background-color: #daa520;
+        border-color: #daa520;
+        color: #fff;
+    }
+
+    .btn-golden:hover {
+        background-color: #b8860b;
+        border-color: #b8860b;
+        color: #fff;
+    }
+</style>
+
+<script>
+// File Info Preview for Document Upload Modal
+document.addEventListener('DOMContentLoaded', function() {
+    const docFileInput = document.getElementById('doc_file');
+    const fileInfoContainer = document.getElementById('fileInfoContainer');
+    const fileInfoName = document.getElementById('fileInfoName');
+    const fileInfoSize = document.getElementById('fileInfoSize');
+
+    if (docFileInput) {
+        docFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                fileInfoName.textContent = file.name;
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                fileInfoSize.textContent = '(' + sizeMB + ' MB)';
+                fileInfoContainer.classList.remove('d-none');
+            } else {
+                fileInfoContainer.classList.add('d-none');
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

@@ -358,83 +358,231 @@
     opacity: 0.7;
     transition: opacity 0.3s;
 }
-
-.btn-transparent:hover {
-    opacity: 1;
-}
-
-/* Progress bar customization */
-.progress {
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.progress-bar {
-    border-radius: 10px;
-    background: linear-gradient(90deg, rgba(255,255,255,0.8), white);
-}
-
-/* Alert customization */
-.alert-warning {
-    border-radius: 12px;
-    backdrop-filter: blur(10px);
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
     .stat-number {
-        font-size: 2rem;
+        font-size: 2.5rem;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
     }
 
-    .stat-card {
-        border-radius: 16px;
+    .stat-icon {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(10px);
     }
 
+    .stat-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    /* Letter spacing utility */
+    .letter-spacing-1 {
+        letter-spacing: 1px;
+    }
+
+    /* Warning pulse animation */
     .warning-pulse {
-        width: 40px;
-        height: 40px;
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        position: relative;
+        animation: pulse 2s infinite;
     }
 
     .warning-pulse::before {
-        width: 30px;
-        height: 30px;
-        top: 5px;
-        left: 5px;
+        content: '';
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        top: 10px;
+        left: 10px;
     }
-}
 
-/* Smooth entry animations */
-@keyframes slideUpFade {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
+    @keyframes pulse {
+        0% {
+            transform: scale(0.8);
+            opacity: 0.5;
+        }
+        50% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+        100% {
+            transform: scale(0.8);
+            opacity: 0.5;
+        }
     }
-    to {
+
+    /* Calendar icon */
+    .calendar-icon {
+        width: 50px;
+        height: 50px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .calendar-header {
+        height: 15px;
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    .calendar-body {
+        height: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .calendar-date {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: white;
+    }
+
+    /* Button styling */
+    .btn-white {
+        background: white;
+        color: #333;
+        border: none;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn-white:hover {
+        background: #f8f9fa;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-white {
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        background: transparent;
+        transition: all 0.3s;
+    }
+
+    .btn-outline-white:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: white;
+    }
+
+    /* Dropdown styling */
+    .btn-transparent {
+        background: transparent;
+        border: none;
+        opacity: 0.7;
+        transition: opacity 0.3s;
+    }
+
+    .btn-transparent:hover {
         opacity: 1;
-        transform: translateY(0);
     }
-}
 
-.col-xl-3:nth-child(1) .stat-card { animation: slideUpFade 0.5s ease-out 0.1s both; }
-.col-xl-3:nth-child(2) .stat-card { animation: slideUpFade 0.5s ease-out 0.2s both; }
-.col-xl-3:nth-child(3) .stat-card { animation: slideUpFade 0.5s ease-out 0.3s both; }
-.col-xl-3:nth-child(4) .stat-card { animation: slideUpFade 0.5s ease-out 0.4s both; }
+    /* Progress bar customization */
+    .progress {
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: #e9ecef;
+    }
 
-/* Hover card content animation */
-.stat-card .card-body > * {
-    transition: transform 0.3s;
-}
+    .progress-bar {
+        border-radius: 10px;
+        background: linear-gradient(90deg, #28a745, #20c997);
+        box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+        transition: width 0.6s ease;
+    }
 
-.stat-card:hover .card-body > * {
-    transform: translateY(-2px);
-}
+    /* Enhanced progress bar colors for better visibility */
+    .progress-bar.bg-success {
+        background: linear-gradient(90deg, #28a745, #20c997) !important;
+        box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+    }
 
-/* Glass morphism effect */
-.stat-card {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
+    .progress-bar.bg-info {
+        background: linear-gradient(90deg, #17a2b8, #20c997) !important;
+        box-shadow: 0 2px 4px rgba(23, 162, 184, 0.3);
+    }
+
+    .progress-bar.bg-warning {
+        background: linear-gradient(90deg, #ffc107, #fd7e14) !important;
+        box-shadow: 0 2px 4px rgba(255, 193, 7, 0.3);
+    }
+
+    .progress-bar.bg-danger {
+        background: linear-gradient(90deg, #dc3545, #e74c3c) !important;
+        box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3);
+    }
+
+    /* Alert customization */
+    .alert-warning {
+        border-radius: 12px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .stat-number {
+            font-size: 2rem;
+        }
+
+        .stat-card {
+            border-radius: 16px;
+        }
+
+        .warning-pulse {
+            width: 40px;
+            height: 40px;
+        }
+
+        .warning-pulse::before {
+            width: 30px;
+            height: 30px;
+            top: 5px;
+            left: 5px;
+        }
+    }
+
+    /* Smooth entry animations */
+    @keyframes slideUpFade {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .col-xl-3:nth-child(1) .stat-card { animation: slideUpFade 0.5s ease-out 0.1s both; }
+    .col-xl-3:nth-child(2) .stat-card { animation: slideUpFade 0.5s ease-out 0.2s both; }
+    .col-xl-3:nth-child(3) .stat-card { animation: slideUpFade 0.5s ease-out 0.3s both; }
+    .col-xl-3:nth-child(4) .stat-card { animation: slideUpFade 0.5s ease-out 0.4s both; }
+
+    /* Hover card content animation */
+    .stat-card .card-body > * {
+        transition: transform 0.3s;
+    }
+
+    .stat-card:hover .card-body > * {
+        transform: translateY(-2px);
+    }
+
+    /* Glass morphism effect */
+    .stat-card {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
 </style>
 {% endblock %}
 
@@ -912,8 +1060,8 @@
 
 <!-- Schedule Payments & Upcoming Due Dates -->
 <div class="row mb-4">
-    <!-- Upcoming Payment Schedules -->
-    <div class="col-lg-6 mb-4">
+    <!-- Upcoming Payment Schedules - COMMENTED OUT -->
+    <!-- <div class="col-lg-6 mb-4">
         <div class="card dashboard-card">
             <div class="card-header bg-golden d-flex justify-content-between align-items-center">
                 <h5><i class="fas fa-calendar-day"></i> Upcoming Payment Schedules</h5>
@@ -974,10 +1122,10 @@
                 {% endif %}
             </div>
         </div>
-    </div>
+    </div> -->
 
-    <!-- Overdue Payments -->
-    <div class="col-lg-6 mb-4">
+    <!-- Overdue Payments - EXPANDED TO FULL WIDTH -->
+    <div class="col-12 mb-4">
         <div class="card dashboard-card border-danger">
             <div class="card-header bg-golden text-white d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Overdue Payments</h5>
@@ -985,7 +1133,7 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-sm">
+                    <table class="table table-hover">
                         <thead>
                             <tr>
                                 <th>Reference</th>

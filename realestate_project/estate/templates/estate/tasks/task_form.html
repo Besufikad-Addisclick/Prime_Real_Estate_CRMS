@@ -110,7 +110,7 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Assigned To</label>
                                 {{ form.assigned_to }}
-                                <small class="text-muted">Person responsible for this task</small>
+                                <small class="text-muted">{{ form.assigned_to.help_text|default:"Select staff member (clients are excluded)" }}</small>
                             </div>
 
                             <!-- Priority -->
@@ -131,43 +131,24 @@
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-md-6">
-                            <label class="form-label fw-bold">Planned Man-Hours</label>
-                            {{ form.planned_man_hours }}
-                            <small class="text-muted">Estimated hours to complete this task</small>
-                            {% if form.planned_man_hours.errors %}
-                            <div class="text-danger small">{{ form.planned_man_hours.errors }}</div>
-                            {% endif %}
-                        </div>
+                                <label class="form-label fw-bold">Planned Man-Hours</label>
+                                <div class="form-control bg-light planned-hours-display">
+                                    {% if form.instance.pk %}
+                                        {{ form.instance.planned_man_hours|floatformat:2 }} hours
+                                    {% else %}
+                                        <span class="text-muted">Calculated automatically when dates are set</span>
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted">Automatically calculated from start/end dates (8 hours/day, excluding Sundays)</small>
+                            </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Completed Hours</label>
-                            {{ form.completed_hours }}
-                            <small class="text-muted">Hours actually completed</small>
-                            {% if form.completed_hours.errors %}
-                            <div class="text-danger small">{{ form.completed_hours.errors }}</div>
-                            {% endif %}
-                        </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Payment Trigger (Optional) -->
-                <div class="card mb-4" id="paymentTriggerSection">
-                    <div class="card-header bg-golden text-white">
-                        <h5 class="mb-0">
-                            <i class="fas fa-money-bill-wave me-2"></i>Payment Trigger (Optional)
-                        </h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle me-1"></i>
-                            <small>When this task is completed, it will trigger the selected payment request for all units in the project.</small>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <label class="form-label fw-bold">Payment Trigger</label>
-                                {{ form.payment_trigger }}
-                                <small class="text-muted">Select a payment trigger to activate when this task is completed</small>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Completed Hours</label>
+                                {{ form.completed_hours }}
+                                <small class="text-muted">Hours actually completed</small>
+                                {% if form.completed_hours.errors %}
+                                <div class="text-danger small">{{ form.completed_hours.errors }}</div>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -182,22 +163,22 @@
                         <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Guidelines</h6>
                     </div>
                     <div class="card-body">
-                        <div class="alert alert-info mb-3 py-2">
-                            <small>
-                                <i class="fas fa-info-circle me-1"></i>
-                                <strong>Payment Triggers:</strong> Use payment triggers to automate payment requests when tasks are completed.
-                            </small>
-                        </div>
                         <div class="alert alert-warning mb-3 py-2">
                             <small>
                                 <i class="fas fa-exclamation-triangle me-1"></i>
                                 <strong>Due Dates:</strong> Set realistic deadlines and monitor overdue tasks regularly.
                             </small>
                         </div>
-                        <div class="alert alert-success py-2">
+                        <div class="alert alert-success mb-3 py-2">
                             <small>
                                 <i class="fas fa-lightbulb me-1"></i>
                                 <strong>Assignments:</strong> Assign tasks to the most appropriate team member for efficiency.
+                            </small>
+                        </div>
+                        <div class="alert alert-info py-2">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Man-Hours:</strong> Planned hours are auto-calculated from dates (8 hours/day, excluding Sundays). Track completed hours for progress reporting.
                             </small>
                         </div>
                     </div>
@@ -252,74 +233,62 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Get form elements
-    const projectSelect = document.getElementById('id_project');
-    const paymentTriggerSelect = document.getElementById('id_payment_trigger');
-    const paymentTriggerSection = document.getElementById('paymentTriggerSection');
-
-    // Function to load payment triggers for selected project
-    function loadPaymentTriggers() {
-        const projectId = projectSelect.value;
-
-        if (!projectId) {
-            // Hide payment trigger section if no project is selected
-            paymentTriggerSection.style.display = 'none';
-            paymentTriggerSelect.innerHTML = '<option value="">Select a project first</option>';
-            return;
-        }
-
-        // Show loading
-        paymentTriggerSelect.innerHTML = '<option value="">Loading...</option>';
-        paymentTriggerSection.style.display = 'block';
-
-        // Fetch payment triggers for the selected project
-        fetch(`/ajax/get-payment-triggers/?project_id=${projectId}`)
-            .then(response => response.json())
-            .then(data => {
-                if (data.success && data.triggers.length > 0) {
-                    let options = '<option value="">No payment trigger</option>';
-                    data.triggers.forEach(trigger => {
-                        options += `<option value="${trigger.id}" ${trigger.id == "{{ form.payment_trigger.value|default:'' }}" ? 'selected' : ''}>${trigger.name} (${trigger.trigger_type})</option>`;
-                    });
-                    paymentTriggerSelect.innerHTML = options;
-                } else {
-                    paymentTriggerSelect.innerHTML = '<option value="">No payment triggers available for this project</option>';
-                }
-            })
-            .catch(error => {
-                console.error('Error loading payment triggers:', error);
-                paymentTriggerSelect.innerHTML = '<option value="">Error loading triggers</option>';
-            });
-    }
-
-    // Load payment triggers when project changes
-    if (projectSelect) {
-        projectSelect.addEventListener('change', loadPaymentTriggers);
-
-        // Load triggers on page load if project is already selected
-        if (projectSelect.value) {
-            loadPaymentTriggers();
-        }
-    }
-
-    // Date validation
+    // Date validation and planned hours calculation
     const startDateInput = document.getElementById('id_start_date');
     const endDateInput = document.getElementById('id_expected_completion_date');
+    
+    function calculatePlannedHours() {
+        if (!startDateInput.value || !endDateInput.value) return;
+        
+        const startDate = new Date(startDateInput.value);
+        const endDate = new Date(endDateInput.value);
+        
+        if (startDate > endDate) return;
+        
+        let totalHours = 0;
+        const currentDate = new Date(startDate);
+        
+        while (currentDate <= endDate) {
+            // Exclude Sundays (weekday() == 6)
+            if (currentDate.getDay() !== 6) {  // 6 = Sunday
+                totalHours += 8;  // 8 working hours per day
+            }
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+        
+        // Update display if element exists
+        const plannedHoursDisplay = document.querySelector('.planned-hours-display');
+        if (plannedHoursDisplay) {
+            const span = plannedHoursDisplay.querySelector('span') || document.createElement('span');
+            span.textContent = totalHours.toFixed(2) + ' hours';
+            if (!plannedHoursDisplay.querySelector('span')) {
+                plannedHoursDisplay.innerHTML = '';
+                plannedHoursDisplay.appendChild(span);
+            }
+        }
+    }
 
     if (startDateInput && endDateInput) {
         startDateInput.addEventListener('change', function() {
             if (endDateInput.value && new Date(this.value) > new Date(endDateInput.value)) {
-                alert('Start date cannot be after the expected completion date!');
+                alert('Start date cannot be after expected completion date!');
                 this.value = '';
+            } else {
+                calculatePlannedHours();
             }
         });
 
         endDateInput.addEventListener('change', function() {
             if (startDateInput.value && new Date(this.value) < new Date(startDateInput.value)) {
-                alert('Expected completion date cannot be before the start date!');
+                alert('Expected completion date cannot be before start date!');
                 this.value = '';
+            } else {
+                calculatePlannedHours();
             }
         });
+        
+        // Calculate on page load if dates exist
+        calculatePlannedHours();
     }
 });
 </script>

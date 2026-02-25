@@ -10,23 +10,32 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.forms import DecimalField
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin, UserPassesTestMixin
-from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth import update_session_auth_hash, login
-from django.utils.decorators import method_decorator
-from django.views import View
-from django.views.decorators.http import require_POST, require_GET
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView, TemplateView, FormView
-from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Sum, Count, Avg, F, Min, Max, When, Case, ExpressionWrapper
-from django.db.models.functions import Coalesce
+from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth import get_user_model
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import Http404
 from django.contrib import messages
+from django.urls import reverse, reverse_lazy
+from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, View, FormView, TemplateView
+from django.http import JsonResponse
+from django.db.models import Q, Count, Sum, F, Avg
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_http_methods, require_GET, require_POST
+from django.views.decorators.csrf import csrf_exempt
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from django.core.files.storage import FileSystemStorage
+import json
+import csv
+from io import StringIO
+from decimal import Decimal
+from datetime import datetime, timedelta
 from django.utils import timezone
-from datetime import timedelta
-from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
-
+from django.db import transaction
+from django.template.loader import render_to_string
+from django.core.mail import send_mail
+from django.conf import settings
 from django.db.models.functions import TruncMonth, TruncWeek, Concat
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import render, get_object_or_404
@@ -61,7 +70,8 @@ from .forms import (
     PaymentScheduleForm, ClientRegistrationForm, ClientUpdateForm, GeneratePaymentScheduleForm, PaymentScheduleEditForm,
     InterestActionForm, UnitMediaSimpleForm, SubContractorPaymentFilterForm, SubContractorPaymentForm, SalesTeamForm,
     SalesTeamFilterForm, TeamProjectAssignmentForm, TeamAssignmentFilterForm, LeadDocumentForm, SalesLeadFilterForm,
-    SalesLeadForm, LeadConvertForm, LeadFollowUpForm, LeadBulkAssignForm, TaskExpenseForm, UserProfileUpdateForm
+    SalesLeadForm, LeadConvertForm, LeadFollowUpForm, LeadBulkAssignForm, TaskExpenseForm, UserProfileUpdateForm,
+    AddNewClientForm, UpdateClientForm
 
 )
 
@@ -578,6 +588,7 @@ class UserDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     model = CustomUser
     template_name = 'estate/users/user_detail.html'
     permission_required = 'auth.view_user'
+    context_object_name = 'user'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -701,6 +712,50 @@ class ProjectDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView)
     model = Project
     template_name = 'estate/projects/project_detail.html'
     permission_required = 'estate.view_project'
+
+    def post(self, request, *args, **kwargs):
+        project = self.get_object()
+        action = request.POST.get('action')
+
+        if action == 'add_photo':
+            image = request.FILES.get('photo_image')
+            if image:
+                title = request.POST.get('photo_title', '').strip()
+                description = request.POST.get('photo_description', '').strip()
+                taken_at = request.POST.get('photo_taken_at') or None
+
+                ProjectPhoto.objects.create(
+                    project=project,
+                    title=title or f'{project.name} Photo',
+                    description=description,
+                    image=image,
+                    taken_at=taken_at,
+                    uploaded_by=request.user,
+                )
+                messages.success(request, 'Photo uploaded successfully!')
+            else:
+                messages.error(request, 'Please select an image to upload.')
+
+        elif action == 'add_document':
+            doc_file = request.FILES.get('doc_file')
+            if doc_file:
+                title = request.POST.get('doc_title', '').strip()
+                doc_type = request.POST.get('doc_type', 'other')
+                description = request.POST.get('doc_description', '').strip()
+
+                ProjectDocument.objects.create(
+                    project=project,
+                    title=title or f'{project.name} Document',
+                    document_type=doc_type,
+                    description=description,
+                    file=doc_file,
+                    uploaded_by=request.user,
+                )
+                messages.success(request, 'Document uploaded successfully!')
+            else:
+                messages.error(request, 'Please select a file to upload.')
+
+        return redirect('project_detail', pk=project.pk)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1854,6 +1909,10 @@ class TaskListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         assigned_to = self.request.GET.get('assigned_to')
         search = self.request.GET.get('search')
 
+        # Only show tasks if a project is selected
+        if not project_id:
+            return ProjectTask.objects.none()
+
         if project_id:
             queryset = queryset.filter(project_id=project_id)
         if status:
@@ -1872,7 +1931,8 @@ class TaskListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         if not self.request.user.has_perm('estate.can_assign_tasks'):
             queryset = queryset.filter(assigned_to=self.request.user)
 
-        return queryset.order_by('-start_date', 'priority')
+        # Order by ID descending (newest first)
+        return queryset.order_by('-id')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1883,7 +1943,7 @@ class TaskListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         context['priority_choices'] = ProjectTask.PRIORITY_CHOICES
         context['users'] = CustomUser.objects.filter(is_active=True)
 
-        # Statistics
+        # Statistics - only for selected project
         queryset = self.get_queryset()
         context['total_tasks'] = queryset.count()
         context['completed_tasks'] = queryset.filter(status='completed').count()
@@ -1891,6 +1951,16 @@ class TaskListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             expected_completion_date__lt=timezone.now().date(),
             status__in=['not_started', 'in_progress']
         ).count()
+        
+        # Add selected project info
+        project_id = self.request.GET.get('project')
+        if project_id:
+            try:
+                context['selected_project'] = Project.objects.get(id=project_id)
+            except Project.DoesNotExist:
+                context['selected_project'] = None
+        else:
+            context['selected_project'] = None
 
         return context
 
@@ -1917,6 +1987,8 @@ class TaskCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
         return reverse('task_detail', kwargs={'pk': self.object.pk})
 
 
+
+
 class TaskUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = ProjectTask
     form_class = ProjectTaskForm
@@ -1936,6 +2008,11 @@ class TaskDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     template_name = 'estate/tasks/task_confirm_delete.html'
     permission_required = 'estate.delete_projecttask'
     success_url = reverse_lazy('task_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['task'] = self.object
+        return context
 
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, 'Task deleted successfully!')
@@ -1994,8 +2071,11 @@ class UpdateTaskHoursView(LoginRequiredMixin, PermissionRequiredMixin, View):
             messages.error(request, 'Please enter a valid number for hours')
 
         # Redirect back to the referrer or task detail
-        redirect_url = request.POST.get('redirect_url', 'task_detail')
-        if redirect_url == 'task_list':
+        redirect_url = request.POST.get('redirect_url')
+        if redirect_url and redirect_url.startswith('/'):
+            # Use the full URL with query parameters
+            return redirect(redirect_url)
+        elif redirect_url == 'task_list':
             return redirect('task_list')
         else:
             return redirect('task_detail', pk=task.pk)
@@ -2014,11 +2094,21 @@ class AddTaskExpenseView(LoginRequiredMixin, PermissionRequiredMixin, CreateView
         form.instance.created_by = self.request.user
 
         messages.success(self.request, 'Expense added successfully!')
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        
+        # Check if we should redirect back to task list
+        redirect_url = self.request.POST.get('redirect_url')
+        if redirect_url and redirect_url.startswith('/'):
+            return redirect(redirect_url)
+        
+        return response
 
     def get_success_url(self):
+        # Check for redirect URL first
+        redirect_url = self.request.POST.get('redirect_url')
+        if redirect_url and redirect_url.startswith('/'):
+            return redirect_url
         return reverse('task_detail', kwargs={'pk': self.kwargs.get('pk')})
-
 
 class DeleteTaskExpenseView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = TaskExpense
@@ -2600,10 +2690,6 @@ class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         context['active_clients'] = clients.filter(client_status='active').count()
         context['corporate_clients'] = clients.filter(client_category='corporate').count()
         context['vip_clients'] = clients.filter(client_category='vip').count()
-
-        return context
-
-
 # In views.py - Add a ClientDetailView
 class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     """Detail view for client"""
@@ -2612,8 +2698,14 @@ class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     permission_required = 'auth.view_user'
     context_object_name = 'client'
 
-    def get_queryset(self):
-        return CustomUser.objects.filter(is_client=True)
+    def get_object(self):
+        """Override to ensure we get the correct client by PK"""
+        pk = self.kwargs.get('pk')
+        try:
+            client = CustomUser.objects.get(pk=pk, is_client=True)
+            return client
+        except CustomUser.DoesNotExist:
+            raise Http404("Client not found")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -3233,6 +3325,264 @@ Best regards,
             print(f"Error sending welcome email: {e}")
 
 
+class AddNewClientView(CreateView):
+    """View for admin/staff to register new clients"""
+    model = CustomUser
+    form_class = AddNewClientForm
+    template_name = 'estate/users/client_form.html'
+    success_url = reverse_lazy('client_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        # For admin/staff registration, require authentication and permission
+        if not request.user.is_authenticated:
+            messages.error(request, 'Please login to register a new client.')
+            return redirect('login')
+
+        # Optional: Check if user has permission to add clients
+        # if not request.user.has_perm('estate.add_customuser'):
+        #     messages.error(request, 'You do not have permission to add clients.')
+        #     return redirect('dashboard')
+
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['page_title'] = 'Register New Client'
+        context['page_subtitle'] = 'Add a new client to the system'
+        return context
+
+    def form_valid(self, form):
+        # Save the user instance first
+        user = form.save(commit=False)
+
+        # Set client-specific fields
+        user.is_client = True
+        user.is_active = True  # Auto-activate clients
+        user.client_status = 'active'
+
+        # Get client-specific fields from form
+        user.client_category = form.cleaned_data.get('client_category', 'individual')
+        user.client_notes = form.cleaned_data.get('client_notes', '')
+
+        # Set client status
+        client_status = form.cleaned_data.get('client_status', 'active')
+        if client_status:
+            user.client_status = client_status
+
+        # If no username provided, use email as username
+        if not user.username and user.email:
+            user.username = user.email
+
+        # Generate referral code if not provided
+        if not user.referral_code:
+            import uuid
+            user.referral_code = f"CLIENT-{uuid.uuid4().hex[:8].upper()}"
+
+        # Save the user
+        user.save()
+
+        # Save the many-to-many fields if needed
+        form.save_m2m()
+
+        # Don't log in the user (admin is registering client, not becoming client)
+        # login(self.request, user)  # Removed for admin registration
+
+        # Assign default permissions to client
+        self.assign_client_permissions(user)
+
+        # Send welcome email to client
+        self.send_welcome_email(user)
+
+        # Add success message
+        messages.success(
+            self.request,
+            f'Client {user.first_name} {user.last_name} has been registered successfully.'
+        )
+
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            'Please correct the errors below.'
+        )
+        return super().form_invalid(form)
+
+    def assign_client_permissions(self, user):
+        """Assign default permissions to new client"""
+        try:
+            # Get client-specific permissions
+            from django.contrib.auth.models import Permission
+
+            # Basic client permissions
+            client_permissions = [
+                'can_view_client_dashboard',
+                'can_view_own_units',
+                'can_view_own_payments',
+                'can_update_own_profile',
+            ]
+
+            for perm_codename in client_permissions:
+                try:
+                    perm = Permission.objects.get(
+                        codename=perm_codename,
+                        content_type__app_label='estate'
+                    )
+                    user.user_permissions.add(perm)
+                except Permission.DoesNotExist:
+                    print(f"Permission {perm_codename} not found")
+
+            # Optionally add client to a "Clients" group
+            from django.contrib.auth.models import Group
+            try:
+                client_group, created = Group.objects.get_or_create(name='Clients')
+                user.groups.add(client_group)
+            except Exception as e:
+                print(f"Error adding to group: {e}")
+
+        except Exception as e:
+            print(f"Error assigning permissions: {e}")
+
+    def send_welcome_email(self, user):
+        """Send welcome email to new client"""
+        try:
+            from django.core.mail import send_mail
+            from django.template.loader import render_to_string
+            from django.conf import settings
+
+            subject = f'Welcome to {settings.SITE_NAME or "EstatePro"} - Your Account is Ready!'
+
+            context = {
+                'user': user,
+                'site_name': settings.SITE_NAME or 'EstatePro',
+                'login_url': self.request.build_absolute_uri(reverse('login')),
+                'dashboard_url': self.request.build_absolute_uri(reverse('client_dashboard')),
+            }
+
+            html_message = render_to_string('estate/email/welcome_client.html', context)
+            plain_message = f"""Welcome {user.first_name}!
+
+Thank you for registering with {context['site_name']}. Your account has been created successfully.
+
+Your login credentials:
+Username: {user.username}
+Email: {user.email}
+
+You can now:
+- View available properties
+- Schedule property visits
+- Track your payments
+- Access exclusive client features
+
+Login to your account: {context['login_url']}
+Go to your dashboard: {context['dashboard_url']}
+
+If you have any questions, please contact our support team.
+
+Best regards,
+{context['site_name']} Team
+"""
+
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                html_message=html_message,
+                fail_silently=True,
+            )
+        except Exception as e:
+            # Log error but don't crash the registration
+            print(f"Error sending welcome email: {e}")
+
+
+class UpdateClientView(UpdateView):
+    """View for updating existing client information"""
+    model = CustomUser
+    form_class = UpdateClientForm
+    template_name = 'estate/users/client_update_form.html'
+    success_url = reverse_lazy('client_list')
+    context_object_name = 'client'
+
+    def dispatch(self, request, *args, **kwargs):
+        # For admin/staff update, require authentication
+        if not request.user.is_authenticated:
+            messages.error(request, 'Please login to update client information.')
+            return redirect('login')
+
+        # Get the client object
+        self.object = self.get_object()
+
+        # Ensure the user is a client
+        if not self.object.is_client:
+            messages.error(request, 'This user is not a client.')
+            return redirect('ClientListView')
+
+        # Optional: Check if user has permission to update clients
+        # if not request.user.has_perm('estate.change_customuser'):
+        #     messages.error(request, 'You do not have permission to update clients.')
+        #     return redirect('dashboard')
+
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['page_title'] = f'Update Client: {self.object.get_full_name()}'
+        context['page_subtitle'] = 'Edit client information'
+        context['client'] = self.object
+        return context
+
+    def form_valid(self, form):
+        # Get cleaned data
+        cleaned_data = form.cleaned_data
+
+        # Check if any fields were actually changed
+        changed_fields = []
+        for field_name, new_value in cleaned_data.items():
+            if field_name in ['profile_picture', 'id_document', 'client_contract', 'other_documents']:
+                # For file fields, check if a new file was uploaded
+                if new_value:
+                    changed_fields.append(field_name)
+            else:
+                old_value = getattr(self.object, field_name, None)
+                if old_value != new_value and new_value not in [None, '']:
+                    changed_fields.append(field_name)
+
+        # Save the form
+        response = super().form_valid(form)
+
+        # Add success message with details
+        if changed_fields:
+            fields_list = ', '.join(changed_fields[:5])  # Show first 5 fields
+            if len(changed_fields) > 5:
+                fields_list += f' and {len(changed_fields) - 5} more'
+
+            messages.success(
+                self.request,
+                f'Client {self.object.get_full_name()} updated successfully. '
+                f'Updated fields: {fields_list}'
+            )
+        else:
+            messages.info(
+                self.request,
+                f'No changes were made to client {self.object.get_full_name()}.'
+            )
+
+        return response
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            'Please correct the errors below.'
+        )
+        return super().form_invalid(form)
+
+    def get_success_url(self):
+        # Optionally redirect to client detail page instead of list
+        # return reverse('client_detail', kwargs={'pk': self.object.pk})
+        return super().get_success_url()
+
+
 class ClientRegistrationSuccessView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     """Success page after client registration"""
     template_name = 'estate/users/client_registration_success.html'
@@ -3831,7 +4181,7 @@ class ClientUnitDetailView2(LoginRequiredMixin, PermissionRequiredMixin, DetailV
         context['price_per_sqm'] = unit.price_per_sqm
 
         # Get all media for the unit
-        from django.db.models import Q
+        from django.db.models import Q, Count, Sum, F, Avg
         context['all_media'] = unit.media.all().order_by('-is_featured', 'sequence')
 
         # Get featured photos
@@ -3941,13 +4291,16 @@ def client_test_view(request):
     if not request.user.is_client:
         messages.error(request, 'This page is for clients only.')
         return redirect('dashboard')
+    
+    return render(request, 'estate/client_test.html')
 
-    return render(request, 'estate/clients/test.html', {
+@login_required
+def test_telegram_page(request):
+    """Test page for Telegram integration"""
+    return render(request, 'estate/test_telegram.html'), {
         'user': request.user,
         'is_client': request.user.is_client,
-    })
-
-
+    }
 class GeneratePaymentScheduleFormView(LoginRequiredMixin, PermissionRequiredMixin, FormView):
     """Initial form view for generating payment schedules"""
     template_name = 'estate/payments/generate_schedule_form.html'
@@ -5044,11 +5397,11 @@ class SalesTeamListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
         # Performance summary
         context['total_target_sales'] = queryset.aggregate(
-            total=Sum('target_sales')
+            total=Sum('target_sales_units')
         )['total'] or 0
 
         context['total_achieved_sales'] = queryset.aggregate(
-            total=Sum('achieved_sales')
+            total=Sum('achieved_sales_units')
         )['total'] or 0
 
         # Team leader counts
@@ -5125,6 +5478,8 @@ class SalesTeamDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailVie
 
         # Sales statistics
         context['total_units_sold'] = self.object.total_units_sold
+        context['total_target_units'] = self.object.target_sales_units
+        context['total_achieved_units'] = self.object.achieved_sales_units
         context['total_sales_value'] = self.object.total_sales_value
 
         # Member performance
@@ -5231,21 +5586,13 @@ class TeamProjectAssignmentListView(LoginRequiredMixin, PermissionRequiredMixin,
             total=Sum('units_sold')
         )['total'] or 0
 
-        context['total_target_value'] = queryset.aggregate(
-            total=Sum('target_value')
-        )['total'] or 0
-
-        context['total_achieved_value'] = queryset.aggregate(
-            total=Sum('achieved_value')
-        )['total'] or 0
-
         # Status distribution
         context['status_distribution'] = queryset.values(
             'status'
         ).annotate(
             count=Count('id'),
-            total_target=Sum('target_value'),
-            total_achieved=Sum('achieved_value')
+            total_target_units=Sum('target_units'),
+            total_units_sold=Sum('units_sold')
         ).order_by('status')
 
         return context
@@ -5424,6 +5771,49 @@ def get_team_assignments(request):
     return JsonResponse([], safe=False)
 
 
+def get_team_details(request, team_id):
+    """AJAX view to get team details"""
+    if team_id:
+        try:
+            team = SalesTeam.objects.get(id=team_id)
+            
+            team_data = {
+                'success': True,
+                'team': {
+                    'leader_name': team.team_leader.get_full_name() if team.team_leader else 'Not set',
+                    'member_count': team.members.count(),
+                    'active_projects': team.active_projects_count
+                }
+            }
+            
+            return JsonResponse(team_data)
+        except SalesTeam.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Team not found'})
+    return JsonResponse({'success': False, 'error': 'No team ID provided'})
+
+
+def get_project_details(request, project_id):
+    """AJAX view to get project details"""
+    if project_id:
+        try:
+            project = Project.objects.get(id=project_id)
+            
+            project_data = {
+                'success': True,
+                'project': {
+                    'status': project.get_status_display(),
+                    'total_units': project.number_of_units or 0,
+                    'total_value': float(project.total_project_value or 0),
+                    'project_type': project.get_project_type_display()
+                }
+            }
+            
+            return JsonResponse(project_data)
+        except Project.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Project not found'})
+    return JsonResponse({'success': False, 'error': 'No project ID provided'})
+
+
 # Sales Lead Views
 class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     """List view for sales leads"""
@@ -5500,6 +5890,12 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             if data.get('follow_up_date_to'):
                 queryset = queryset.filter(follow_up_date__lte=data['follow_up_date_to'])
 
+            if data.get('lead_due_date_from'):
+                queryset = queryset.filter(lead_due_date__gte=data['lead_due_date_from'])
+
+            if data.get('lead_due_date_to'):
+                queryset = queryset.filter(lead_due_date__lte=data['lead_due_date_to'])
+
             if data.get('show_overdue'):
                 today = timezone.now().date()
                 queryset = queryset.filter(
@@ -5530,6 +5926,13 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         today = timezone.now().date()
         context['overdue_leads'] = queryset.filter(
             follow_up_date__lt=today,
+            status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
+        ).count()
+
+        # Lead due date statistics
+        context['due_today_leads'] = queryset.filter(lead_due_date=today).count()
+        context['overdue_due_leads'] = queryset.filter(
+            lead_due_date__lt=today,
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
         ).count()
 
@@ -6782,9 +7185,9 @@ class TeamSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
             status='active'
         )
 
-        performance['total_target'] = team_assignments.aggregate(target=Sum('target_value'))['target'] or 0
-        performance['target_achievement'] = (performance['total_value'] / performance['total_target'] * 100) if \
-        performance['total_target'] > 0 else 0
+        performance['total_target_units'] = team_assignments.aggregate(target=Sum('target_units'))['target'] or 0
+        performance['units_achievement_rate'] = (performance['total_units_sold'] / performance['total_target_units'] * 100) if \
+        performance['total_target_units'] > 0 else 0
 
         # Calculate actual success rate based on leads converted vs total leads
         # This is more meaningful than target achievement
@@ -8227,3 +8630,180 @@ class UserProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMess
         return kwargs
 
 
+from decimal import Decimal, InvalidOperation
+from datetime import datetime
+
+
+class BulkTaskCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    template_name = 'estate/tasks/task_bulk_create.html'
+    permission_required = 'estate.add_projecttask'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['projects'] = Project.objects.filter(is_active=True).order_by('name')
+        # Only show staff users (exclude clients)
+        context['users'] = CustomUser.objects.filter(
+            is_active=True, is_client=False
+        ).order_by('first_name', 'last_name')
+        return context
+
+    def post(self, request, *args, **kwargs):
+        project_id = request.POST.get('project')
+        task_total = int(request.POST.get('task_total_count', 1))
+
+        if not project_id:
+            messages.error(request, 'Please select a project.')
+            return redirect('bulk_task_create')
+
+        try:
+            project = Project.objects.get(pk=project_id)
+        except Project.DoesNotExist:
+            messages.error(request, 'Selected project does not exist.')
+            return redirect('bulk_task_create')
+
+        created_count = 0
+        errors = []
+
+        for i in range(task_total):
+            prefix = f'tasks-{i}-'
+            name = request.POST.get(f'{prefix}name', '').strip()
+            description = request.POST.get(f'{prefix}description', '').strip()
+            start_date = request.POST.get(f'{prefix}start_date')
+            expected_completion_date = request.POST.get(f'{prefix}expected_completion_date')
+            priority = request.POST.get(f'{prefix}priority', 'medium')
+            status = request.POST.get(f'{prefix}status', 'not_started')
+            assigned_to_id = request.POST.get(f'{prefix}assigned_to') or None
+
+            # Calculate planned_man_hours automatically from dates
+            planned_man_hours = Decimal('0')
+            if start_date and expected_completion_date:
+                try:
+                    start = datetime.strptime(start_date, '%Y-%m-%d').date()
+                    end = datetime.strptime(expected_completion_date, '%Y-%m-%d').date()
+                    if end >= start:
+                        days_diff = (end - start).days + 1  # Include both start and end dates
+                        planned_man_hours = Decimal(str(days_diff * 8))  # 8 hours per day
+                    else:
+                        errors.append(f'Task {i + 1}: Expected completion date cannot be before start date.')
+                        continue
+                except ValueError:
+                    errors.append(f'Task {i + 1}: Invalid date format.')
+                    continue
+
+            try:
+                allocated_budget = Decimal(request.POST.get(f'{prefix}allocated_budget', '0') or '0')
+            except (InvalidOperation, ValueError):
+                allocated_budget = Decimal('0')
+
+            if not name or not start_date or not expected_completion_date:
+                errors.append(f'Task {i + 1}: Name, Start Date, and Expected Completion Date are required.')
+                continue
+
+            try:
+                task = ProjectTask(
+                    project=project,
+                    name=name,
+                    description=description,
+                    start_date=start_date,  # Use the string directly, let the model handle conversion
+                    expected_completion_date=expected_completion_date,  # Use the string directly
+                    planned_man_hours=planned_man_hours,  # Set the calculated value to override model calculation
+                    allocated_budget=allocated_budget,
+                    priority=priority,
+                    status=status,
+                    created_by=request.user,
+                )
+
+                if assigned_to_id:
+                    task.assigned_to_id = int(assigned_to_id)
+
+                task.save()
+                created_count += 1
+
+            except Exception as e:
+                errors.append(f'Task {i + 1} ("{name}"): {str(e)}')
+
+        if created_count > 0:
+            messages.success(request, f'{created_count} task(s) created successfully!')
+            project.update_progress_from_tasks()
+
+        for error in errors:
+            messages.error(request, error)
+
+        if created_count > 0 and not errors:
+            return redirect('task_list')
+
+        return redirect('bulk_task_create')
+
+
+class StaffListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    """List view for staff members only (non-client users)"""
+    model = CustomUser
+    template_name = 'estate/users/staff_list.html'
+    context_object_name = 'staff_members'
+    permission_required = 'auth.view_user'
+    paginate_by = 20
+
+    def get_queryset(self):
+        queryset = CustomUser.objects.filter(
+            is_active=True,
+            is_client=False
+        ).select_related('position')
+
+        search = self.request.GET.get('search')
+        department = self.request.GET.get('department')
+        is_active_employee = self.request.GET.get('is_active_employee')
+        start_date_from = self.request.GET.get('start_date_from')
+        start_date_to = self.request.GET.get('start_date_to')
+
+        if search:
+            queryset = queryset.filter(
+                Q(first_name__icontains=search) |
+                Q(last_name__icontains=search) |
+                Q(email__icontains=search) |
+                Q(contact__icontains=search) |
+                Q(username__icontains=search)
+            )
+
+        if department and department != 'all':
+            queryset = queryset.filter(position__department__icontains=department)
+
+        if is_active_employee:
+            if is_active_employee == 'active':
+                queryset = queryset.filter(is_active_employee=True)
+            elif is_active_employee == 'inactive':
+                queryset = queryset.filter(is_active_employee=False)
+
+        if start_date_from:
+            queryset = queryset.filter(start_date__gte=start_date_from)
+        if start_date_to:
+            queryset = queryset.filter(start_date__lte=start_date_to)
+
+        return queryset.order_by('first_name', 'last_name')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from django.contrib.auth.models import Group
+
+        queryset = self.get_queryset()
+        context['total_staff'] = queryset.count()
+        context['active_employees'] = queryset.filter(is_active_employee=True).count()
+        context['sales_staff'] = queryset.filter(is_sales=True).count()
+
+        try:
+            manager_group = Group.objects.get(name='Manager')
+            context['manager_count'] = manager_group.customuser_set.filter(
+                is_active=True, is_client=False
+            ).count()
+        except Group.DoesNotExist:
+            context['manager_count'] = 0
+
+        context['departments'] = Position.objects.filter(
+            is_active=True,
+            department__isnull=False
+        ).values_list('department', flat=True).distinct()
+
+        context['search_value'] = self.request.GET.get('search', '')
+        context['department_value'] = self.request.GET.get('department', 'all')
+        context['is_active_employee_value'] = self.request.GET.get('is_active_employee', '')
+
+        return context

@@ -45,6 +45,7 @@
             width: 100%;
             max-width: 1200px;
             margin: 0 auto;
+            position: relative;
         }
 
         .auth-card {
@@ -351,6 +352,91 @@
             color: var(--dark-bg);
         }
 
+        /* Back to Home Button Styles */
+        .back-to-home {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .back-to-home a {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid var(--golden);
+            border-radius: 50px;
+            color: var(--dark-bg);
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .back-to-home a i {
+            color: var(--golden-dark);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .back-to-home a:hover {
+            background: var(--golden-gradient);
+            border-color: var(--golden-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.3);
+            color: var(--dark-bg);
+        }
+
+        .back-to-home a:hover i {
+            color: var(--dark-bg);
+            transform: translateX(-3px);
+        }
+
+        .back-to-home a:active {
+            transform: translateY(0);
+        }
+
+        /* Home Link in Footer */
+        .home-link {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px !important;
+            background: linear-gradient(135deg, #f8f9fc 0%, #e9ecef 100%);
+            border-radius: 50px;
+            color: var(--dark-bg) !important;
+            font-size: 0.95rem;
+            font-weight: 500 !important;
+            transition: all 0.3s ease;
+            border: 1px solid var(--golden);
+        }
+
+        .home-link i {
+            color: var(--golden-dark);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .home-link:hover {
+            background: var(--golden-gradient);
+            border-color: var(--golden-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.2);
+            text-decoration: none !important;
+        }
+
+        .home-link:hover i {
+            color: var(--dark-bg);
+            transform: scale(1.1);
+        }
+
+        .home-link:active {
+            transform: translateY(0);
+        }
+
         /* Responsive Design */
         @media (max-width: 992px) {
             .auth-card {
@@ -372,6 +458,16 @@
             .welcome-text h2 {
                 font-size: 2rem;
             }
+
+            .back-to-home {
+                top: 15px;
+                right: 15px;
+            }
+            
+            .back-to-home a {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
         }
 
         @media (max-width: 576px) {
@@ -389,6 +485,18 @@
 
             .brand-logo h1 {
                 font-size: 1.8rem;
+            }
+
+            .back-to-home {
+                position: relative;
+                top: 0;
+                right: 0;
+                margin-bottom: 20px;
+                text-align: right;
+            }
+            
+            .back-to-home a {
+                display: inline-flex;
             }
         }
 
@@ -425,27 +533,6 @@
             font-size: 0.9rem;
             color: #666;
         }
-
-        /* Back to home link */
-        .back-to-home {
-            position: absolute;
-            top: 30px;
-            right: 30px;
-            z-index: 100;
-        }
-
-        .back-to-home a {
-            color: var(--golden);
-            text-decoration: none;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .back-to-home a:hover {
-            color: var(--golden-light);
-        }
     </style>
 
     {% block extra_css %}{% endblock %}
@@ -479,10 +566,6 @@
                         <li><i class="fas fa-check-circle"></i> Team Collaboration</li>
                         <li><i class="fas fa-check-circle"></i> Real-time Reports</li>
                     </ul>
-                </div>
-
-                <div class="mt-5">
-                    <p class="text-muted">"The best investment on earth is earth." - Louis Glickman</p>
                 </div>
             </div>
 

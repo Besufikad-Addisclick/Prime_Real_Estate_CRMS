@@ -5,8 +5,53 @@ from django.utils.html import format_html
 from django.urls import reverse
 from .models import (
     CustomUser, Project, ProjectTask, TaskList, TaskTemplate,
-    ProjectDocument, ProjectPhoto, Country, City, Area, CommissionType
+    ProjectDocument, ProjectPhoto, Country, City, Area, CommissionType, UnitType, PaymentPlan, Position
 )
+
+
+# ==================== POSITION ADMIN ====================
+@admin.register(Position)
+class PositionAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'department', 'level', 'is_active', 'get_salary_range', 'employee_count')
+    list_filter = ('is_active', 'department', 'level')
+    search_fields = ('name', 'code', 'description', 'department')
+    list_editable = ('level', 'is_active')
+    ordering = ('level', 'name')
+    list_select_related = ()
+    
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'code', 'description', 'department')
+        }),
+        ('Hierarchy & Status', {
+            'fields': ('level', 'is_active')
+        }),
+        ('Salary Information', {
+            'fields': ('base_salary_range_min', 'base_salary_range_max'),
+            'description': 'Optional salary range for this position'
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    readonly_fields = ('created_at', 'updated_at', 'get_salary_range')
+    
+    def get_salary_range(self, obj):
+        """Display formatted salary range"""
+        return obj.get_salary_range_display()
+    get_salary_range.short_description = 'Salary Range'
+    
+    def employee_count(self, obj):
+        """Count employees with this position"""
+        count = CustomUser.objects.filter(position=obj).count()
+        if count > 0:
+            url = reverse('admin:estate_customuser_changelist')
+            filter_url = f"{url}?position__id__exact={obj.id}"
+            return format_html('<a href="{}">{} employees</a>', filter_url, count)
+        return "0 employees"
+    employee_count.short_description = 'Employees'
 
 
 # ==================== USER MANAGEMENT ====================
@@ -302,6 +347,78 @@ class CommissionTypeAdmin(admin.ModelAdmin):
     list_filter = ('commission_type', 'is_active')
     search_fields = ('name', 'description')
 
+
+class UnitTypeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'is_active', 'unit_count', 'available_count', 'created_at')
+    list_filter = ('is_active', 'created_at')
+    search_fields = ('name', 'code', 'description')
+    list_editable = ('is_active',)
+    ordering = ('name',)
+    date_hierarchy = 'created_at'
+
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'code', 'description', 'is_active')
+        }),
+        ('Statistics', {
+            'fields': ('unit_count_display', 'available_count_display'),
+            'classes': ('collapse',)
+        }),
+    )
+
+    readonly_fields = ('unit_count_display', 'available_count_display')
+
+    # Custom method displays for admin
+    def unit_count_display(self, obj):
+        count = obj.unit_count()
+        url = reverse('admin:estate_projectunit_changelist')
+        filter_url = f"{url}?unit_type_ref__id__exact={obj.id}"
+        return format_html('<a href="{}">{} units</a>', filter_url, count)
+
+    unit_count_display.short_description = 'Total Units'
+
+    def available_count_display(self, obj):
+        count = obj.available_count()
+        url = reverse('admin:estate_projectunit_changelist')
+        filter_url = f"{url}?unit_type_ref__id__exact={obj.id}&status__exact=available"
+        return format_html('<a href="{}">{} available</a>', filter_url, count)
+
+    available_count_display.short_description = 'Available Units'
+
+    # For list display (not clickable links)
+    def unit_count(self, obj):
+        return obj.unit_count()
+
+    unit_count.short_description = 'Total Units'
+
+    def available_count(self, obj):
+        return obj.available_count()
+
+    available_count.short_description = 'Available'
+
+    def get_queryset(self, request):
+        # Optimize query by annotating counts if you prefer
+        qs = super().get_queryset(request)
+        return qs
+
+
+# ==================== PAYMENT PLAN ADMIN ====================
+@admin.register(PaymentPlan)
+class PaymentPlanAdmin(admin.ModelAdmin):
+    list_display = ('name', 'get_percentage_display', 'is_active')
+    list_filter = ('is_active', 'percentage')
+    search_fields = ('name', 'percentage')
+    list_editable = ('is_active',)
+
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'percentage', 'description')
+        }),
+        ('Status', {
+            'fields': ('is_active',)
+        }),
+    )
+
 # ==================== REGISTER ALL MODELS ====================
 # User Management
 admin.site.register(CustomUser, CustomUserAdmin)
@@ -325,4 +442,4 @@ admin.site.register(ProjectPhoto, ProjectPhotoAdmin)
 admin.site.site_header = "EstatePro Administration"
 admin.site.site_title = "EstatePro Admin Portal"
 admin.site.index_title = "Welcome to EstatePro Real Estate Management System"
-
+admin.site.register(UnitType, UnitTypeAdmin)

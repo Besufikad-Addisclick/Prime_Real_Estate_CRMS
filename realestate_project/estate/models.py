@@ -95,6 +95,7 @@ class CustomUser(AbstractUser):
     # Contact Information
     secondary_phone = models.CharField(max_length=20, blank=True, null=True, verbose_name="Secondary Phone")
     whatsapp_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="WhatsApp Number")
+    telegram_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="Telegram Phone Number")
 
     # Address Information
     address_line1 = models.CharField(max_length=200, blank=True, null=True, verbose_name="Address Line 1")
@@ -549,7 +550,7 @@ class Project(models.Model):
         total = self.tasks.aggregate(
             total=models.Sum('planned_man_hours')
         )['total'] or 0
-        return total * 8  # Convert to hourly conversion
+        return total
 
     def get_project_progress_from_tasks(self):
         """Calculate project progress based on task weights and completions"""
@@ -625,6 +626,18 @@ class Project(models.Model):
             'budget_allocated': self.allocated_budget,
             'budget_remaining': self.allocated_budget - self.spent_budget
         }
+
+    def get_task_count(self):
+        """Get total number of tasks for this project"""
+        return self.tasks.count()
+    
+    def get_completed_percentage(self):
+        """Get percentage of completed tasks for this project"""
+        total_tasks = self.get_task_count()
+        if total_tasks == 0:
+            return 0
+        completed_tasks = self.tasks.filter(status='completed').count()
+        return (completed_tasks / total_tasks) * 100
 
 
 
@@ -2012,19 +2025,83 @@ class ProjectTask(models.Model):
         return f"{self.project.code} - {self.name}"
 
     def save(self, *args, **kwargs):
-        """Override save to calculate and store weight percentage"""
+        """Override save to calculate and store weight percentage and planned man-hours"""
+        # Auto-calculate planned man-hours based on working days (excluding Sundays)
+        self.planned_man_hours = self._calculate_planned_man_hours()
+        
         # Calculate weight percentage
         self.weight_percentage = self._calculate_weight_percentage()
 
         super().save(*args, **kwargs)
+        
+        # After saving, update all task weights in this project to ensure consistency
+        # Use update_fields to avoid triggering save() again
+        self._update_all_task_weights()
+
+    def _update_all_task_weights(self):
+        """Update weight percentages for all tasks in this project"""
+        # Get all tasks in this project (excluding the current one to avoid recursion)
+        tasks = self.project.tasks.exclude(pk=self.pk)
+        total_hours = self.project.get_total_planned_hours()
+        
+        if total_hours > 0:
+            for task in tasks:
+                task.weight_percentage = (task.planned_man_hours / total_hours) * 100
+                # Use update_fields to avoid triggering save() method again
+                super(ProjectTask, task).save(update_fields=['weight_percentage'])
 
 
     def _calculate_weight_percentage(self):
-        """Calculate task weight percentage"""
+        """Calculate task weight percentage based on planned man-hours"""
+        # Get total planned hours for the project
         total_project_hours = self.project.get_total_planned_hours()
-        if total_project_hours > 0:
-            return (self.hourly_conversion / total_project_hours) * 100
+        
+        # If this is a new task (not yet saved), add its hours to the total
+        if not self.pk and self.planned_man_hours:
+            total_project_hours += self.planned_man_hours
+        
+        if total_project_hours > 0 and self.planned_man_hours:
+            return (self.planned_man_hours / total_project_hours) * 100
         return 0
+
+    def _calculate_planned_man_hours(self):
+        """Calculate planned man-hours based on start and end dates (excluding Sundays)"""
+        from datetime import timedelta
+        
+        if not self.start_date or not self.expected_completion_date:
+            return Decimal('0')
+        
+        # Convert string dates to date objects if needed
+        if isinstance(self.start_date, str):
+            try:
+                start_date = datetime.strptime(self.start_date, '%Y-%m-%d').date()
+            except ValueError:
+                return Decimal('0')
+        else:
+            start_date = self.start_date
+            
+        if isinstance(self.expected_completion_date, str):
+            try:
+                end_date = datetime.strptime(self.expected_completion_date, '%Y-%m-%d').date()
+            except ValueError:
+                return Decimal('0')
+        else:
+            end_date = self.expected_completion_date
+        
+        # Ensure end date is after start date
+        if end_date < start_date:
+            return Decimal('0')
+        
+        total_hours = Decimal('0')
+        current_date = start_date
+        
+        while current_date <= end_date:
+            # Exclude Sundays (weekday() == 6)
+            if current_date.weekday() != 6:  # 6 = Sunday
+                total_hours += Decimal('8')  # 8 working hours per day
+            current_date += timedelta(days=1)
+        
+        return total_hours
 
     @property
     def total_expenses(self):
@@ -2419,10 +2496,10 @@ class ManualPaymentRequest(models.Model):
     collection_notes = models.TextField(blank=True)
     receipt_image = models.ImageField(upload_to='manual_payment_receipts/', null=True, blank=True)
 
-    # Email notifications
+    # Email tracking
     email_sent = models.BooleanField(default=False)
     email_sent_date = models.DateTimeField(null=True, blank=True)
-    reminder_sent = models.BooleanField(default=False)
+    email_error = models.TextField(blank=True, null=True)
 
     # Created/Updated
     created_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True,
@@ -2478,6 +2555,7 @@ class ManualPaymentRequest(models.Model):
         from django.conf import settings
         from django.utils import timezone
         from datetime import datetime
+        from .telegram_service import telegram_service
 
         try:
             # Simple context
@@ -2508,6 +2586,28 @@ class ManualPaymentRequest(models.Model):
                 fail_silently=True,
             )
 
+            # Send Telegram notification
+            # telegram_success = True
+            # telegram_message = "Telegram sent successfully"
+            
+            # try:
+            #     telegram_success, telegram_message = telegram_service.send_payment_request(
+            #         self.client, 
+            #         self
+            #     )
+                
+            #     if telegram_success:
+            #         self.telegram_sent = True
+            #         self.telegram_sent_date = timezone.now()
+            #         self.telegram_error = None
+            #     else:
+            #         self.telegram_error = telegram_message
+                    
+            # except Exception as e:
+            #     telegram_success = False
+            #     telegram_message = f"Telegram error: {str(e)}"
+            #     self.telegram_error = telegram_message
+
             # Update status
             self.status = 'sent'
             self.email_sent = True
@@ -2515,10 +2615,16 @@ class ManualPaymentRequest(models.Model):
             self.sent_at = timezone.now()
             self.save()
 
+            # Log results
+            if email_success:
+                print(f"Payment request {self.reference_number}: Email sent successfully")
+            else:
+                print(f"Payment request {self.reference_number}: Email failed: {email_error or 'Unknown error'}")
+
             return True
 
         except Exception as e:
-            print(f"Error sending email: {e}")
+            print(f"Error sending payment request {self.reference_number}: {str(e)}")
             return False
 
     def mark_as_collected(self, collected_amount=None, collected_date=None, notes='', receipt=None):
@@ -3184,8 +3290,8 @@ class SalesTeam(models.Model):
     )
 
     # Team performance metrics
-    target_sales = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    achieved_sales = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    target_sales_units = models.PositiveIntegerField(default=0, help_text="Target number of units to sell")
+    achieved_sales_units = models.PositiveIntegerField(default=0, help_text="Number of units actually sold")
     success_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     # Status
@@ -3217,8 +3323,8 @@ class SalesTeam(models.Model):
                 self.code = "TEAM_001"
 
         # Calculate success rate
-        if self.target_sales > 0:
-            self.success_rate = (self.achieved_sales / self.target_sales) * 100
+        if self.target_sales_units > 0:
+            self.success_rate = (self.achieved_sales_units / self.target_sales_units) * 100
 
         super().save(*args, **kwargs)
 
@@ -3326,8 +3432,6 @@ class TeamProjectAssignment(models.Model):
     # Performance tracking
     target_units = models.PositiveIntegerField(default=0)
     units_sold = models.PositiveIntegerField(default=0)
-    target_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    achieved_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     # Metadata
     created_at = models.DateTimeField(auto_now_add=True)
@@ -3352,13 +3456,6 @@ class TeamProjectAssignment(models.Model):
         """Calculate progress percentage"""
         if self.target_units > 0:
             return (self.units_sold / self.target_units) * 100
-        return 0
-
-    @property
-    def value_progress_percentage(self):
-        """Calculate value progress percentage"""
-        if self.target_value > 0:
-            return (self.achieved_value / self.target_value) * 100
         return 0
 
     @property
@@ -3387,17 +3484,6 @@ class TeamProjectAssignment(models.Model):
         elif self.progress_percentage >= 80:
             return 'info'
         elif self.progress_percentage >= 60:
-            return 'warning'
-        else:
-            return 'danger'
-
-    def get_value_progress_color(self):
-        """Get value progress color"""
-        if self.value_progress_percentage >= 100:
-            return 'success'
-        elif self.value_progress_percentage >= 80:
-            return 'info'
-        elif self.value_progress_percentage >= 60:
             return 'warning'
         else:
             return 'danger'
@@ -3542,6 +3628,7 @@ class SalesLead(models.Model):
     created_date = models.DateTimeField(auto_now_add=True)
     assigned_date = models.DateTimeField(null=True, blank=True)
     follow_up_date = models.DateField(null=True, blank=True)
+    lead_due_date = models.DateField(null=True, blank=True, help_text="Due date for lead follow-up")
     converted_date = models.DateTimeField(null=True, blank=True)
 
     # Conversion Tracking

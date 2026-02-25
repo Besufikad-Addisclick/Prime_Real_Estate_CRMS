@@ -61,7 +61,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Target Sales</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_target_sales|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">{{ total_target_sales|intcomma }} units</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-bullseye"></i>
@@ -77,7 +77,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="stats-label">Achieved Sales</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_achieved_sales|floatformat:2|intcomma }}</h3>
+                        <h3 class="stats-value mb-0">{{ total_achieved_sales|intcomma }} units</h3>
                     </div>
                     <div class="icon-circle">
                         <i class="fas fa-chart-line"></i>
@@ -216,7 +216,7 @@
                                 <div class="me-3">
                                     <div class="progress" style="width: 80px; height: 20px;">
                                         <div class="progress-bar bg-{{ team.get_performance_color }}"
-                                             style="width: {{ team.success_rate }}%"
+                                             style="width: {{ team.success_rate }}%;"
                                              role="progressbar">
                                         </div>
                                     </div>
@@ -237,10 +237,10 @@
                         </td>
                         <td>
                             <small class="d-block">
-                                Target: <strong>ETB {{ team.target_sales|floatformat:2|intcomma }}</strong>
+                                Target: <strong>{{ team.target_sales_units|intcomma }} units</strong>
                             </small>
                             <small class="d-block">
-                                Achieved: <strong>ETB {{ team.achieved_sales|floatformat:2|intcomma }}</strong>
+                                Achieved: <strong>{{ team.achieved_sales_units|intcomma }} units</strong>
                             </small>
                             <small class="d-block">
                                 Units Sold: <strong>{{ team.total_units_sold }}</strong>

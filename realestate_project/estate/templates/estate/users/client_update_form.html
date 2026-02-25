@@ -1,0 +1,1227 @@
+{% extends 'estate/base.html' %}
+
+{% block title %}Update Client - Real Estate Management System{% endblock %}
+{% block page_title %}Update Client: {{ client.get_full_name }}{% endblock %}
+{% block page_subtitle %}Edit client information{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'client_list' %}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Clients
+</a>
+{% if client.pk %}
+<a href="#" class="btn btn-outline-info ms-2" data-bs-toggle="modal" data-bs-target="#viewDetailsModal">
+    <i class="fas fa-eye me-1"></i> View Details
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Client Update Card -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0"><i class="fas fa-user-edit me-2 text-golden"></i>Update Client Information</h5>
+                        <small class="text-muted">
+                            Client ID: {{ client.pk }} | Registered: {{ client.date_joined|date:"M d, Y" }}
+                        </small>
+                    </div>
+                    <div>
+                        <span class="badge {% if client.client_status == 'active' %}bg-success{% elif client.client_status == 'inactive' %}bg-warning{% elif client.client_status == 'suspended' %}bg-danger{% else %}bg-secondary{% endif %} me-2">
+                            {{ client.get_client_status_display|default:"Active" }}
+                        </span>
+                        <span class="badge bg-info">
+                            {{ client.get_client_category_display|default:"Individual" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Client ID and Status (Readonly) -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label fw-semibold">Client ID</label>
+                                <input type="text" class="form-control bg-light" value="{{ client.pk }}" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label fw-semibold">Referral Code</label>
+                                <input type="text" class="form-control bg-light" value="{{ client.referral_code|default:'Not set' }}" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label fw-semibold">Date Joined</label>
+                                <input type="text" class="form-control bg-light" value="{{ client.date_joined|date:'M d, Y' }}" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label fw-semibold">Last Login</label>
+                                <input type="text" class="form-control bg-light" value="{{ client.last_login|date:'M d, Y'|default:'Never' }}" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Picture -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="text-center mb-3">
+                                <div id="profilePreview" class="mx-auto mb-3" style="width: 150px; height: 150px; border-radius: 50%; overflow: hidden; background: #f8f9fa; border: 3px solid var(--golden-primary); display: flex; align-items: center; justify-content: center;">
+                                    {% if client.profile_picture %}
+                                        <img src="{{ client.profile_picture.url }}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">
+                                    {% else %}
+                                        <i class="fas fa-user fa-4x text-muted"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="mb-3">
+                                    <label for="{{ form.profile_picture.id_for_label }}" class="btn btn-outline-golden">
+                                        <i class="fas fa-camera me-1"></i> Change Profile Picture
+                                    </label>
+                                    {{ form.profile_picture }}
+                                    <div class="form-text mt-2">{{ form.profile_picture.help_text }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Instructions Bar -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-warning alert-dismissible fade show mb-0" id="instructionsBar" role="alert" style="padding: 8px 15px;">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4">
+                                        <small class="d-flex align-items-center">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            <strong>Partial Updates:</strong> Update only the fields you want to change
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="d-flex align-items-center">
+                                            <i class="fas fa-save me-2"></i>
+                                            <strong>Save Changes:</strong> Only changed fields will be updated
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="d-flex align-items-center">
+                                            <i class="fas fa-history me-2"></i>
+                                            <strong>Leave Blank:</strong> Fields left blank will not be changed
+                                        </small>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="font-size: 10px; padding: 5px;"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab Navigation -->
+                    <ul class="nav nav-tabs mb-4" id="clientTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab">
+                                <i class="fas fa-user me-1"></i> Basic Info
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab">
+                                <i class="fas fa-address-book me-1"></i> Contact & Address
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="identification-tab" data-bs-toggle="tab" data-bs-target="#identification" type="button" role="tab">
+                                <i class="fas fa-passport me-1"></i> Identification
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="management-tab" data-bs-toggle="tab" data-bs-target="#management" type="button" role="tab">
+                                <i class="fas fa-cog me-1"></i> Client Management
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents" type="button" role="tab">
+                                <i class="fas fa-file me-1"></i> Documents
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="clientTabsContent">
+                        <!-- Basic Information Tab -->
+                        <div class="tab-pane fade show active" id="basic" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <!-- Account Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-user-circle me-2"></i>Account Information
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.username.label }}</label>
+                                                    {{ form.username }}
+                                                    <div class="form-text">Current: {{ client.username }}</div>
+                                                    {% if form.username.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.username.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.email.label }}</label>
+                                                    {{ form.email }}
+                                                    <div class="form-text">Current: {{ client.email|default:"Not set" }}</div>
+                                                    {% if form.email.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.email.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Personal Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-id-card me-2"></i>Personal Information
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.first_name.label }}</label>
+                                                    {{ form.first_name }}
+                                                    <div class="form-text">Current: {{ client.first_name }}</div>
+                                                    {% if form.first_name.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.first_name.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.last_name.label }}</label>
+                                                    {{ form.last_name }}
+                                                    <div class="form-text">Current: {{ client.last_name }}</div>
+                                                    {% if form.last_name.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.last_name.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.grand_father_name.label }}</label>
+                                                    {{ form.grand_father_name }}
+                                                    <div class="form-text">Current: {{ client.grand_father_name|default:"Not set" }}</div>
+                                                    {% if form.grand_father_name.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.grand_father_name.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.gender.label }}</label>
+                                                    {{ form.gender }}
+                                                    <div class="form-text">Current: {{ client.get_gender_display|default:"Not set" }}</div>
+                                                    {% if form.gender.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.gender.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.date_of_birth.label }}</label>
+                                                    {{ form.date_of_birth }}
+                                                    <div class="form-text">Current: {{ client.date_of_birth|date:"M d, Y"|default:"Not set" }}</div>
+                                                    {% if form.date_of_birth.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.date_of_birth.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <!-- Professional Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-briefcase me-2"></i>Professional Information
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.nationality.label }}</label>
+                                                    {{ form.nationality }}
+                                                    <div class="form-text">Current: {{ client.nationality|default:"Not set" }}</div>
+                                                    {% if form.nationality.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.nationality.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.occupation.label }}</label>
+                                                    {{ form.occupation }}
+                                                    <div class="form-text">Current: {{ client.occupation|default:"Not set" }}</div>
+                                                    {% if form.occupation.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.occupation.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.employer.label }}</label>
+                                                    {{ form.employer }}
+                                                    <div class="form-text">Current: {{ client.employer|default:"Not set" }}</div>
+                                                    {% if form.employer.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.employer.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.preferred_contact_method.label }}</label>
+                                                    {{ form.preferred_contact_method }}
+                                                    <div class="form-text">Current: {{ client.get_preferred_contact_method_display|default:"Not set" }}</div>
+                                                    {% if form.preferred_contact_method.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.preferred_contact_method.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Referral Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-handshake me-2"></i>Referral Information
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.referred_by.label }}</label>
+                                                    {{ form.referred_by }}
+                                                    <div class="form-text">
+                                                        Current:
+                                                        {% if client.referred_by %}
+                                                            {{ client.referred_by.get_full_name }}
+                                                        {% else %}
+                                                            Not referred
+                                                        {% endif %}
+                                                    </div>
+                                                    {% if form.referred_by.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.referred_by.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact & Address Tab -->
+                        <div class="tab-pane fade" id="contact" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <!-- Contact Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-phone me-2"></i>Contact Information
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.contact.label }}</label>
+                                                    {{ form.contact }}
+                                                    <div class="form-text">Current: {{ client.contact|default:"Not set" }}</div>
+                                                    {% if form.contact.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.contact.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.secondary_phone.label }}</label>
+                                                    {{ form.secondary_phone }}
+                                                    <div class="form-text">Current: {{ client.secondary_phone|default:"Not set" }}</div>
+                                                    {% if form.secondary_phone.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.secondary_phone.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.whatsapp_number.label }}</label>
+                                                    {{ form.whatsapp_number }}
+                                                    <div class="form-text">Current: {{ client.whatsapp_number|default:"Not set" }}</div>
+                                                    {% if form.whatsapp_number.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.whatsapp_number.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <!-- Address Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-home me-2"></i>Address Information
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.address_line1.label }}</label>
+                                                    {{ form.address_line1 }}
+                                                    <div class="form-text">Current: {{ client.address_line1|default:"Not set" }}</div>
+                                                    {% if form.address_line1.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.address_line1.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.address_line2.label }}</label>
+                                                    {{ form.address_line2 }}
+                                                    <div class="form-text">Current: {{ client.address_line2|default:"Not set" }}</div>
+                                                    {% if form.address_line2.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.address_line2.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.city.label }}</label>
+                                                    {{ form.city }}
+                                                    <div class="form-text">Current: {{ client.city|default:"Not set" }}</div>
+                                                    {% if form.city.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.city.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.state.label }}</label>
+                                                    {{ form.state }}
+                                                    <div class="form-text">Current: {{ client.state|default:"Not set" }}</div>
+                                                    {% if form.state.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.state.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.postal_code.label }}</label>
+                                                    {{ form.postal_code }}
+                                                    <div class="form-text">Current: {{ client.postal_code|default:"Not set" }}</div>
+                                                    {% if form.postal_code.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.postal_code.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.country.label }}</label>
+                                                    {{ form.country }}
+                                                    <div class="form-text">Current: {{ client.country|default:"Not set" }}</div>
+                                                    {% if form.country.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.country.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Identification Tab -->
+                        <div class="tab-pane fade" id="identification" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <!-- Identification Details -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-passport me-2"></i>Identification Details
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.id_type.label }}</label>
+                                                    {{ form.id_type }}
+                                                    <div class="form-text">Current: {{ client.get_id_type_display|default:"Not set" }}</div>
+                                                    {% if form.id_type.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.id_type.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.id_number.label }}</label>
+                                                    {{ form.id_number }}
+                                                    <div class="form-text">Current: {{ client.id_number|default:"Not set" }}</div>
+                                                    {% if form.id_number.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.id_number.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.id_expiry_date.label }}</label>
+                                                    {{ form.id_expiry_date }}
+                                                    <div class="form-text">Current: {{ client.id_expiry_date|date:"M d, Y"|default:"Not set" }}</div>
+                                                    {% if form.id_expiry_date.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.id_expiry_date.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <!-- Current Documents -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-file-alt me-2"></i>Current Documents
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">Current ID Document</label>
+                                                    {% if client.id_document %}
+                                                        <div class="d-flex align-items-center">
+                                                            <i class="fas fa-file-pdf text-danger me-2"></i>
+                                                            <a href="{{ client.id_document.url }}" target="_blank" class="text-decoration-none">
+                                                                View ID Document
+                                                            </a>
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="text-muted">No ID document uploaded</div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.id_document.label }}</label>
+                                                    {{ form.id_document }}
+                                                    <div class="form-text">{{ form.id_document.help_text }}</div>
+                                                    {% if form.id_document.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.id_document.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Client Management Tab -->
+                        <div class="tab-pane fade" id="management" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <!-- Client Status -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-user-tag me-2"></i>Client Status
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.client_category.label }}</label>
+                                                    {{ form.client_category }}
+                                                    <div class="form-text">Current: {{ client.get_client_category_display|default:"Individual" }}</div>
+                                                    {% if form.client_category.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.client_category.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.client_status.label }}</label>
+                                                    {{ form.client_status }}
+                                                    <div class="form-text">Current: {{ client.get_client_status_display|default:"Active" }}</div>
+                                                    {% if form.client_status.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.client_status.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <div class="form-check form-switch">
+                                                        {{ form.is_active }}
+                                                        <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">
+                                                            {{ form.is_active.label }}
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-text">Current: {% if client.is_active %}Active{% else %}Inactive{% endif %}</div>
+                                                    {% if form.is_active.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.is_active.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.client_notes.label }}</label>
+                                                    {{ form.client_notes }}
+                                                    <div class="form-text">
+                                                        Current:
+                                                        {% if client.client_notes %}
+                                                            {{ client.client_notes|truncatechars:50 }}
+                                                        {% else %}
+                                                            No notes
+                                                        {% endif %}
+                                                    </div>
+                                                    {% if form.client_notes.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.client_notes.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <!-- Company Information -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-building me-2"></i>Company Information
+                                            </h6>
+                                            <small class="text-muted">For corporate clients only</small>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.company_name.label }}</label>
+                                                    {{ form.company_name }}
+                                                    <div class="form-text">Current: {{ client.company_name|default:"Not set" }}</div>
+                                                    {% if form.company_name.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.company_name.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.company_registration_number.label }}</label>
+                                                    {{ form.company_registration_number }}
+                                                    <div class="form-text">Current: {{ client.company_registration_number|default:"Not set" }}</div>
+                                                    {% if form.company_registration_number.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.company_registration_number.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.company_tax_number.label }}</label>
+                                                    {{ form.company_tax_number }}
+                                                    <div class="form-text">Current: {{ client.company_tax_number|default:"Not set" }}</div>
+                                                    {% if form.company_tax_number.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.company_tax_number.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">{{ form.company_website.label }}</label>
+                                                    {{ form.company_website }}
+                                                    <div class="form-text">Current: {{ client.company_website|default:"Not set" }}</div>
+                                                    {% if form.company_website.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.company_website.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Documents Tab -->
+                        <div class="tab-pane fade" id="documents" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <!-- Current Documents -->
+                                    <div class="card border mb-4">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-file-archive me-2"></i>Current Documents
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">Client Contract</label>
+                                                    {% if client.client_contract %}
+                                                        <div class="d-flex align-items-center mb-2">
+                                                            <i class="fas fa-file-contract text-primary me-2"></i>
+                                                            <a href="{{ client.client_contract.url }}" target="_blank" class="text-decoration-none">
+                                                                View Contract
+                                                            </a>
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="text-muted mb-2">No contract uploaded</div>
+                                                    {% endif %}
+                                                    {{ form.client_contract }}
+                                                    <div class="form-text">{{ form.client_contract.help_text }}</div>
+                                                    {% if form.client_contract.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.client_contract.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label fw-semibold">Other Documents</label>
+                                                    {% if client.other_documents %}
+                                                        <div class="d-flex align-items-center mb-2">
+                                                            <i class="fas fa-file-alt text-success me-2"></i>
+                                                            <a href="{{ client.other_documents.url }}" target="_blank" class="text-decoration-none">
+                                                                View Documents
+                                                            </a>
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="text-muted mb-2">No other documents uploaded</div>
+                                                    {% endif %}
+                                                    {{ form.other_documents }}
+                                                    <div class="form-text">{{ form.other_documents.help_text }}</div>
+                                                    {% if form.other_documents.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.other_documents.errors %}
+                                                        {{ error }}
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <!-- Document Management Tips -->
+                                    <div class="card border">
+                                        <div class="card-header bg-light py-2">
+                                            <h6 class="mb-0 text-golden">
+                                                <i class="fas fa-lightbulb me-2"></i>Document Management
+                                            </h6>
+                                        </div>
+                                        <div class="card-body py-2">
+                                            <ul class="list-unstyled mb-0">
+                                                <li class="mb-2">
+                                                    <small>
+                                                        <i class="fas fa-info-circle text-info me-2"></i>
+                                                        <strong>Partial Updates:</strong> Upload only the documents you want to change
+                                                    </small>
+                                                </li>
+                                                <li class="mb-2">
+                                                    <small>
+                                                        <i class="fas fa-file-upload text-warning me-2"></i>
+                                                        <strong>File Replacement:</strong> Uploading a new file will replace the existing one
+                                                    </small>
+                                                </li>
+                                                <li class="mb-2">
+                                                    <small>
+                                                        <i class="fas fa-trash-alt text-danger me-2"></i>
+                                                        <strong>To Remove:</strong> Contact admin to remove existing documents
+                                                    </small>
+                                                </li>
+                                                <li>
+                                                    <small>
+                                                        <i class="fas fa-save text-success me-2"></i>
+                                                        <strong>Save Changes:</strong> Document changes are saved with other updates
+                                                    </small>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <a href="{% url 'client_list' %}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-times me-1"></i> Cancel
+                                    </a>
+                                </div>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-secondary me-2">
+                                        <i class="fas fa-redo me-1"></i> Reset Changes
+                                    </button>
+                                    <button type="submit" class="btn btn-golden">
+                                        <i class="fas fa-save me-1"></i>
+                                        Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Details Modal -->
+<div class="modal fade" id="viewDetailsModal" tabindex="-1" aria-labelledby="viewDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewDetailsModalLabel">Client Details: {{ client.get_full_name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-golden mb-3">Account Information</h6>
+                        <table class="table table-sm">
+                            <tr><th>Username:</th><td>{{ client.username }}</td></tr>
+                            <tr><th>Email:</th><td>{{ client.email|default:"Not set" }}</td></tr>
+                            <tr><th>Date Joined:</th><td>{{ client.date_joined|date:"M d, Y" }}</td></tr>
+                            <tr><th>Last Login:</th><td>{{ client.last_login|date:"M d, Y"|default:"Never" }}</td></tr>
+                            <tr><th>Account Active:</th><td>{% if client.is_active %}Yes{% else %}No{% endif %}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-golden mb-3">Client Information</h6>
+                        <table class="table table-sm">
+                            <tr><th>Client Status:</th><td>{{ client.get_client_status_display|default:"Active" }}</td></tr>
+                            <tr><th>Client Category:</th><td>{{ client.get_client_category_display|default:"Individual" }}</td></tr>
+                            <tr><th>Referral Code:</th><td>{{ client.referral_code|default:"Not set" }}</td></tr>
+                            <tr><th>Referred By:</th><td>{{ client.referred_by.get_full_name|default:"Not referred" }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6 class="text-golden mb-3">Contact Information</h6>
+                        <table class="table table-sm">
+                            <tr><th>Phone:</th><td>{{ client.contact|default:"Not set" }}</td></tr>
+                            <tr><th>Secondary Phone:</th><td>{{ client.secondary_phone|default:"Not set" }}</td></tr>
+                            <tr><th>WhatsApp:</th><td>{{ client.whatsapp_number|default:"Not set" }}</td></tr>
+                            <tr><th>Address:</th><td>{{ client.get_full_address|default:"Not set" }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Additional Styles */
+    .card.border {
+        border-color: rgba(255, 215, 0, 0.2) !important;
+    }
+
+    .card-header.bg-light {
+        background-color: rgba(255, 215, 0, 0.05) !important;
+        border-bottom: 1px solid rgba(255, 215, 0, 0.1) !important;
+    }
+
+    .form-label {
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .form-control, .form-select {
+        font-size: 0.9rem;
+    }
+
+    .form-text {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    /* Tab Styling */
+    .nav-tabs .nav-link {
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--golden-primary);
+        border-color: var(--golden-primary);
+        background-color: rgba(255, 215, 0, 0.05);
+    }
+
+    /* Instructions Bar Styling */
+    #instructionsBar {
+        background-color: rgba(255, 193, 7, 0.1) !important;
+        border-color: rgba(255, 193, 7, 0.2) !important;
+        border-left: 4px solid var(--golden-primary) !important;
+        font-size: 0.85rem;
+        margin-bottom: 20px !important;
+    }
+
+    #instructionsBar .row {
+        align-items: center;
+    }
+
+    #instructionsBar small {
+        font-size: 0.8rem;
+        color: #495057;
+    }
+
+    #instructionsBar i {
+        font-size: 0.9rem;
+        min-width: 16px;
+    }
+
+    .text-golden {
+        color: var(--golden-primary) !important;
+    }
+
+    /* Current value styling */
+    .bg-light[readonly] {
+        background-color: #f8f9fa !important;
+        cursor: not-allowed;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Profile picture preview
+    const profilePictureInput = document.getElementById('{{ form.profile_picture.id_for_label }}');
+    if (profilePictureInput) {
+        profilePictureInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewDiv = document.getElementById('profilePreview');
+                    if (previewDiv) {
+                        previewDiv.innerHTML = '';
+
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.alt = 'Profile Preview';
+                        img.style.width = '100%';
+                        img.style.height = '100%';
+                        img.style.objectFit = 'cover';
+
+                        previewDiv.appendChild(img);
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Tab functionality
+    const tabTriggers = document.querySelectorAll('#clientTabs button[data-bs-toggle="tab"]');
+    tabTriggers.forEach(tabTrigger => {
+        tabTrigger.addEventListener('shown.bs.tab', function (event) {
+            // Save active tab to localStorage
+            localStorage.setItem('activeClientTab', event.target.id);
+        });
+    });
+
+    // Restore active tab from localStorage
+    const activeTabId = localStorage.getItem('activeClientTab');
+    if (activeTabId) {
+        const activeTab = document.getElementById(activeTabId);
+        if (activeTab) {
+            const tab = new bootstrap.Tab(activeTab);
+            tab.show();
+        }
+    }
+
+    // Auto-toggle company fields based on client category
+    const clientCategorySelect = document.getElementById('id_client_category');
+    const companyCard = document.querySelector('.card-header.bg-light .fa-building').closest('.card');
+
+    function toggleCompanyFields() {
+        if (clientCategorySelect && companyCard) {
+            if (clientCategorySelect.value === 'corporate') {
+                companyCard.style.display = 'block';
+            } else {
+                companyCard.style.display = 'none';
+            }
+        }
+    }
+
+    if (clientCategorySelect) {
+        clientCategorySelect.addEventListener('change', toggleCompanyFields);
+        // Initial toggle
+        toggleCompanyFields();
+    }
+
+    // Show/hide ID expiry date based on ID type
+    const idTypeSelect = document.getElementById('id_id_type');
+    const idExpiryField = document.querySelector('label[for="id_id_expiry_date"]').closest('.mb-3');
+
+    function toggleIdExpiry() {
+        if (idTypeSelect && idExpiryField) {
+            if (idTypeSelect.value === 'passport' || idTypeSelect.value === 'drivers_license') {
+                idExpiryField.style.display = 'block';
+            } else {
+                idExpiryField.style.display = 'none';
+            }
+        }
+    }
+
+    if (idTypeSelect) {
+        idTypeSelect.addEventListener('change', toggleIdExpiry);
+        // Initial toggle
+        toggleIdExpiry();
+    }
+
+    // Form validation
+    const form = document.querySelector('form.needs-validation');
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            // Clear previous error highlights
+            const errorElements = form.querySelectorAll('.is-invalid');
+            errorElements.forEach(el => {
+                el.classList.remove('is-invalid');
+            });
+
+            // Remove previous error messages
+            const errorMessages = form.querySelectorAll('.text-danger');
+            errorMessages.forEach(el => {
+                el.remove();
+            });
+
+            let isValid = true;
+
+            // Check required fields (if any become required in future)
+            const requiredFields = form.querySelectorAll('[required]');
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.classList.add('is-invalid');
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    }
+
+    // Reset form button - FIXED VERSION
+    const resetBtn = document.querySelector('button[type="reset"]');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+            // Reset profile preview to original - SIMPLIFIED FIX
+            const previewDiv = document.getElementById('profilePreview');
+            if (previewDiv) {
+                // Just reset to the default icon
+                previewDiv.innerHTML = '<i class="fas fa-user fa-4x text-muted"></i>';
+            }
+
+            // Reset all form validation
+            if (form) {
+                form.classList.remove('was-validated');
+            }
+
+            // Clear file inputs
+            const fileInputs = document.querySelectorAll('input[type="file"]');
+            fileInputs.forEach(input => {
+                input.value = '';
+            });
+        });
+    }
+
+    // Highlight changed fields
+    const formInputs = form.querySelectorAll('input, select, textarea');
+    formInputs.forEach(input => {
+        const originalValue = input.value;
+        input.addEventListener('change', function() {
+            if (this.value !== originalValue) {
+                this.style.borderColor = 'var(--golden-primary)';
+                this.style.boxShadow = '0 0 0 0.2rem rgba(255, 215, 0, 0.25)';
+            } else {
+                this.style.borderColor = '';
+                this.style.boxShadow = '';
+            }
+        });
+    });
+
+    // Save instructions bar state
+    const instructionsBar = document.getElementById('instructionsBar');
+    if (instructionsBar) {
+        const instructionsClosed = localStorage.getItem('clientUpdateInstructionsClosed');
+        if (instructionsClosed === 'true') {
+            instructionsBar.classList.remove('show');
+            instructionsBar.classList.add('d-none');
+        }
+
+        instructionsBar.addEventListener('closed.bs.alert', function () {
+            localStorage.setItem('clientUpdateInstructionsClosed', 'true');
+        });
+
+        if (instructionsClosed === 'true') {
+            const showInstructionsBtn = document.createElement('button');
+            showInstructionsBtn.type = 'button';
+            showInstructionsBtn.className = 'btn btn-sm btn-outline-warning mb-3';
+            showInstructionsBtn.innerHTML = '<i class="fas fa-question-circle me-1"></i> Show Update Instructions';
+            showInstructionsBtn.addEventListener('click', function() {
+                instructionsBar.classList.remove('d-none');
+                instructionsBar.classList.add('show');
+                localStorage.setItem('clientUpdateInstructionsClosed', 'false');
+                this.remove();
+            });
+
+            instructionsBar.parentNode.insertBefore(showInstructionsBtn, instructionsBar);
+        }
+    }
+
+    // Auto-clear date fields when "Not set" is selected
+    const dateFields = form.querySelectorAll('input[type="date"]');
+    dateFields.forEach(field => {
+        field.addEventListener('focus', function() {
+            if (this.value === '') {
+                this.placeholder = 'YYYY-MM-DD';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

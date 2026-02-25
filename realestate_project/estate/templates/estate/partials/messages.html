@@ -1,7 +1,7 @@
 {% if messages %}
 <div class="messages-container mb-4">
     {% for message in messages %}
-    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+    <div class="alert alert-{{ message.tags }} alert-dismissible shadow-sm" role="alert">
         <div class="d-flex align-items-center">
             <div class="flex-shrink-0">
                 {% if message.tags == 'success' %}
@@ -33,24 +33,15 @@
     {% endfor %}
 </div>
 
-<script>
-// Auto-dismiss alerts after 5 seconds
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(function() {
-        const alerts = document.querySelectorAll('.alert');
-        alerts.forEach(alert => {
-            const bsAlert = new bootstrap.Alert(alert);
-            bsAlert.close();
-        });
-    }, 5000);
-});
-</script>
-
 <style>
 .alert {
     border: none;
     border-radius: 10px;
     border-left: 4px solid transparent;
+    opacity: 1 !important;
+    transition: none !important;
+    display: block !important;
+    visibility: visible !important;
 }
 
 .alert-success {
@@ -83,8 +74,25 @@ document.addEventListener('DOMContentLoaded', function() {
     color: var(--dark-bg);
 }
 
+.btn-close {
+    opacity: 0.8;
+    font-size: 1.2rem;
+    padding: 0.5rem;
+    transition: opacity 0.2s;
+}
+
+.btn-close:hover {
+    opacity: 1;
+}
+
 .btn-close:focus {
     box-shadow: 0 0 0 0.2rem rgba(255, 215, 0, 0.25);
+}
+
+/* Prevent auto-hide */
+.alert:not(.show) {
+    display: block !important;
+    opacity: 1 !important;
 }
 </style>
 {% endif %}

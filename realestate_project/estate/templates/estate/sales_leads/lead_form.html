@@ -139,17 +139,6 @@
                                 {{ form.interested_unit_type }}
                             </div>
 
-                            <!-- Budget Range -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Budget Min</label>
-                                {{ form.budget_range_min }}
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Budget Max</label>
-                                {{ form.budget_range_max }}
-                            </div>
-
                             <!-- Requirements -->
                             <div class="col-md-12">
                                 <label class="form-label fw-bold">Requirements & Notes</label>
@@ -181,9 +170,15 @@
                             </div>
 
                             <!-- Follow-up Date -->
-                            <div class="col-md-12">
+                            <div class="col-md-6">
                                 <label class="form-label fw-bold">Follow-up Date</label>
                                 {{ form.follow_up_date }}
+                            </div>
+
+                            <!-- Lead Due Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Lead Due Date</label>
+                                {{ form.lead_due_date }}
                             </div>
                         </div>
                     </div>
@@ -245,6 +240,14 @@
                                 <strong id="summaryFollowup">Not set</strong>
                             </div>
                         </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Lead Due Date</small>
+                            <div class="d-flex justify-content-between">
+                                <span>Due:</span>
+                                <strong id="summaryLeadDueDate">Not set</strong>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -254,12 +257,6 @@
                         <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Tips</h6>
                     </div>
                     <div class="card-body">
-                        <div class="alert alert-info mb-3 py-2">
-                            <small>
-                                <i class="fas fa-info-circle me-1"></i>
-                                <strong>Budget Range:</strong> Helps qualify leads and match with appropriate properties.
-                            </small>
-                        </div>
                         <div class="alert alert-warning mb-3 py-2">
                             <small>
                                 <i class="fas fa-exclamation-triangle me-1"></i>
@@ -329,6 +326,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const assignedToSelect = document.getElementById('assignedToSelect');
     const assignedTeamSelect = document.getElementById('assignedTeamSelect');
     const followUpDateInput = document.getElementById('id_follow_up_date');
+    const leadDueDateInput = document.getElementById('id_lead_due_date');
 
     // Summary elements
     const summaryName = document.getElementById('summaryName');
@@ -339,6 +337,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const summaryAgent = document.getElementById('summaryAgent');
     const summaryTeam = document.getElementById('summaryTeam');
     const summaryFollowup = document.getElementById('summaryFollowup');
+    const summaryLeadDueDate = document.getElementById('summaryLeadDueDate');
 
     // Update summary when inputs change
     function updateSummary() {
@@ -493,24 +492,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Team
         if (assignedTeamSelect && assignedTeamSelect.value) {
-            summaryTeam.textContent = assignedTeamSelect.options[assignedTeamSelect.selectedIndex].text;
-        } else {
-            summaryTeam.textContent = 'Unassigned';
-        }
-
-        // Follow-up Date
-        if (followUpDateInput && followUpDateInput.value) {
-            const date = new Date(followUpDateInput.value);
-            summaryFollowup.textContent = date.toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-            });
-        } else {
-            summaryFollowup.textContent = 'Not set';
-        }
-    }
-
     // Add event listeners to form inputs
     const formInputs = [
         firstNameInput,
@@ -521,7 +502,8 @@ document.addEventListener('DOMContentLoaded', function() {
         prioritySelect,
         assignedToSelect,
         assignedTeamSelect,
-        followUpDateInput
+        followUpDateInput,
+        leadDueDateInput
     ];
 
     formInputs.forEach(input => {
@@ -530,26 +512,6 @@ document.addEventListener('DOMContentLoaded', function() {
             input.addEventListener('input', updateSummary);
         }
     });
-
-    // Add validation for budget range
-    const budgetMinInput = document.getElementById('id_budget_range_min');
-    const budgetMaxInput = document.getElementById('id_budget_range_max');
-
-    if (budgetMinInput && budgetMaxInput) {
-        function validateBudgetRange() {
-            const min = parseFloat(budgetMinInput.value) || 0;
-            const max = parseFloat(budgetMaxInput.value) || 0;
-
-            if (min > 0 && max > 0 && max < min) {
-                budgetMaxInput.setCustomValidity('Maximum budget cannot be less than minimum budget');
-            } else {
-                budgetMaxInput.setCustomValidity('');
-            }
-        }
-
-        budgetMinInput.addEventListener('input', validateBudgetRange);
-        budgetMaxInput.addEventListener('input', validateBudgetRange);
-    }
 
     // Set default follow-up date to tomorrow if not set
     if (followUpDateInput && !followUpDateInput.value) {

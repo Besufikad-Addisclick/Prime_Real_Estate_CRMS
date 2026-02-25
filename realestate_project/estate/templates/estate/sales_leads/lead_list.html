@@ -100,6 +100,41 @@
     </div>
 </div>
 
+<!-- Lead Due Date Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card orange h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Due Today</h6>
+                        <h3 class="stats-value mb-0">{{ due_today_leads|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card red h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="stats-label">Overdue Due</h6>
+                        <h3 class="stats-value mb-0">{{ overdue_due_leads|intcomma }}</h3>
+                    </div>
+                    <div class="icon-circle">
+                        <i class="fas fa-calendar-times"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Status Summary -->
 <div class="row mb-4">
     {% for status in status_distribution %}
@@ -176,6 +211,16 @@
                 <div class="col-md-3">
                     <label class="form-label small text-muted mb-1 d-block">Follow-up Date To</label>
                     {{ filter_form.follow_up_date_to }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">Lead Due Date From</label>
+                    {{ filter_form.lead_due_date_from }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">Lead Due Date To</label>
+                    {{ filter_form.lead_due_date_to }}
                 </div>
 
                 <div class="col-md-12">
@@ -272,18 +317,18 @@
     </div>
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table table-hover" id="leadsTable">
+            <table class="table table-sm">
                 <thead>
                     <tr>
-                        <th width="30">
-                            <input type="checkbox" id="selectAll" class="form-check-input">
-                        </th>
+                        <th></th>
+                        <th>#</th>
                         <th>Lead</th>
                         <th>Contact</th>
-                        <th>Project & Requirements</th>
-                        <th>Status & Priority</th>
+                        <th>Interest</th>
+                        <th>Status</th>
                         <th>Assigned To</th>
                         <th>Follow-up</th>
+                        <th>Lead Due Date</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -292,6 +337,9 @@
                     <tr class="{% if lead.is_overdue_for_followup %}table-warning{% endif %}">
                         <td>
                             <input type="checkbox" class="form-check-input lead-checkbox" value="{{ lead.id }}">
+                        </td>
+                        <td>
+                            {{ forloop.counter }}
                         </td>
                         <td>
                             <strong class="d-block">{{ lead.full_name }}</strong>
@@ -389,13 +437,30 @@
                                 No follow-up yet
                                 {% endif %}
                             </small>
-                            {% else %}
-                            <span class="text-muted">Not scheduled</span>
                             {% endif %}
                             <br>
                             <small class="text-muted">
                                 Next: {{ lead.next_action_required }}
                             </small>
+                        </td>
+                        <td>
+                            {% if lead.lead_due_date %}
+                            <small class="d-block">
+                                <i class="fas fa-calendar-check me-1"></i>
+                                Due: {{ lead.lead_due_date|date:"M d, Y" }}
+                            </small>
+                            <small class="text-muted">
+                                {% if lead.lead_due_date == today %}
+                                <strong>Due Today</strong>
+                                {% elif lead.lead_due_date < today %}
+                                <strong class="text-danger">{{ lead.days_until_due }} days overdue</strong>
+                                {% else %}
+                                {{ lead.days_until_due }} days remaining
+                                {% endif %}
+                            </small>
+                            {% else %}
+                            <span class="text-muted">Not scheduled</span>
+                            {% endif %}
                         </td>
                         <td>
                             <div class="btn-group" role="group">
@@ -433,7 +498,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center py-4">
+                        <td colspan="10" class="text-center py-4">
                             <i class="fas fa-users fa-3x text-muted mb-3"></i>
                             <h5>No sales leads found</h5>
                             <p class="text-muted">Try adjusting your filters or add a new lead</p>
@@ -515,6 +580,14 @@
 
 .stats-card.purple {
     background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+}
+
+.stats-card.orange {
+    background: linear-gradient(135deg, #ff8c00 0%, #ff6b00 100%);
+}
+
+.stats-card.red {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
 }
 
 .stats-label {

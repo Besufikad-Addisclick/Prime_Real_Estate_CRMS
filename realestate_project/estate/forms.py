@@ -768,8 +768,8 @@ class ProjectTaskForm(forms.ModelForm):
         model = ProjectTask
         fields = [
             'project', 'name', 'description', 'start_date',
-            'expected_completion_date', 'planned_man_hours', 'completed_hours',
-            'allocated_budget', 'priority', 'status', 'assigned_to', 'payment_trigger'
+            'expected_completion_date', 'completed_hours',
+            'allocated_budget', 'priority', 'status', 'assigned_to'
         ]
         widgets = {
             'project': forms.Select(attrs={'class': 'form-select'}),
@@ -777,11 +777,6 @@ class ProjectTaskForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'expected_completion_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'planned_man_hours': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01',
-                'min': '0'
-            }),
             'completed_hours': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'step': '0.01',
@@ -794,29 +789,34 @@ class ProjectTaskForm(forms.ModelForm):
             'priority': forms.Select(attrs={'class': 'form-select'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
             'assigned_to': forms.Select(attrs={'class': 'form-select'}),
-            'payment_trigger': forms.Select(attrs={'class': 'form-select'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Filter payment triggers based on selected project
-        if 'project' in self.data:
-            try:
-                project_id = int(self.data.get('project'))
-                self.fields['payment_trigger'].queryset = PaymentTriggerTask.objects.filter(
-                    project_id=project_id, is_active=True
-                )
-            except (ValueError, TypeError):
-                pass
-        elif self.instance.pk:
-            self.fields['payment_trigger'].queryset = PaymentTriggerTask.objects.filter(
-                project=self.instance.project, is_active=True
-            )
+        
+        # Filter assigned_to to show only active staff (exclude clients)
+        # is_client=False ensures only staff members appear in dropdown
+        staff_queryset = CustomUser.objects.filter(
+            is_active=True, 
+            is_client=False
+        ).order_by('first_name', 'last_name')
+        
+        # Apply the filtered queryset to the assigned_to field
+        if 'assigned_to' in self.fields:
+            self.fields['assigned_to'].queryset = staff_queryset
+            self.fields['assigned_to'].help_text = 'Select staff member (clients are excluded)'
+            # Override the label_from_instance to show proper names
+            self.fields['assigned_to'].label_from_instance = lambda obj: f"{obj.get_full_name()}" if obj else "Select Staff Member"
+            
+            # If no staff available, set empty label
+            if staff_queryset.count() == 0:
+                self.fields['assigned_to'].empty_label = "No active staff members available"
+            else:
+                self.fields['assigned_to'].empty_label = "Select Staff Member"
 
-        # Add help text
-        self.fields['planned_man_hours'].help_text = 'Planned man-hours for this task'
-        self.fields['completed_hours'].help_text = 'Hours actually completed (for progress calculation)'
-
+        # Add help text for completed_hours
+        if 'completed_hours' in self.fields:
+            self.fields['completed_hours'].help_text = 'Hours actually completed (for progress calculation)'
 
 # Add this to forms.py
 class UnitTypeForm(forms.ModelForm):
@@ -2110,8 +2110,8 @@ class SalesTeamForm(forms.ModelForm):
             'description',
             'team_leader',
             'members',
-            'target_sales',
-            'achieved_sales',
+            'target_sales_units',
+            'achieved_sales_units',
             'is_active'
         ]
         widgets = {
@@ -2133,14 +2133,14 @@ class SalesTeamForm(forms.ModelForm):
                 'id': 'teamMembersSelect',
                 'size': 6
             }),
-            'target_sales': forms.NumberInput(attrs={
+            'target_sales_units': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'step': '0.01',
+                'step': '1',
                 'min': '0'
             }),
-            'achieved_sales': forms.NumberInput(attrs={
+            'achieved_sales_units': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'step': '0.01',
+                'step': '1',
                 'min': '0'
             }),
             'is_active': forms.CheckboxInput(attrs={
@@ -2162,8 +2162,8 @@ class SalesTeamForm(forms.ModelForm):
 
         # Set today's date for performance metrics
         if not self.instance.pk:
-            self.initial['achieved_sales'] = 0
-            self.initial['target_sales'] = 1000000  # Default 1 million
+            self.initial['achieved_sales_units'] = 0
+            self.initial['target_sales_units'] = 100  # Default 100 units
 
     def clean(self):
         cleaned_data = super().clean()
@@ -2175,11 +2175,11 @@ class SalesTeamForm(forms.ModelForm):
             self.add_error('members', 'Team leader cannot be in members list. Remove team leader from members.')
 
         # Check target vs achieved
-        target_sales = cleaned_data.get('target_sales', 0)
-        achieved_sales = cleaned_data.get('achieved_sales', 0)
+        target_sales_units = cleaned_data.get('target_sales_units', 0)
+        achieved_sales_units = cleaned_data.get('achieved_sales_units', 0)
 
-        if achieved_sales > target_sales:
-            self.add_error('achieved_sales', 'Achieved sales cannot exceed target sales')
+        if achieved_sales_units > target_sales_units:
+            self.add_error('achieved_sales_units', 'Achieved sales cannot exceed target sales')
 
         return cleaned_data
 
@@ -2197,8 +2197,6 @@ class TeamProjectAssignmentForm(forms.ModelForm):
             'priority',
             'target_units',
             'units_sold',
-            'target_value',
-            'achieved_value',
             'is_active'
         ]
         widgets = {
@@ -2237,16 +2235,6 @@ class TeamProjectAssignmentForm(forms.ModelForm):
                 'class': 'form-control',
                 'min': '0'
             }),
-            'target_value': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01',
-                'min': '0'
-            }),
-            'achieved_value': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01',
-                'min': '0'
-            }),
             'is_active': forms.CheckboxInput(attrs={
                 'class': 'form-check-input'
             })
@@ -2281,7 +2269,6 @@ class TeamProjectAssignmentForm(forms.ModelForm):
                     project = Project.objects.get(id=project_id)
                     self.initial['project'] = project
                     self.initial['target_units'] = project.number_of_units or 0
-                    self.initial['target_value'] = project.total_project_value or 0
                 except Project.DoesNotExist:
                     pass
 
@@ -2423,12 +2410,11 @@ class SalesLeadForm(forms.ModelForm):
             'priority',
             'interested_in',
             'interested_unit_type',
-            'budget_range_min',
-            'budget_range_max',
             'requirements',
             'assigned_to',
             'assigned_team',
             'follow_up_date',
+            'lead_due_date',
         ]
         widgets = {
             'first_name': forms.TextInput(attrs={
@@ -2470,18 +2456,6 @@ class SalesLeadForm(forms.ModelForm):
                 'class': 'form-select',
                 'id': 'interestedUnitType'
             }),
-            'budget_range_min': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Minimum budget',
-                'step': '0.01',
-                'min': '0'
-            }),
-            'budget_range_max': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Maximum budget',
-                'step': '0.01',
-                'min': '0'
-            }),
             'requirements': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
@@ -2498,6 +2472,11 @@ class SalesLeadForm(forms.ModelForm):
             'follow_up_date': forms.DateInput(attrs={
                 'class': 'form-control',
                 'type': 'date'
+            }),
+            'lead_due_date': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date',
+                'placeholder': 'Select due date'
             }),
         }
 
@@ -2735,6 +2714,22 @@ class SalesLeadFilterForm(forms.Form):
         })
     )
 
+    lead_due_date_from = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={
+            'class': 'form-control',
+            'type': 'date'
+        })
+    )
+
+    lead_due_date_to = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={
+            'class': 'form-control',
+            'type': 'date'
+        })
+    )
+
 
 class LeadConvertForm(forms.Form):
     """Form for converting lead to client"""
@@ -2950,3 +2945,365 @@ class AdminUserUpdateForm(forms.ModelForm):
                 ]
             }
         ]
+
+
+class AddNewClientForm(UserCreationForm):
+    # Add confirm password field
+    password2 = forms.CharField(
+        label="Confirm Password",
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        help_text="Enter the same password as above, for verification."
+    )
+
+    # Terms agreement (optional for admin registration)
+    agree_terms = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Client agrees to terms and conditions"
+    )
+
+    # Add client-specific fields not in the Meta
+    client_category = forms.ChoiceField(
+        choices=[('individual', 'Individual'), ('corporate', 'Corporate'),
+                 ('vip', 'VIP'), ('regular', 'Regular')],
+        initial='individual',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        required=False
+    )
+
+    client_status = forms.ChoiceField(
+        choices=[('active', 'Active'), ('inactive', 'Inactive'),
+                 ('suspended', 'Suspended'), ('blacklisted', 'Blacklisted')],
+        initial='active',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        required=False
+    )
+
+    client_notes = forms.CharField(
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        required=False
+    )
+
+    class Meta:
+        model = CustomUser
+        fields = [
+            # Account Information
+            'username', 'email', 'password1', 'password2',
+
+            # Personal Information
+            'first_name', 'last_name', 'grand_father_name', 'gender',
+
+            # Contact Information
+            'contact', 'secondary_phone', 'whatsapp_number',
+
+            # Address
+            'address_line1', 'address_line2', 'city', 'state',
+            'postal_code', 'country',
+
+            # Client Details
+            'date_of_birth', 'nationality', 'occupation', 'employer',
+
+            # Identification
+            'id_type', 'id_number', 'id_expiry_date',
+
+            # Preferences
+            'preferred_contact_method',
+
+            # Referral
+            'referred_by', 'referral_code',
+
+            # Client-specific fields
+            'client_category', 'client_status', 'client_notes',
+
+            # Company Information (for corporate clients)
+            'company_name', 'company_registration_number', 'company_tax_number', 'company_website',
+
+            # Terms
+            'agree_terms'
+        ]
+        widgets = {
+            'date_of_birth': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'id_expiry_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Choose a username'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'your@email.com'}),
+            'password1': forms.PasswordInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name'}),
+            'grand_father_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Grand Father Name'}),
+            'gender': forms.Select(attrs={'class': 'form-select'}),
+            'contact': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+251 91 234 5678'}),
+            'secondary_phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional'}),
+            'whatsapp_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional'}),
+            'address_line1': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Street Address'}),
+            'address_line2': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Apt, Suite, etc.'}),
+            'city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'City'}),
+            'state': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'State/Province'}),
+            'postal_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Postal Code'}),
+            'country': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Country'}),
+            'nationality': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nationality'}),
+            'occupation': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your Occupation'}),
+            'employer': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Employer/Business'}),
+            'id_type': forms.Select(attrs={'class': 'form-select'}),
+            'id_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ID/Passport Number'}),
+            'preferred_contact_method': forms.Select(attrs={'class': 'form-select'}),
+            'referred_by': forms.Select(attrs={'class': 'form-select'}),
+            'referral_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional'}),
+            'company_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Company Name'}),
+            'company_registration_number': forms.TextInput(
+                attrs={'class': 'form-control', 'placeholder': 'Registration Number'}),
+            'company_tax_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Tax Number'}),
+            'company_website': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}),
+            'client_notes': forms.Textarea(
+                attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Additional notes about the client...'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Set all fields as not required by default except essential ones
+        required_fields = ['username', 'email', 'password1', 'password2', 'first_name', 'last_name']
+        for field in self.fields:
+            if field not in required_fields:
+                self.fields[field].required = False
+
+        # Custom labels and help text
+        self.fields['username'].label = "Username *"
+        self.fields['email'].label = "Email Address *"
+        self.fields['first_name'].label = "First Name *"
+        self.fields['last_name'].label = "Last Name *"
+        self.fields['password1'].label = "Password *"
+        self.fields['password2'].label = "Confirm Password *"
+
+        # Client-specific field labels
+        self.fields['client_category'].label = "Client Category"
+        self.fields['client_status'].label = "Client Status"
+        self.fields['client_notes'].label = "Client Notes"
+
+        # Filter referred_by to only show active clients
+        self.fields['referred_by'].queryset = CustomUser.objects.filter(
+            is_client=True,
+            is_active=True
+        ).order_by('first_name', 'last_name')
+        self.fields['referred_by'].empty_label = "Select if referred by existing client"
+
+        # Add placeholders and help text
+        self.fields['username'].help_text = "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+        self.fields['email'].help_text = "Required. Important notifications will be sent to this email."
+        self.fields['password1'].help_text = "Password must contain at least 8 characters."
+        self.fields['referral_code'].help_text = "Leave blank to generate automatically"
+        self.fields['agree_terms'].help_text = "Check if client agrees to terms and conditions"
+
+        # Remove the confirm password field from UserCreationForm
+        self.fields['password2'].widget.attrs.update({'class': 'form-control'})
+
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get('email')
+        username = cleaned_data.get('username')
+
+        # Check if email already exists
+        if email and CustomUser.objects.filter(email=email).exists():
+            self.add_error('email', 'This email is already registered.')
+
+        # Check if username already exists
+        if username and CustomUser.objects.filter(username=username).exists():
+            self.add_error('username', 'This username is already taken.')
+
+        # Check password match
+        password1 = cleaned_data.get("password1")
+        password2 = cleaned_data.get("password2")
+        if password1 and password2 and password1 != password2:
+            self.add_error('password2', "Passwords don't match")
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        # Call the parent save method to get the user instance
+        user = super().save(commit=False)
+
+        # Set client-specific fields
+        user.is_client = True
+        user.is_active = True  # Auto-activate clients
+
+        # Get client-specific fields from form data
+        user.client_status = self.cleaned_data.get('client_status', 'active')
+        user.client_category = self.cleaned_data.get('client_category', 'individual')
+        user.client_notes = self.cleaned_data.get('client_notes', '')
+
+        # If no username provided, use email as username
+        if not user.username and user.email:
+            user.username = user.email
+
+        # Generate referral code if not provided
+        if not user.referral_code:
+            import uuid
+            user.referral_code = f"CLIENT-{uuid.uuid4().hex[:8].upper()}"
+
+        if commit:
+            user.save()
+
+        return user
+
+
+class UpdateClientForm(forms.ModelForm):
+    """Form for updating existing client information"""
+
+    class Meta:
+        model = CustomUser
+        fields = [
+            # Account Information
+            'username', 'email',
+
+            # Personal Information
+            'first_name', 'last_name', 'grand_father_name', 'gender',
+            'profile_picture',
+
+            # Contact Information
+            'contact', 'secondary_phone', 'whatsapp_number',
+
+            # Address
+            'address_line1', 'address_line2', 'city', 'state',
+            'postal_code', 'country',
+
+            # Client Details
+            'date_of_birth', 'nationality', 'occupation', 'employer',
+
+            # Identification
+            'id_type', 'id_number', 'id_expiry_date',
+            'id_document',
+
+            # Preferences
+            'preferred_contact_method',
+
+            # Referral
+            'referred_by', 'referral_code',
+
+            # Client Management
+            'client_category', 'client_status', 'client_notes',
+
+            # Company Information
+            'company_name', 'company_registration_number',
+            'company_tax_number', 'company_website',
+
+            # Documents
+            'client_contract', 'other_documents',
+
+            # Account Status
+            'is_active'
+        ]
+        widgets = {
+            'date_of_birth': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'id_expiry_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'grand_father_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'gender': forms.Select(attrs={'class': 'form-select'}),
+            'contact': forms.TextInput(attrs={'class': 'form-control'}),
+            'secondary_phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'whatsapp_number': forms.TextInput(attrs={'class': 'form-control'}),
+            'address_line1': forms.TextInput(attrs={'class': 'form-control'}),
+            'address_line2': forms.TextInput(attrs={'class': 'form-control'}),
+            'city': forms.TextInput(attrs={'class': 'form-control'}),
+            'state': forms.TextInput(attrs={'class': 'form-control'}),
+            'postal_code': forms.TextInput(attrs={'class': 'form-control'}),
+            'country': forms.TextInput(attrs={'class': 'form-control'}),
+            'nationality': forms.TextInput(attrs={'class': 'form-control'}),
+            'occupation': forms.TextInput(attrs={'class': 'form-control'}),
+            'employer': forms.TextInput(attrs={'class': 'form-control'}),
+            'id_type': forms.Select(attrs={'class': 'form-select'}),
+            'id_number': forms.TextInput(attrs={'class': 'form-control'}),
+            'preferred_contact_method': forms.Select(attrs={'class': 'form-select'}),
+            'referred_by': forms.Select(attrs={'class': 'form-select'}),
+            'referral_code': forms.TextInput(attrs={'class': 'form-control'}),
+            'company_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'company_registration_number': forms.TextInput(attrs={'class': 'form-control'}),
+            'company_tax_number': forms.TextInput(attrs={'class': 'form-control'}),
+            'company_website': forms.URLInput(attrs={'class': 'form-control'}),
+            'client_category': forms.Select(attrs={'class': 'form-select'}),
+            'client_status': forms.Select(attrs={'class': 'form-select'}),
+            'client_notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            'id_document': forms.FileInput(attrs={'class': 'form-control'}),
+            'client_contract': forms.FileInput(attrs={'class': 'form-control'}),
+            'other_documents': forms.FileInput(attrs={'class': 'form-control'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Make all fields optional for partial updates
+        for field in self.fields:
+            self.fields[field].required = False
+
+        # Set custom labels
+        self.fields['is_active'].label = "Account Active"
+
+        # Filter referred_by to only show active clients (excluding current client)
+        if self.instance.pk:
+            self.fields['referred_by'].queryset = CustomUser.objects.filter(
+                is_client=True,
+                is_active=True
+            ).exclude(pk=self.instance.pk).order_by('first_name', 'last_name')
+        else:
+            self.fields['referred_by'].queryset = CustomUser.objects.filter(
+                is_client=True,
+                is_active=True
+            ).order_by('first_name', 'last_name')
+
+        self.fields['referred_by'].empty_label = "Select if referred by existing client"
+
+        # Add help text for optional fields
+        self.fields['profile_picture'].help_text = "Optional. JPG, PNG or GIF. Max 5MB."
+        self.fields['id_document'].help_text = "Upload ID document (optional)"
+        self.fields['client_contract'].help_text = "Upload client contract (optional)"
+        self.fields['other_documents'].help_text = "Upload other documents (optional)"
+        self.fields['referral_code'].help_text = "Auto-generated if left blank"
+
+        # Add form-control class to all fields
+        for field_name, field in self.fields.items():
+            if field_name not in ['is_active']:
+                if 'class' not in field.widget.attrs:
+                    field.widget.attrs['class'] = 'form-control'
+                elif 'form-control' not in field.widget.attrs['class']:
+                    field.widget.attrs['class'] += ' form-control'
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if email:
+            # Check if email already exists (excluding current user)
+            qs = CustomUser.objects.filter(email=email)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError('This email is already registered.')
+        return email
+
+    def clean_username(self):
+        username = self.cleaned_data.get('username')
+        if username:
+            # Check if username already exists (excluding current user)
+            qs = CustomUser.objects.filter(username=username)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError('This username is already taken.')
+        return username
+
+    def save(self, commit=True):
+        client = super().save(commit=False)
+
+        # Ensure client flag is set
+        client.is_client = True
+
+        # Generate referral code if not set
+        if not client.referral_code:
+            import uuid
+            client.referral_code = f"CLIENT-{uuid.uuid4().hex[:8].upper()}"
+
+        if commit:
+            client.save()
+            self.save_m2m()
+
+        return client

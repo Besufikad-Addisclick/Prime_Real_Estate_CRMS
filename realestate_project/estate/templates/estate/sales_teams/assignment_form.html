@@ -169,26 +169,6 @@
                                 <small class="text-muted">Units already sold</small>
                             </div>
 
-                            <!-- Target Value -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Target Value (ETB)</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-golden text-dark">ETB</span>
-                                    {{ form.target_value }}
-                                </div>
-                                <small class="text-muted">Total sales target value</small>
-                            </div>
-
-                            <!-- Achieved Value -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Achieved Value (ETB)</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-golden text-dark">ETB</span>
-                                    {{ form.achieved_value }}
-                                </div>
-                                <small class="text-muted">Value already achieved</small>
-                            </div>
-
                             <!-- Progress Display -->
                             <div class="col-12">
                                 <div class="card border-light">
@@ -196,7 +176,7 @@
                                         <h6 class="fw-bold text-golden mb-3">Progress Summary</h6>
                                         <div class="row">
                                             <!-- Units Progress -->
-                                            <div class="col-md-6 mb-3">
+                                            <div class="col-12 mb-3">
                                                 <small class="text-muted">Units Progress</small>
                                                 <div class="progress mb-2" style="height: 20px;">
                                                     <div class="progress-bar bg-info" id="unitsProgressBar"
@@ -205,18 +185,6 @@
                                                     </div>
                                                 </div>
                                                 <small id="unitsProgressPercent" class="text-muted">0%</small>
-                                            </div>
-
-                                            <!-- Value Progress -->
-                                            <div class="col-md-6 mb-3">
-                                                <small class="text-muted">Value Progress</small>
-                                                <div class="progress mb-2" style="height: 20px;">
-                                                    <div class="progress-bar bg-success" id="valueProgressBar"
-                                                         role="progressbar" style="width: 0%">
-                                                        <span id="valueProgressText">ETB 0/ETB 0</span>
-                                                    </div>
-                                                </div>
-                                                <small id="valueProgressPercent" class="text-muted">0%</small>
                                             </div>
                                         </div>
                                     </div>
@@ -318,10 +286,6 @@
                             <div class="d-flex justify-content-between">
                                 <span>Units:</span>
                                 <strong id="summaryUnitsProgress">0/0 (0%)</strong>
-                            </div>
-                            <div class="d-flex justify-content-between mt-1">
-                                <span>Value:</span>
-                                <strong id="summaryValueProgress">ETB 0/ETB 0 (0%)</strong>
                             </div>
                         </div>
                         {% if form.instance.pk %}
@@ -490,24 +454,19 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Get form elements
-    const teamSelect = document.getElementById('id_sales_team');
-    const projectSelect = document.getElementById('id_project');
+    const teamSelect = document.getElementById('salesTeamSelect');
+    const projectSelect = document.getElementById('projectSelect');
     const prioritySelect = document.getElementById('id_priority');
     const statusSelect = document.getElementById('id_status');
     const assignedDateInput = document.getElementById('id_assigned_date');
     const expectedDateInput = document.getElementById('id_expected_completion_date');
     const targetUnitsInput = document.getElementById('id_target_units');
-    const unitsSoldInput = document.getElementById('id_un its_sold');
-    const targetValueInput = document.getElementById('id_target_value');
-    const achievedValueInput = document.getElementById('id_achieved_value');
+    const unitsSoldInput = document.getElementById('id_units_sold');
 
     // Progress display elements
     const unitsProgressBar = document.getElementById('unitsProgressBar');
     const unitsProgressText = document.getElementById('unitsProgressText');
     const unitsProgressPercent = document.getElementById('unitsProgressPercent');
-    const valueProgressBar = document.getElementById('valueProgressBar');
-    const valueProgressText = document.getElementById('valueProgressText');
-    const valueProgressPercent = document.getElementById('valueProgressPercent');
 
     // Summary display elements
     const summaryTeam = document.getElementById('summaryTeam');
@@ -517,7 +476,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const summaryAssignedDate = document.getElementById('summaryAssignedDate');
     const summaryExpectedDate = document.getElementById('summaryExpectedDate');
     const summaryUnitsProgress = document.getElementById('summaryUnitsProgress');
-    const summaryValueProgress = document.getElementById('summaryValueProgress');
 
     // Team info elements
     const summaryTeamLeader = document.getElementById('summaryTeamLeader');
@@ -537,8 +495,6 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateProgress() {
         const targetUnits = parseFloat(targetUnitsInput.value) || 0;
         const unitsSold = parseFloat(unitsSoldInput.value) || 0;
-        const targetValue = parseFloat(targetValueInput.value) || 0;
-        const achievedValue = parseFloat(achievedValueInput.value) || 0;
 
         // Units progress
         const unitsProgressPercentValue = targetUnits > 0 ? (unitsSold / targetUnits) * 100 : 0;
@@ -553,52 +509,33 @@ document.addEventListener('DOMContentLoaded', function() {
         if (unitsProgressText) unitsProgressText.textContent = `${unitsSold}/${targetUnits}`;
         if (unitsProgressPercent) unitsProgressPercent.textContent = `${unitsProgressPercentValue.toFixed(1)}%`;
 
-        // Value progress
-        const valueProgressPercentValue = targetValue > 0 ? (achievedValue / targetValue) * 100 : 0;
-        const valueProgressColor = valueProgressPercentValue >= 100 ? 'bg-success' :
-                                  valueProgressPercentValue >= 80 ? 'bg-info' :
-                                  valueProgressPercentValue >= 60 ? 'bg-warning' : 'bg-danger';
-
-        if (valueProgressBar) {
-            valueProgressBar.style.width = `${valueProgressPercentValue}%`;
-            valueProgressBar.className = `progress-bar ${valueProgressColor}`;
-        }
-        if (valueProgressText) {
-            valueProgressText.textContent =
-                `ETB ${achievedValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}/` +
-                `ETB ${targetValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-        }
-        if (valueProgressPercent) valueProgressPercent.textContent = `${valueProgressPercentValue.toFixed(1)}%`;
-
         // Update summary
         if (summaryUnitsProgress) {
             summaryUnitsProgress.textContent =
                 `${unitsSold}/${targetUnits} (${unitsProgressPercentValue.toFixed(1)}%)`;
         }
-        if (summaryValueProgress) {
-            summaryValueProgress.textContent =
-                `ETB ${achievedValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}/` +
-                `ETB ${targetValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ` +
-                `(${valueProgressPercentValue.toFixed(1)}%)`;
-        }
     }
 
     // Function to load team data
     function loadTeamData(teamId) {
+        console.log('Loading team data for ID:', teamId);
         if (!teamId) {
             clearTeamDisplay();
             return;
         }
 
         if (teamData[teamId]) {
+            console.log('Using cached team data');
             updateTeamDisplay(teamData[teamId]);
             return;
         }
 
+        console.log('Making AJAX call to get team details');
         // Simulated AJAX call - replace with actual API endpoint
         fetch(`/ajax/get-team-details/${teamId}/`)
             .then(response => response.json())
             .then(data => {
+                console.log('Team data received:', data);
                 if (data.success) {
                     teamData[teamId] = data.team;
                     updateTeamDisplay(data.team);
@@ -656,9 +593,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Auto-fill targets if not set
                     if (targetUnitsInput && !targetUnitsInput.value && data.project.total_units) {
                         targetUnitsInput.value = data.project.total_units;
-                    }
-                    if (targetValueInput && !targetValueInput.value && data.project.total_value) {
-                        targetValueInput.value = data.project.total_value;
                     }
 
                     updateProgress();
@@ -762,8 +696,6 @@ document.addEventListener('DOMContentLoaded', function() {
     function validateForm() {
         const targetUnits = parseFloat(targetUnitsInput.value) || 0;
         const unitsSold = parseFloat(unitsSoldInput.value) || 0;
-        const targetValue = parseFloat(targetValueInput.value) || 0;
-        const achievedValue = parseFloat(achievedValueInput.value) || 0;
 
         const assignedDate = assignedDateInput?.value;
         const expectedDate = expectedDateInput?.value;
@@ -774,11 +706,6 @@ document.addEventListener('DOMContentLoaded', function() {
         // Validate units
         if (unitsSold > targetUnits) {
             showError('id_units_sold', 'Units sold cannot exceed target units');
-        }
-
-        // Validate value
-        if (achievedValue > targetValue) {
-            showError('id_achieved_value', 'Achieved value cannot exceed target value');
         }
 
         // Validate dates if both exist
@@ -845,7 +772,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Add progress calculation listeners
-    [targetUnitsInput, unitsSoldInput, targetValueInput, achievedValueInput].forEach(input => {
+    [targetUnitsInput, unitsSoldInput].forEach(input => {
         if (input) {
             input.addEventListener('input', function() {
                 updateProgress();

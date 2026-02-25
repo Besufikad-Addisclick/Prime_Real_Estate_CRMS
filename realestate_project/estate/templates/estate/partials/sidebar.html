@@ -1,10 +1,17 @@
+<!--sidenav.html-->
+{% load static %}
 {% load estate_tags %}
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-        <h3><i class="fas fa-building logo-icon"></i><span>EstatePro</span></h3>
-        <small>Real Estate Management</small>
-
-        <!-- Sidebar Toggle Button (Three Lines/Dots) -->
+        <a href="{% url 'dashboard' %}" class="sidebar-brand-link">
+            <div class="sidebar-logo">
+                <img src="{% static 'image/logo.png' %}" alt="EstatePro Logo">
+            </div>
+            <div class="sidebar-brand-text">
+                <span class="brand-name">CRMS</span>
+            </div>
+        </a>
+        <!-- Sidebar Toggle Button -->
         <button class="sidebar-toggle" id="sidebarToggle">
             <i class="fas fa-chevron-left"></i>
         </button>
@@ -27,6 +34,7 @@
     <!-- Sidebar Menu -->
     <div class="sidebar-menu">
         <!-- Dashboard Section -->
+         {% if request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
         <div class="nav-section">
             <div class="nav-item">
                 <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
@@ -35,6 +43,7 @@
                 </a>
             </div>
         </div>
+        {% endif %}
 
         <!-- Project & Task Management Section -->
         {% if perms.estate.view_project or perms.estate.view_projecttask %}
@@ -146,7 +155,6 @@
                     <i class="nav-icon fas fa-chart-line"></i>
                     <span class="nav-text">Sales</span>
                     <i class="nav-arrow fas fa-chevron-right"></i>
-                    {% comment %} Combined badges for sales items {% endcomment %}
                     {% if total_teams or total_leads_count or new_leads_count or overdue_followup_leads %}
                         <span class="nav-badge">
                             {% if total_teams %}{{ total_teams }}{% endif %}
@@ -158,7 +166,6 @@
                     <!-- Sales Teams Section -->
                     {% if perms.estate.can_view_team_performance or perms.estate.can_view_team_assignments %}
                     <div class="nav-treeview-group">
-                        <!-- All Teams -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'sales_team_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'sales_team_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-users"></i>
@@ -169,7 +176,6 @@
                             </a>
                         </div>
 
-                        <!-- Create Team -->
                         {% if perms.estate.can_manage_sales_teams %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'sales_team_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'sales_team_create' %}active{% endif %}">
@@ -179,7 +185,6 @@
                         </div>
                         {% endif %}
 
-                        <!-- Team Assignments -->
                         {% if perms.estate.can_view_team_assignments %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'team_assignment_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'team_assignment_list' %}active{% endif %}">
@@ -189,7 +194,6 @@
                         </div>
                         {% endif %}
 
-                        <!-- Assign Project to Team -->
                         {% if perms.estate.can_assign_team_projects %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'team_assignment_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'team_assignment_create' %}active{% endif %}">
@@ -204,7 +208,6 @@
                     <!-- Sales Leads Section -->
                     {% if perms.estate.can_view_all_leads or perms.estate.can_manage_sales_leads %}
                     <div class="nav-treeview-group">
-                        <!-- Lead Dashboard -->
                         {% if perms.estate.can_view_all_leads %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'lead_dashboard' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_dashboard' %}active{% endif %}">
@@ -214,7 +217,6 @@
                         </div>
                         {% endif %}
 
-                        <!-- All Leads -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'lead_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-bullseye"></i>
@@ -225,7 +227,6 @@
                             </a>
                         </div>
 
-                        <!-- Add New Lead -->
                         {% if perms.estate.can_manage_sales_leads %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'lead_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_create' %}active{% endif %}">
@@ -235,7 +236,6 @@
                         </div>
                         {% endif %}
 
-                        <!-- Export Leads -->
                         {% if perms.estate.can_export_leads %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'lead_export' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_export' %}active{% endif %}">
@@ -271,7 +271,6 @@
                     <!-- Payment Management Section -->
                     {% if perms.estate.can_view_manual_payments or perms.estate.can_manage_manual_payments or perms.estate.can_view_payment_schedules %}
                     <div class="nav-treeview-group">
-                        <!-- Payment Requests List -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'manual_payment_request_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'manual_payment_request_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-file-invoice-dollar"></i>
@@ -282,7 +281,6 @@
                             </a>
                         </div>
 
-                        <!-- Payment Schedules List -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'paymentschedule_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'paymentschedule_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-calendar-alt"></i>
@@ -290,7 +288,6 @@
                             </a>
                         </div>
 
-                        <!-- Create Single Payment Schedule -->
                         {% if perms.estate.can_manage_payment_schedules %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'paymentschedule_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'paymentschedule_create' %}active{% endif %}">
@@ -300,22 +297,20 @@
                         </div>
                         {% endif %}
 
-                        <!-- Generate Payment Schedule -->
-                        {% if perms.estate.can_generate_payment_schedules %}
+                        <!-- {% if perms.estate.can_generate_payment_schedules %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'generate_payment_schedule_form' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'generate_payment_schedule_form' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-magic"></i>
                                 <span class="nav-treeview-text">Generate Schedule</span>
                             </a>
                         </div>
-                        {% endif %}
+                        {% endif %} -->
                     </div>
                     {% endif %}
 
                     <!-- Commission Management Section -->
                     {% if perms.estate.can_view_commissions or perms.estate.can_manage_commissions %}
                     <div class="nav-treeview-group">
-                        <!-- Commission Records List -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'commission_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'commission_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-hand-holding-usd"></i>
@@ -331,7 +326,6 @@
                     <!-- Sub-Contractor Payments Section -->
                     {% if perms.estate.can_view_subcontractor_payments %}
                     <div class="nav-treeview-group">
-                        <!-- All Sub-Contractor Payments -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'subcontractor_payment_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'subcontractor_payment_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-hard-hat"></i>
@@ -339,7 +333,6 @@
                             </a>
                         </div>
 
-                        <!-- Create New Payment -->
                         {% if perms.estate.can_manage_subcontractor_payments %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'subcontractor_payment_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'subcontractor_payment_create' %}active{% endif %}">
@@ -358,11 +351,10 @@
         <!-- Client Menu Section -->
         {% if is_client %}
         <div class="nav-section">
-            <div class="nav-section-header">
+            <!-- <div class="nav-section-header">
                 <span>Client Menu</span>
-            </div>
+            </div> -->
 
-            <!-- Add this new item for Explore Projects -->
             {% if can_explore_projects %}
             <div class="nav-item">
                 <a href="{% url 'client_explore_projects' %}" class="nav-link {% if 'client_explore' in request.resolver_match.url_name %}active{% endif %}">
@@ -372,7 +364,6 @@
             </div>
             {% endif %}
 
-            <!-- Client Dashboard -->
             {% if can_view_client_dashboard %}
             <div class="nav-item">
                 <a href="{% url 'client_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'client_dashboard' %}active{% endif %}">
@@ -382,7 +373,6 @@
             </div>
             {% endif %}
 
-            <!-- My Units -->
             {% if can_view_own_units %}
             <div class="nav-item">
                 <a href="{% url 'client_units' %}" class="nav-link {% if request.resolver_match.url_name == 'client_units' %}active{% endif %}">
@@ -392,7 +382,6 @@
             </div>
             {% endif %}
 
-            <!-- My Profile -->
             {% if can_update_own_profile %}
             <div class="nav-item">
                 <a href="{% url 'client_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'client_profile' %}active{% endif %}">
@@ -402,13 +391,11 @@
             </div>
             {% endif %}
 
-            <!-- Payments Submenu -->
             {% if can_view_client_dashboard %}
             <div class="nav-section-header">
                 <span>Payments</span>
             </div>
 
-            <!-- Payment History -->
             {% if can_view_own_payments %}
             <div class="nav-item">
                 <a href="{% url 'client_payment_history' %}" class="nav-link {% if request.resolver_match.url_name == 'client_payment_history' %}active{% endif %}">
@@ -418,7 +405,6 @@
             </div>
             {% endif %}
 
-            <!-- Payment Schedule -->
             {% if can_view_client_dashboard %}
             <div class="nav-item">
                 <a href="{% url 'client_payment_schedule' %}" class="nav-link {% if request.resolver_match.url_name == 'client_payment_schedule' %}active{% endif %}">
@@ -428,17 +414,6 @@
             </div>
             {% endif %}
 
-            <!-- Upcoming Payments -->
-<!--            {% if can_view_client_dashboard %}-->
-<!--            <div class="nav-item">-->
-<!--                <a href="{% url 'client_upcoming_payments' %}" class="nav-link {% if request.resolver_match.url_name == 'client_upcoming_payments' %}active{% endif %}">-->
-<!--                    <i class="nav-icon fas fa-calendar-check"></i>-->
-<!--                    <span class="nav-text">Upcoming Payments</span>-->
-<!--                </a>-->
-<!--            </div>-->
-<!--            {% endif %}-->
-
-            <!-- Documents (if you have this view) -->
             {% if can_view_client_documents %}
             <div class="nav-item">
                 <a href="#" class="nav-link">
@@ -451,73 +426,69 @@
         </div>
         {% endif %}
 
-        <!-- User Management Section -->
+                <!-- People Management Section (Users, Staff, Clients) -->
         {% if perms.auth.view_user %}
         <div class="nav-section">
-            <div class="nav-item has-treeview {% if 'user' in request.resolver_match.url_name %}open{% endif %}">
-                <a href="#" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="nav-icon fas fa-users"></i>
+            <div class="nav-item has-treeview {% if 'user' in request.resolver_match.url_name or 'client' in request.resolver_match.url_name or 'staff' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'user' in request.resolver_match.url_name or 'client' in request.resolver_match.url_name or 'staff' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="nav-icon fas fa-users-cog"></i>
                     <span class="nav-text">Users</span>
                     <i class="nav-arrow fas fa-chevron-right"></i>
                     {% if total_users and total_users > 0 %}
-                    <span class="nav-badge bg-info">{{ total_users }}</span>
+                    <span class="nav-badge">{{ total_users }}</span>
                     {% endif %}
                 </a>
                 <div class="nav-treeview">
                     <div class="nav-treeview-group">
+                        <!-- All Users -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'user_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
-                                <i class="nav-treeview-icon fas fa-list"></i>
+                                <i class="nav-treeview-icon fas fa-users"></i>
                                 <span class="nav-treeview-text">All Users</span>
+                                {% if total_users and total_users > 0 %}
+                                <span class="nav-treeview-badge bg-info">{{ total_users }}</span>
+                                {% endif %}
                             </a>
                         </div>
 
-                        {% if perms.auth.add_user %}
+                        <!-- Staff List -->
                         <div class="nav-treeview-item">
-                            <a href="{% url 'user_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'user_create' %}active{% endif %}">
-                                <i class="nav-treeview-icon fas fa-user-plus"></i>
-                                <span class="nav-treeview-text">Add User</span>
+                            <a href="{% url 'staff_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'staff_list' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-user-tie"></i>
+                                <span class="nav-treeview-text">Staff</span>
                             </a>
                         </div>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-        {% endif %}
 
-        <!-- CLIENTS MANAGEMENT SECTION -->
-        {% if perms.auth.view_user and request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
-        <div class="nav-section">
-            <div class="nav-item has-treeview {% if 'client' in request.resolver_match.url_name %}open{% endif %}">
-                <a href="#" class="nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="nav-icon fas fa-user-tie"></i>
-                    <span class="nav-text">Clients</span>
-                    <i class="nav-arrow fas fa-chevron-right"></i>
-                    {% if active_clients and active_clients > 0 %}
-                    <span class="nav-badge bg-info">{{ active_clients }}</span>
-                    {% endif %}
-                </a>
-                <div class="nav-treeview">
-                    <div class="nav-treeview-group">
-                        <!-- Clients List -->
+                        <!-- Client List -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'client_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'client_list' %}active{% endif %}">
-                                <i class="nav-treeview-icon fas fa-list"></i>
-                                <span class="nav-treeview-text">All Clients</span>
+                                <i class="nav-treeview-icon fas fa-handshake"></i>
+                                <span class="nav-treeview-text">Clients</span>
+                                {% if active_clients and active_clients > 0 %}
+                                <span class="nav-treeview-badge bg-info">{{ active_clients }}</span>
+                                {% endif %}
                             </a>
                         </div>
+                    </div>
 
-                        <!-- Create New Client -->
-                        {% if perms.auth.add_user %}
+                    <!-- Add Actions -->
+                    {% if perms.auth.add_user %}
+                    <div class="nav-treeview-group">
                         <div class="nav-treeview-item">
                             <a href="{% url 'user_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'user_create' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-user-plus"></i>
-                                <span class="nav-treeview-text">Add New Client</span>
+                                <span class="nav-treeview-text">Add Staff</span>
                             </a>
                         </div>
-                        {% endif %}
+
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'new_client' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'new_client' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-plus-circle"></i>
+                                <span class="nav-treeview-text">Add Client</span>
+                            </a>
+                        </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -533,13 +504,12 @@
                 </a>
                 <div class="nav-treeview">
                     <div class="nav-treeview-group">
-                        <!-- Sales Performance Reports -->
                         {% if perms.estate.can_view_sales_performance or perms.estate.can_view_sales_reports or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'sales_performance_dashboard' %}"
                                class="nav-treeview-link {% if 'sales-performance' in request.path and 'team' not in request.path and 'individual' not in request.path %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-tachometer-alt"></i>
-                                <span class="nav-treeview-text">Sales Performance Dashboard</span>
+                                <span class="nav-treeview-text">Sales Performance</span>
                             </a>
                         </div>
                         {% endif %}
@@ -549,7 +519,7 @@
                             <a href="{% url 'individual_sales_report' %}"
                                class="nav-treeview-link {% if 'sales-performance/individual' in request.path %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-user-tie"></i>
-                                <span class="nav-treeview-text">Individual Sales Report</span>
+                                <span class="nav-treeview-text">Individual Sales</span>
                             </a>
                         </div>
 
@@ -557,23 +527,21 @@
                             <a href="{% url 'team_sales_report' %}"
                                class="nav-treeview-link {% if 'sales-performance/team' in request.path %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-users"></i>
-                                <span class="nav-treeview-text">Team Sales Report</span>
+                                <span class="nav-treeview-text">Team Sales</span>
                             </a>
                         </div>
                         {% endif %}
 
-                        <!-- Financial Reports -->
                         {% if perms.estate.can_view_financial_reports or perms.estate.can_view_sales_reports or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'financial_sales_report' %}"
                                class="nav-treeview-link {% if request.resolver_match.url_name == 'financial_sales_report' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-file-invoice-dollar"></i>
-                                <span class="nav-treeview-text">Financial Sales Report</span>
+                                <span class="nav-treeview-text">Financial Report</span>
                             </a>
                         </div>
                         {% endif %}
 
-                        <!-- Inventory Reports -->
                         {% if perms.estate.can_view_inventory_reports or perms.estate.view_projectunit or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'inventory_report' %}"
@@ -604,7 +572,7 @@
         </div>
         {% endif %}
 
-        <!-- Bottom Section - Profile & Logout -->
+        <!-- Bottom Section - Logout -->
         <div class="nav-section bottom-section">
             <div class="nav-item">
                 <a href="{% url 'logout' %}" class="nav-link logout-link">
@@ -617,214 +585,399 @@
 </aside>
 
 <style>
-    /* Parent-Child Navigation System */
-.nav-treeview {
-    display: none;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 0 0 8px 8px;
-    overflow: hidden;
-    animation: slideDown 0.3s ease;
-}
-
-.nav-item.has-treeview.open .nav-treeview {
-    display: block;
-}
-
-.nav-treeview-group {
-    padding: 0.5rem 0;
-}
-
-.nav-treeview-group:not(:last-child) {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.nav-treeview-item {
-    position: relative;
-}
-
-.nav-treeview-link {
-    display: flex;
-    align-items: center;
-    padding: 0.75rem 1.5rem 0.75rem 3rem;
-    color: rgba(255, 255, 255, 0.8);
-    text-decoration: none;
-    transition: all 0.3s ease;
-    font-size: 0.9rem;
-    position: relative;
-    border-left: 3px solid transparent;
-}
-
-.nav-treeview-link:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: white;
-    padding-left: 3.25rem;
-    border-left-color: rgba(255, 255, 255, 0.3);
-}
-
-.nav-treeview-link.active {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    border-left-color: #FFD700;
-    font-weight: 500;
-}
-
-.nav-treeview-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: #FFD700;
-}
-
-.nav-treeview-icon {
-    margin-right: 0.75rem;
-    font-size: 0.9rem;
-    width: 20px;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.6);
-}
-
-.nav-treeview-link.active .nav-treeview-icon {
-    color: #FFD700;
-}
-
-.nav-treeview-link:hover .nav-treeview-icon {
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.nav-treeview-text {
-    flex: 1;
-}
-
-.nav-treeview-badge {
-    margin-left: auto;
-    font-size: 0.7rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 10px;
-    min-width: 20px;
-    text-align: center;
-}
-
-/* Parent item arrow animation */
-.nav-arrow {
-    transition: transform 0.3s ease;
-    margin-left: auto;
-    font-size: 0.8rem;
-}
-
-.nav-item.has-treeview.open .nav-arrow {
-    transform: rotate(90deg);
-}
-
-/* Parent item styling when open */
-.nav-item.has-treeview.open > .nav-link {
-    background: rgba(255, 255, 255, 0.1);
-    border-left-color: #FFD700;
-}
-
-/* Smooth animation for dropdown */
-@keyframes slideDown {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
+    /* ===== Sidebar Brand / Logo Area ===== */
+    .sidebar-brand {
+        padding: 1.25rem 1.25rem 1rem;
+        position: relative;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+
+    .sidebar-brand-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-decoration: none;
+        color: inherit;
     }
-}
 
-/* Hover effect for parent items with children */
-.nav-item.has-treeview > .nav-link:hover {
-    background: rgba(255, 255, 255, 0.05);
-}
+    .sidebar-brand-link:hover {
+        text-decoration: none;
+        color: inherit;
+    }
 
-/* Active state for parent items */
-.nav-item.has-treeview > .nav-link.active {
-    background: rgba(255, 255, 255, 0.1);
-}
+    .sidebar-logo {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #FFD700 0%, #B8860B 100%);
+        padding: 3px;
+        box-shadow: 0 2px 8px rgba(218, 165, 32, 0.35);
+    }
 
-/* Badge styling */
-.nav-badge {
-    margin-left: auto;
-    font-size: 0.7rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 10px;
-    min-width: 20px;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.9);
-}
+    .sidebar-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #1a1a2e;
+    }
 
-.nav-treeview-badge.bg-info {
-    background: #17a2b8;
-}
+    .sidebar-brand-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1;
+        overflow: hidden;
+    }
 
-.nav-treeview-badge.bg-warning {
-    background: #ffc107;
-    color: #212529;
-}
+    .sidebar-brand-text .brand-name {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #FFD700;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
 
-/* Subtle separator between groups */
-.nav-treeview-group::after {
-    content: '';
-    display: block;
-    height: 1px;
-    background: linear-gradient(90deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.1) 20%,
-        rgba(255, 255, 255, 0.1) 80%,
-        transparent 100%);
-    margin: 0.5rem 1.5rem;
-}
+    /* Toggle button */
+    .sidebar-toggle {
+        position: absolute;
+        top: 50%;
+        right: 0.75rem;
+        transform: translateY(-50%);
+        background: rgba(255, 255, 255, 0.08);
+        border: none;
+        color: rgba(255, 255, 255, 0.6);
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        font-size: 0.75rem;
+    }
 
-.nav-treeview-group:last-child::after {
-    display: none;
-}
+    .sidebar-toggle:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: #FFD700;
+    }
 
-/* Keep existing sidebar section headers */
-.nav-section-header {
-    padding: 1rem 1.5rem 0.5rem;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.5);
-}
+    /* ===== User Profile Area ===== */
+    .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
-/* Bottom section styling */
-.bottom-section {
-    margin-top: auto;
-    padding-top: 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
+    .user-avatar {
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid rgba(255, 215, 0, 0.4);
+    }
 
-.logout-link {
-    color: rgba(255, 255, 255, 0.7) !important;
-}
+    .user-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
-.logout-link:hover {
-    color: #fff !important;
-    background: rgba(255, 0, 0, 0.1) !important;
-}
+    .user-info {
+        overflow: hidden;
+    }
 
-/* Ensure proper spacing */
-.sidebar-menu {
-    display: flex;
-    flex-direction: column;
-    height: calc(100% - 150px);
-}
+    .user-info h5 {
+        margin: 0;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
+    .user-info p {
+        margin: 0;
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.5);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ===== Parent-Child Navigation System ===== */
+    .nav-treeview {
+        display: none;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 0 0 8px 8px;
+        overflow: hidden;
+        animation: slideDown 0.3s ease;
+    }
+
+    .nav-item.has-treeview.open .nav-treeview {
+        display: block;
+    }
+
+    .nav-treeview-group {
+        padding: 0.5rem 0;
+    }
+
+    .nav-treeview-group:not(:last-child) {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-treeview-item {
+        position: relative;
+    }
+
     .nav-treeview-link {
-        padding: 0.75rem 1rem 0.75rem 2.5rem;
+        display: flex;
+        align-items: center;
+        padding: 0.75rem 1.5rem 0.75rem 3rem;
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+        position: relative;
+        border-left: 3px solid transparent;
     }
 
     .nav-treeview-link:hover {
-        padding-left: 2.75rem;
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+        padding-left: 3.25rem;
+        border-left-color: rgba(255, 255, 255, 0.3);
     }
-}
+
+    .nav-treeview-link.active {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border-left-color: #FFD700;
+        font-weight: 500;
+    }
+
+    .nav-treeview-link.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #FFD700;
+    }
+
+    .nav-treeview-icon {
+        margin-right: 0.75rem;
+        font-size: 0.9rem;
+        width: 20px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    .nav-treeview-link.active .nav-treeview-icon {
+        color: #FFD700;
+    }
+
+    .nav-treeview-link:hover .nav-treeview-icon {
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .nav-treeview-text {
+        flex: 1;
+    }
+
+    .nav-treeview-badge {
+        margin-left: auto;
+        font-size: 0.7rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 10px;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    /* Parent item arrow animation */
+    .nav-arrow {
+        transition: transform 0.3s ease;
+        margin-left: auto;
+        font-size: 0.8rem;
+    }
+
+    .nav-item.has-treeview.open .nav-arrow {
+        transform: rotate(90deg);
+    }
+
+    /* Parent item styling when open */
+    .nav-item.has-treeview.open > .nav-link {
+        background: rgba(255, 255, 255, 0.1);
+        border-left-color: #FFD700;
+    }
+
+    /* Smooth animation for dropdown */
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Hover effect for parent items with children */
+    .nav-item.has-treeview > .nav-link:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Active state for parent items */
+    .nav-item.has-treeview > .nav-link.active {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Badge styling */
+    .nav-badge {
+        margin-left: auto;
+        font-size: 0.7rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 10px;
+        min-width: 20px;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    .nav-treeview-badge.bg-info {
+        background: #17a2b8;
+    }
+
+    .nav-treeview-badge.bg-warning {
+        background: #ffc107;
+        color: #212529;
+    }
+
+    /* Subtle separator between groups */
+    .nav-treeview-group::after {
+        content: '';
+        display: block;
+        height: 1px;
+        background: linear-gradient(90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.1) 20%,
+            rgba(255, 255, 255, 0.1) 80%,
+            transparent 100%);
+        margin: 0.5rem 1.5rem;
+    }
+
+    .nav-treeview-group:last-child::after {
+        display: none;
+    }
+
+    /* Section headers */
+    .nav-section-header {
+        padding: 1rem 1.5rem 0.5rem;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Bottom section styling */
+    .bottom-section {
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .logout-link {
+        color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    .logout-link:hover {
+        color: #fff !important;
+        background: rgba(255, 0, 0, 0.1) !important;
+    }
+
+    /* Sidebar menu flex layout */
+    .sidebar-menu {
+        display: flex;
+        flex-direction: column;
+        height: calc(100% - 150px);
+        overflow-y: auto;
+    }
+
+    /* Collapsed sidebar state */
+    .sidebar.collapsed .sidebar-brand-text,
+    .sidebar.collapsed .user-info,
+    .sidebar.collapsed .nav-text,
+    .sidebar.collapsed .nav-arrow,
+    .sidebar.collapsed .nav-badge,
+    .sidebar.collapsed .nav-treeview,
+    .sidebar.collapsed .nav-section-header,
+    .sidebar.collapsed .nav-treeview-text,
+    .sidebar.collapsed .nav-treeview-badge {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-logo {
+        width: 36px;
+        height: 36px;
+    }
+
+    .sidebar.collapsed .sidebar-brand-link {
+        justify-content: center;
+    }
+
+    .sidebar.collapsed .sidebar-brand {
+        padding: 1rem 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sidebar.collapsed .sidebar-toggle {
+        position: static;
+        transform: none;
+        margin-left: 0;
+    }
+
+    .sidebar.collapsed .sidebar-toggle i {
+        transform: rotate(180deg);
+    }
+
+    .sidebar.collapsed .user-profile {
+        justify-content: center;
+        padding: 0.75rem 0.5rem;
+    }
+
+    .sidebar.collapsed .user-avatar {
+        width: 34px;
+        height: 34px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .nav-treeview-link {
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+        }
+
+        .nav-treeview-link:hover {
+            padding-left: 2.75rem;
+        }
+
+        .sidebar-logo {
+            width: 38px;
+            height: 38px;
+        }
+
+        .sidebar-brand-text .brand-name {
+            font-size: 1.05rem;
+        }
+    }
 </style>

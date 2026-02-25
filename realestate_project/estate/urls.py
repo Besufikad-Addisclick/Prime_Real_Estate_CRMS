@@ -13,23 +13,21 @@ from .views import CustomLoginView, ProjectDetailView, UnitDetailView, UnitUpdat
     BulkPaymentScheduleView, GeneratePaymentScheduleView, CreatePaymentRequestFromScheduleView, \
     ClientPaymentScheduleView, GeneratePaymentScheduleFormView, GetClientDetailsView, GetUnitsView, GetAllProjectsView, \
     GetClientProjectsView, ResendPaymentRequestView, get_team_assignments, get_sales_team_members, \
-    TeamProjectAssignmentDeleteView, TeamProjectAssignmentUpdateView, TeamProjectAssignmentDetailView, \
-    TeamProjectAssignmentCreateView, TeamProjectAssignmentListView, SalesTeamDeleteView, SalesTeamUpdateView, \
-    SalesTeamDetailView, SalesTeamCreateView, SalesTeamListView, SalesLeadListView, SalesLeadCreateView, \
-    SalesLeadDetailView, SalesLeadDeleteView, LeadFollowUpCreateView, LeadDocumentCreateView, SalesLeadUpdateView, \
-    LeadConvertView, LeadBulkAssignView, LeadExportView, LeadDashboardView, get_lead_stats, update_lead_status, \
-    get_leads_by_project, get_leads_by_team, UpdateTaskHoursView, AddTaskExpenseView, DeleteTaskExpenseView, \
-    mark_notification_read, mark_all_notifications_read, CommissionRecordListView, CommissionRecordDetailView, \
-    CollectCommissionView, SalesPerformanceAPIView, ExportSalesReportView, TeamSalesReportView, \
-    IndividualSalesReportView, SalesPerformanceDashboard, SalesReportAPIView, ExportFinancialSalesReportView, \
-    FinancialSalesReportView, InventoryReportView, ExportInventoryReportView, get_project_blocks, get_project_floors, \
-    UserProfileView, UserProfileUpdateView, ClientUpcomingPaymentsListView, ClientPaymentScheduleListView, \
-    ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2
+    get_team_details, get_project_details, TeamProjectAssignmentDeleteView, TeamProjectAssignmentUpdateView, \
+    TeamProjectAssignmentDetailView, TeamProjectAssignmentCreateView, TeamProjectAssignmentListView, SalesTeamDeleteView, \
+    SalesTeamUpdateView, SalesTeamDetailView, SalesTeamCreateView, SalesTeamListView, SalesLeadListView, \
+    SalesLeadCreateView, SalesLeadDetailView, SalesLeadDeleteView, LeadFollowUpCreateView, LeadDocumentCreateView, \
+    SalesLeadUpdateView, LeadConvertView, LeadBulkAssignView, LeadExportView, LeadDashboardView, get_lead_stats, \
+    update_lead_status, get_leads_by_project, get_leads_by_team, UpdateTaskHoursView, AddTaskExpenseView, \
+    DeleteTaskExpenseView, mark_notification_read, mark_all_notifications_read, CommissionRecordListView, \
+    CommissionRecordDetailView, CollectCommissionView, SalesPerformanceAPIView, ExportSalesReportView, \
+    TeamSalesReportView, IndividualSalesReportView, SalesPerformanceDashboard, SalesReportAPIView, \
+    ExportFinancialSalesReportView, FinancialSalesReportView, InventoryReportView, ExportInventoryReportView, \
+    get_project_blocks, get_project_floors, UserProfileView, UserProfileUpdateView, ClientUpcomingPaymentsListView, \
+    ClientPaymentScheduleListView, ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2
 
 urlpatterns = [
     # Authentication
-    # path('login/', auth_views.LoginView.as_view(
-    #     template_name='estate/auth/login.html',
     #     redirect_authenticated_user=True
     # ), name='login'),
     path('login/', CustomLoginView.as_view(), name='login'),
@@ -45,6 +43,7 @@ urlpatterns = [
     path('users/<int:pk>/', views.UserDetailView.as_view(), name='user_detail'),
     path('users/<int:pk>/update/', views.UserUpdateView.as_view(), name='user_update'),
     path('users/<int:pk>/delete/', views.UserDeleteView.as_view(), name='user_delete'),
+    path('staff/', views.StaffListView.as_view(), name='staff_list'),  # NEW
 
     # Project URLs
     path('projects/', views.ProjectListView.as_view(), name='project_list'),
@@ -175,8 +174,10 @@ urlpatterns = [
     path('client/units/', views.ClientUnitsView.as_view(), name='client_units'),
     path('client/units/<int:pk>/', ClientUnitDetailView2.as_view(), name='client_unit_detail2'),
     path('client/payments/', views.ClientPaymentsView.as_view(), name='client_payments'),
-    path('client/test/', views.client_test_view, name='client_test'),
     path('register/client/', views.ClientRegistrationView.as_view(), name='client_register'),
+    path('new/client/', views.AddNewClientView.as_view(), name='new_client'),
+    path('client/<int:pk>/update/', views.UpdateClientView.as_view(), name='update_client'),
+
     path('register/client/success/', views.ClientRegistrationSuccessView.as_view(), name='client_registration_success'),
     path('ajax/get-client-details/<int:client_id>/', GetClientDetailsView.as_view(), name='get_client_details'),
 
@@ -226,6 +227,8 @@ urlpatterns = [
     # AJAX URLs
     path('ajax/get-sales-team-members/', get_sales_team_members, name='get_sales_team_members'),
     path('ajax/get-team-assignments/', get_team_assignments, name='get_team_assignments'),
+    path('ajax/get-team-details/<int:team_id>/', views.get_team_details, name='get_team_details'),
+    path('ajax/get-project-details/<int:project_id>/', views.get_project_details, name='get_project_details'),
 
     # Sales Lead URLs
     path('leads/', SalesLeadListView.as_view(), name='lead_list'),
@@ -300,6 +303,7 @@ urlpatterns = [
     path('client/payment-schedule/', ClientPaymentScheduleListView.as_view(), name='client_payment_schedule'),
     path('client/upcoming-payments/', ClientUpcomingPaymentsListView.as_view(), name='client_upcoming_payments'),
 
+     path('tasks/bulk-create/', views.BulkTaskCreateView.as_view(), name='bulk_task_create'),  # NEW
     # Password Reset URLs
     path('password-reset/',
          auth_views.PasswordResetView.as_view(
