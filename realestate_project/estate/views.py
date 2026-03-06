@@ -118,7 +118,9 @@ class CustomLoginView(BaseLoginView):
 
 
 @login_required
+@permission_required('estate.can_view_main_dashboard')
 def dashboard(request):
+    """Main dashboard with permission-based access control"""
     today = timezone.now().date()
     week_ago = today - timedelta(days=7)
     month_ago = today - timedelta(days=30)
@@ -2630,6 +2632,7 @@ class CalculatePercentageView(LoginRequiredMixin, View):
 
 
 # In views.py - Add a ClientListView
+from django.db.models import Q, Prefetch, OuterRef
 class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     """List view for clients"""
     model = CustomUser
@@ -2673,9 +2676,6 @@ class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             if data.get('created_date_from'):
                 queryset = queryset.filter(date_joined__gte=data['created_date_from'])
 
-            if data.get('created_date_to'):
-                queryset = queryset.filter(date_joined__lte=data['created_date_to'])
-
         return queryset
 
     def get_context_data(self, **kwargs):
@@ -2686,10 +2686,21 @@ class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
         # Add statistics
         clients = self.get_queryset()
+        context['clients'] = clients
         context['total_clients'] = clients.count()
         context['active_clients'] = clients.filter(client_status='active').count()
         context['corporate_clients'] = clients.filter(client_category='corporate').count()
         context['vip_clients'] = clients.filter(client_category='vip').count()
+
+        # Add units count for each client in the list
+        context['client_units_dict'] = {
+            client.id: ProjectUnit.objects.filter(client=client).count() 
+            for client in clients
+        }
+
+        return context
+
+
 # In views.py - Add a ClientDetailView
 class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     """Detail view for client"""
@@ -2715,8 +2726,7 @@ class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
 
         # Get units owned by this client
         context['client_units'] = ProjectUnit.objects.filter(
-            Q(client_name__icontains=client.first_name) |
-            Q(client_email=client.email)
+            client=client
         ).select_related('project')
 
         # Get manual payment requests for this client
@@ -3198,6 +3208,9 @@ class ClientRegistrationView(CreateView):
             pass
 
         return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
         # Save the user instance first
@@ -5815,17 +5828,89 @@ def get_project_details(request, project_id):
 
 
 # Sales Lead Views
+class LeadFollowUpListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    """List view for lead follow-ups - Shows follow-ups for selected lead"""
+    model = LeadFollowUp
+    template_name = 'estate/sales_leads/lead_followup_list.html'
+    permission_required = 'estate.can_manage_sales_leads'
+    context_object_name = 'followups'
+    paginate_by = 25
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # Get selected lead ID from request
+        lead_id = self.request.GET.get('lead_id')
+        
+        if lead_id:
+            # Filter follow-ups for specific lead
+            queryset = queryset.filter(lead_id=lead_id)
+        else:
+            # If no lead selected, return empty queryset
+            queryset = queryset.none()
+        
+        # Order by follow-up date (newest first)
+        return queryset.order_by('-followup_date')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # Check user role and filter leads accordingly
+        if (self.request.user.is_superuser or 
+            self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+            # Supervisors, managers, and superusers can see all leads
+            user_leads = SalesLead.objects.filter(is_active=True).order_by('-id')
+        else:
+            # Regular users only see their assigned leads
+            user_leads = SalesLead.objects.filter(
+                assigned_to=self.request.user,
+                is_active=True
+            ).order_by('-id')
+        
+        # Get selected lead ID
+        selected_lead_id = self.request.GET.get('lead_id')
+        
+        context['available_leads'] = user_leads
+        context['selected_lead_id'] = selected_lead_id
+        
+        # Get selected lead details
+        if selected_lead_id:
+            try:
+                if (self.request.user.is_superuser or 
+                    self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+                    # Supervisors/managers/superusers can access any lead
+                    selected_lead = SalesLead.objects.get(id=selected_lead_id)
+                else:
+                    # Regular users can only access their assigned leads
+                    selected_lead = user_leads.get(id=selected_lead_id)
+                context['selected_lead'] = selected_lead
+            except SalesLead.DoesNotExist:
+                context['selected_lead'] = None
+        
+        return context
+
 class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
-    """List view for sales leads"""
+    """List view for sales leads - Shows only leads assigned to logged-in sales user"""
     model = SalesLead
     template_name = 'estate/sales_leads/lead_list.html'
-    permission_required = 'estate.can_view_all_leads'
+    permission_required = 'estate.can_manage_sales_leads'  # Changed to sales-specific permission
     context_object_name = 'leads'
     paginate_by = 25
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        queryset = SalesLead.objects.select_related(
+        
+        # Default: only show leads assigned to logged-in user
+        queryset = queryset.filter(assigned_to=self.request.user)
+        
+        # Exception: supervisors, managers, and superusers can see all leads
+        if (self.request.user.is_superuser or 
+            self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+            # Remove the assigned_to filter to show all leads
+            queryset = super().get_queryset()
+        
+        # Always filter by logged-in user for follow-ups and related data
+        queryset = queryset.select_related(
             'interested_in', 'assigned_to', 'assigned_team', 'created_by'
         ).prefetch_related('followups')
 
@@ -5837,14 +5922,7 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                 status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
             )
 
-        # Check if user can view all leads or only assigned ones
-        if not self.request.user.has_perm('estate.can_view_all_leads'):
-            if self.request.user.has_perm('estate.can_manage_sales_leads'):
-                queryset = queryset.filter(assigned_to=self.request.user)
-            else:
-                queryset = queryset.none()
-
-        # Apply filters
+        # Apply filters - but limit assigned_to filter to only show current user for sales users
         form = SalesLeadFilterForm(self.request.GET)
         if form.is_valid():
             data = form.cleaned_data
@@ -5869,8 +5947,15 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             if data.get('source'):
                 queryset = queryset.filter(source__in=data['source'])
 
+            # For assigned_to filter
             if data.get('assigned_to'):
-                queryset = queryset.filter(assigned_to=data['assigned_to'])
+                if (self.request.user.is_superuser or 
+                    self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+                    # Managers/Supervisors/Superusers can filter by any user
+                    queryset = queryset.filter(assigned_to=data['assigned_to'])
+                elif data['assigned_to'] == self.request.user:
+                    # Regular users can only filter by themselves
+                    queryset = queryset.filter(assigned_to=self.request.user)
 
             if data.get('assigned_team'):
                 queryset = queryset.filter(assigned_team=data['assigned_team'])
@@ -5906,7 +5991,7 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             if data.get('show_active_only', True):
                 queryset = queryset.filter(is_active=True)
 
-        return queryset.order_by('-created_date')
+        return queryset.order_by('-id')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -5914,40 +5999,46 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         # Add filter form
         context['filter_form'] = SalesLeadFilterForm(self.request.GET)
 
-        # Add summary statistics
+        # Get the filtered queryset (already filtered by logged-in user)
         queryset = self.get_queryset()
 
+        # Add summary statistics - all based on logged-in user's leads
         context['total_leads'] = queryset.count()
         context['new_leads'] = queryset.filter(status='new').count()
         context['qualified_leads'] = queryset.filter(status='qualified').count()
         context['converted_leads'] = queryset.filter(status='won').count()
 
-        # Overdue leads
+        # Overdue leads for logged-in user
         today = timezone.now().date()
         context['overdue_leads'] = queryset.filter(
             follow_up_date__lt=today,
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
         ).count()
 
-        # Lead due date statistics
+        # Lead due date statistics for logged-in user
         context['due_today_leads'] = queryset.filter(lead_due_date=today).count()
         context['overdue_due_leads'] = queryset.filter(
             lead_due_date__lt=today,
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
         ).count()
 
-        # Lead value
+        # Lead value for logged-in user's converted leads
         context['total_lead_value'] = queryset.filter(
             status='won'
         ).aggregate(total=Sum('conversion_value'))['total'] or 0
 
-        # Source distribution
+        # Source distribution for logged-in user's leads
         context['source_distribution'] = queryset.values(
             'source'
         ).annotate(
             count=Count('id'),
             converted=Count('id', filter=Q(status='won'))
         ).order_by('-count')
+
+        # Add user context for template
+        context['is_sales_user'] = hasattr(self.request.user, 'is_sales') and self.request.user.is_sales
+        context['can_view_all_leads'] = (self.request.user.is_superuser or 
+                                        self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists())
 
         # Status distribution
         context['status_distribution'] = queryset.values(
@@ -6067,7 +6158,7 @@ class SalesLeadDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailVie
         context['document_form'] = LeadDocumentForm()
 
         # Add convert form if lead is qualified
-        if self.object.status in ['qualified', 'proposal_sent', 'negotiation']:
+        if self.object.status in ['qualified', 'proposal_sent', 'negotiation', 'converted_to_contract']:
             context['convert_form'] = LeadConvertForm(lead=self.object)
 
         # Get follow-ups
@@ -6108,6 +6199,50 @@ class SalesLeadDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteVie
         messages.success(request, 'Sales lead deleted successfully!')
         return super().delete(request, *args, **kwargs)
 
+
+class LeadFollowUpDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    """Detail view for lead follow-up"""
+    model = LeadFollowUp
+    template_name = 'estate/sales_leads/lead_followup_detail.html'
+    permission_required = 'estate.can_manage_sales_leads'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        followup = self.get_object()
+        
+        # Check if user has permission to view this follow-up
+        if not (self.request.user.is_superuser or 
+                self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+            # Regular users can only view follow-ups of their assigned leads
+            if followup.lead.assigned_to != self.request.user:
+                raise PermissionDenied("You don't have permission to view this follow-up.")
+        
+        context['lead'] = followup.lead
+        return context
+
+class LeadFollowUpUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    """Update view for lead follow-up"""
+    model = LeadFollowUp
+    form_class = LeadFollowUpForm
+    template_name = 'estate/sales_leads/lead_followup_update.html'
+    permission_required = 'estate.can_manage_sales_leads'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        followup = self.get_object()
+        
+        # Check if user has permission to edit this follow-up
+        if not (self.request.user.is_superuser or 
+                self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+            # Regular users can only edit follow-ups of their assigned leads
+            if followup.lead.assigned_to != self.request.user:
+                raise PermissionDenied("You don't have permission to edit this follow-up.")
+        
+        context['lead'] = followup.lead
+        return context
+    
+    def get_success_url(self):
+        return reverse_lazy('lead_followup_list') + f'?lead_id={self.object.lead.id}'
 
 class LeadFollowUpCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     """Create view for lead follow-ups"""
@@ -6172,6 +6307,9 @@ class LeadDocumentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Create
             return self.handle_no_permission()
 
         return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
         form.instance.lead = self.lead
@@ -6251,14 +6389,13 @@ class LeadConvertView(LoginRequiredMixin, PermissionRequiredMixin, FormView):
         context['lead'] = self.lead
         return context
 
-
 class LeadBulkAssignView(LoginRequiredMixin, PermissionRequiredMixin, FormView):
     """Bulk assign leads"""
     form_class = LeadBulkAssignForm
     template_name = 'estate/sales_leads/lead_bulk_assign.html'
     permission_required = 'estate.can_assign_sales_leads'
 
-    def get(self, request, *args, **kwargs):
+    def dispatch(self, request, *args, **kwargs):
         # Get selected lead IDs from query parameters
         lead_ids = request.GET.getlist('lead_ids')
         if not lead_ids:
@@ -6274,6 +6411,9 @@ class LeadBulkAssignView(LoginRequiredMixin, PermissionRequiredMixin, FormView):
             messages.warning(request, 'No valid leads found for assignment.')
             return redirect('lead_list')
 
+        return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
@@ -6296,16 +6436,25 @@ class LeadBulkAssignView(LoginRequiredMixin, PermissionRequiredMixin, FormView):
             lead.save()
 
             # Create activity log
+            assignment_description = f"Lead assigned to {assigned_to.get_full_name()}"
+            if assigned_team:
+                assignment_description += f" and {assigned_team.name}"
+            
             LeadActivityLog.objects.create(
                 lead=lead,
                 action='assigned',
-                description=f"Lead assigned to {assigned_to.get_full_name()}",
+                description=assignment_description,
                 user=self.request.user
             )
 
             updated_count += 1
 
-        messages.success(self.request, f'Successfully assigned {updated_count} leads to {assigned_to.get_full_name()}')
+        # Create success message
+        success_message = f'Successfully assigned {updated_count} leads to {assigned_to.get_full_name()}'
+        if assigned_team:
+            success_message += f' and {assigned_team.name}'
+        
+        messages.success(self.request, success_message)
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -6319,7 +6468,7 @@ class LeadBulkAssignView(LoginRequiredMixin, PermissionRequiredMixin, FormView):
 
 
 class LeadExportView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    """Export leads to CSV"""
+    """Export leads to CSV - User-specific filtering"""
     permission_required = 'estate.can_export_leads'
 
     def get(self, request):
@@ -6344,6 +6493,18 @@ class LeadExportView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 'interested_in', 'assigned_to', 'assigned_team'
             ).filter(is_active=True)
 
+            # User-specific filtering
+            # Default: only show leads assigned to logged-in user
+            queryset = queryset.filter(assigned_to=request.user)
+            
+            # Exception: supervisors, managers, and superusers can see all leads
+            if (request.user.is_superuser or 
+                request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+                # Remove the assigned_to filter to show all leads
+                queryset = SalesLead.objects.select_related(
+                    'interested_in', 'assigned_to', 'assigned_team'
+                ).filter(is_active=True)
+
             data = form.cleaned_data
 
             if data.get('search'):
@@ -6357,8 +6518,15 @@ class LeadExportView(LoginRequiredMixin, PermissionRequiredMixin, View):
             if data.get('status'):
                 queryset = queryset.filter(status__in=data['status'])
 
+            # For assigned_to filter
             if data.get('assigned_to'):
-                queryset = queryset.filter(assigned_to=data['assigned_to'])
+                if (request.user.is_superuser or 
+                    request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+                    # Managers/Supervisors/Superusers can filter by any user
+                    queryset = queryset.filter(assigned_to=data['assigned_to'])
+                elif data['assigned_to'] == request.user:
+                    # Regular users can only filter by themselves
+                    queryset = queryset.filter(assigned_to=request.user)
 
             # Write data
             for lead in queryset:
@@ -6389,40 +6557,54 @@ class LeadExportView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
-    """Lead dashboard view"""
+    """Lead dashboard view - User-specific filtering"""
     template_name = 'estate/sales_leads/lead_dashboard.html'
-    permission_required = 'estate.can_view_all_leads'
+    permission_required = 'estate.can_manage_sales_leads'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
         # Get date range (last 30 days)
         thirty_days_ago = timezone.now() - timedelta(days=30)
+        
+        # User-specific filtering
+        # Default: only show leads assigned to logged-in user
+        user_filter = Q(assigned_to=self.request.user)
+        
+        # Exception: supervisors, managers, and superusers can see all leads
+        if (self.request.user.is_superuser or 
+            self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists()):
+            user_filter = Q()  # No filter - show all leads
 
         # Overall statistics
-        context['total_leads'] = SalesLead.objects.filter(is_active=True).count()
+        context['total_leads'] = SalesLead.objects.filter(user_filter, is_active=True).count()
         context['new_leads'] = SalesLead.objects.filter(
+            user_filter,
             is_active=True,
             status='new'
         ).count()
 
         context['converted_leads'] = SalesLead.objects.filter(
+            user_filter,
             is_active=True,
             status='won'
         ).count()
 
         context['total_conversion_value'] = SalesLead.objects.filter(
+            user_filter,
             status='won'
         ).aggregate(total=Sum('conversion_value'))['total'] or 0
 
         # Recent leads
         context['recent_leads'] = SalesLead.objects.filter(
+            user_filter,
             is_active=True
         ).select_related('assigned_to', 'interested_in').order_by('-created_date')[:10]
 
         # Overdue follow-ups with more details
         today = timezone.now().date()
         overdue_leads_qs = SalesLead.objects.filter(
+            user_filter,
             is_active=True,
             follow_up_date__lt=today,
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation']
@@ -6446,7 +6628,9 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
         from django.db.models import Count, F, FloatField, ExpressionWrapper
         from django.db.models.functions import Cast
 
-        context['source_performance'] = SalesLead.objects.values(
+        context['source_performance'] = SalesLead.objects.filter(
+            user_filter
+        ).values(
             'source'
         ).annotate(
             total=Count('id'),
@@ -6457,18 +6641,23 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 output_field=FloatField()
             )
         ).order_by('-total')
+        
         context['today_followups'] = SalesLead.objects.filter(
+            user_filter,
             follow_up_date=today,
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation'],
             is_active=True
         ).select_related('assigned_to').order_by('priority')[:5]
+        
         # Performance by status
         context['status_breakdown'] = SalesLead.objects.filter(
+            user_filter,
             is_active=True
         ).values('status').annotate(count=Count('id')).order_by('status')
 
         # Performance by team - FIXED: Remove avg_conversion_time since age_in_days is a property
         context['team_performance'] = SalesLead.objects.filter(
+            user_filter,
             assigned_team__isnull=False,
             is_active=True
         ).values(
@@ -6481,6 +6670,7 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
         # Lead trend (last 30 days)
         from django.db.models.functions import TruncDate
         lead_trend = SalesLead.objects.filter(
+            user_filter,
             created_date__gte=thirty_days_ago,
             is_active=True
         ).annotate(date=TruncDate('created_date')).values('date').annotate(
@@ -6491,6 +6681,7 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
 
         # Conversion trend
         conversion_trend = SalesLead.objects.filter(
+            user_filter,
             converted_date__gte=thirty_days_ago,
             status='won'
         ).annotate(date=TruncDate('converted_date')).values('date').annotate(
@@ -6505,6 +6696,7 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
         from django.db.models.functions import Cast
 
         context['top_agents'] = SalesLead.objects.filter(
+            user_filter,
             assigned_to__isnull=False,
             is_active=True
         ).values(
@@ -6519,6 +6711,10 @@ class LeadDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 output_field=FloatField()
             )
         ).order_by('-converted')[:10]
+
+        # Add user context for template
+        context['can_view_all_leads'] = (self.request.user.is_superuser or 
+                                        self.request.user.groups.filter(name__in=['Manager', 'Supervisor']).exists())
 
         return context
 
@@ -6544,37 +6740,71 @@ def get_lead_stats(request):
 
 
 def update_lead_status(request, pk):
-    """AJAX view to update lead status"""
-    if request.method == 'POST' and request.is_ajax():
-        lead = get_object_or_404(SalesLead, pk=pk)
+    """AJAX view to update lead status and priority"""
+    if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            lead = get_object_or_404(SalesLead, pk=pk)
 
-        # Check permissions
-        if not (request.user.has_perm('estate.can_manage_sales_leads') or
-                (lead.assigned_to == request.user)):
-            return JsonResponse({'error': 'Permission denied'}, status=403)
+            # Check permissions
+            if not (request.user.has_perm('estate.can_manage_sales_leads') or
+                    (lead.assigned_to == request.user)):
+                return JsonResponse({'error': 'Permission denied'}, status=403)
 
-        new_status = request.POST.get('status')
-
-        if new_status in dict(SalesLead.STATUS_CHOICES):
+            new_status = request.POST.get('status')
+            new_priority = request.POST.get('priority')
+            
+            updated_fields = []
             old_status = lead.status
-            lead.status = new_status
-            lead.save()
+            old_priority = lead.priority
 
-            # Create activity log
-            LeadActivityLog.objects.create(
-                lead=lead,
-                action='status_changed',
-                description=f"Status changed: {old_status} → {new_status}",
-                user=request.user,
-                old_value=old_status,
-                new_value=new_status
-            )
+            # Update status if provided and valid
+            if new_status and new_status in dict(SalesLead.STATUS_CHOICES):
+                if new_status != old_status:
+                    lead.status = new_status
+                    updated_fields.append(f"status: {old_status} → {new_status}")
 
-            return JsonResponse({
-                'success': True,
-                'new_status': new_status,
-                'status_display': lead.get_status_display()
-            })
+            # Update priority if provided and valid
+            if new_priority and new_priority in dict(SalesLead.PRIORITY_CHOICES):
+                if new_priority != old_priority:
+                    lead.priority = new_priority
+                    updated_fields.append(f"priority: {old_priority} → {new_priority}")
+
+            if updated_fields:
+                lead.save()
+
+                # Create activity log with error handling
+                try:
+                    LeadActivityLog.objects.create(
+                        lead=lead,
+                        action='status_changed',
+                        description=", ".join(updated_fields),
+                        user=request.user,
+                        old_value=f"{old_status}|{old_priority}",
+                        new_value=f"{lead.status}|{lead.priority}"
+                    )
+                except Exception as log_error:
+                    # Log the error but don't fail the whole operation
+                    import logging
+                    logger = logging.getLogger(__name__)
+                    logger.error(f"Failed to create activity log: {log_error}")
+
+                return JsonResponse({
+                    'success': True,
+                    'new_status': lead.status,
+                    'status_display': lead.get_status_display(),
+                    'new_priority': lead.priority,
+                    'priority_display': lead.get_priority_display()
+                })
+            else:
+                return JsonResponse({'error': 'No changes made'}, status=400)
+
+        except Exception as e:
+            # Log the error for debugging
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error in update_lead_status: {str(e)}")
+            
+            return JsonResponse({'error': f'Server error: {str(e)}'}, status=500)
 
     return JsonResponse({'error': 'Invalid request'}, status=400)
 
@@ -6616,6 +6846,58 @@ def get_leads_by_team(request):
 
         return JsonResponse(leads_data, safe=False)
     return JsonResponse([], safe=False)
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.decorators import login_required
+from django.utils import timezone
+from datetime import timedelta
+import json
+
+@csrf_exempt
+@login_required
+def followup_reminders(request):
+    """API endpoint for follow-up reminders"""
+    if request.method == 'GET':
+        # Get follow-ups for the current user's assigned leads
+        from datetime import date
+        today = timezone.now().date()
+        
+        # Get leads assigned to current user or their teams
+        user_leads = SalesLead.objects.filter(
+            Q(assigned_to=request.user) | Q(assigned_team__in=request.user.teams.all()),
+            is_active=True,
+            followup_date__gte=today  # Only upcoming follow-ups
+        ).select_related('assigned_to').prefetch_related('followups')
+        
+        reminders = []
+        for lead in user_leads:
+            # Get the most recent follow-up for each lead
+            last_followup = lead.followups.order_by('-followup_date').first()
+            
+            # Check if there's a follow-up in the next 24 hours
+            if last_followup:
+                time_diff = today - last_followup.followup_date.date()
+                if time_diff.days <= 1:  # Within 24 hours
+                    reminders.append({
+                        'id': f'followup_{lead.id}_{last_followup.id}',
+                        'lead_id': lead.id,
+                        'lead_name': f'{lead.lead_number} - {lead.full_name}',
+                        'followup_date': last_followup.followup_date.date().isoformat(),
+                        'followup_date_display': last_followup.followup_date.strftime('%B %d, %Y'),
+                        'created_at': last_followup.created_at.isoformat()
+                    })
+        
+        return JsonResponse({'reminders': reminders})
+
+@csrf_exempt
+@login_required
+def check_followup_reminders(request):
+    """Check for new follow-up reminders (AJAX endpoint)"""
+    if request.method == 'POST':
+        # This would be called by JavaScript to check for new reminders
+        # For now, just return success
+        return JsonResponse({'success': True, 'message': 'Checking for reminders...'})
 
 @login_required
 @require_POST
@@ -8806,4 +9088,559 @@ class StaffListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         context['department_value'] = self.request.GET.get('department', 'all')
         context['is_active_employee_value'] = self.request.GET.get('is_active_employee', '')
 
+        return context
+# ==================== PROJECT STAFF DASHBOARD ====================
+
+class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Dashboard for project staff - focused on projects, tasks, and units"""
+    template_name = 'estate/project_staff/dashboard.html'
+    permission_required = 'estate.can_view_project_staff_dashboard'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = timezone.now().date()
+        week_ago = today - timedelta(days=7)
+        month_ago = today - timedelta(days=30)
+        user = self.request.user
+
+        # Get all tasks assigned to the logged-in user
+        user_tasks_queryset = ProjectTask.objects.filter(
+            assigned_to=user
+        ).select_related('project').order_by('-created_at')
+
+        # Get projects that the user has tasks assigned to
+        user_projects = Project.objects.filter(
+            tasks__assigned_to=user,
+            is_active=True
+        ).distinct().select_related('country', 'city')
+
+        # Get units from user's projects
+        user_project_units = ProjectUnit.objects.filter(
+            project__in=user_projects
+        ).select_related('project', 'client')
+
+        # 1. PROJECT STATISTICS (filtered for user's projects)
+        context['total_projects'] = user_projects.count()
+        context['active_projects'] = user_projects.filter(status='active').count()
+        context['completed_projects'] = user_projects.filter(status='completed').count()
+
+        # 2. UNIT STATISTICS (filtered for user's projects)
+        context['total_units'] = user_project_units.count()
+        context['sold_units'] = user_project_units.filter(status='sold').count()
+        context['available_units'] = user_project_units.filter(status='available').count()
+        context['reserved_units'] = user_project_units.filter(status='reserved').count()
+        context['under_construction_units'] = user_project_units.filter(status='under_construction').count()
+
+        # Unit status for chart (user's projects only)
+        unit_status_distribution = user_project_units.values('status').annotate(
+            count=Count('id')
+        ).order_by('-count')
+
+        # Prepare unit status data for chart
+        unit_status_labels = []
+        unit_status_data = []
+
+        for status in unit_status_distribution:
+            unit_status_labels.append(status['status'].title())
+            unit_status_data.append(status['count'])
+
+        context['unit_status_labels'] = unit_status_labels
+        context['unit_status_data'] = unit_status_data
+
+        # 3. TASK STATISTICS (user's tasks only)
+        context['active_tasks'] = user_tasks_queryset.filter(status='in_progress').count()
+        context['completed_tasks'] = user_tasks_queryset.filter(status='completed').count()
+        context['in_progress_tasks'] = user_tasks_queryset.filter(status='in_progress').count()
+        context['overdue_tasks'] = user_tasks_queryset.filter(
+            expected_completion_date__lt=today,
+            status__in=['not_started', 'in_progress']
+        ).count()
+
+        # 4. RECENT PROJECTS (user's projects only)
+        context['recent_projects'] = user_projects.annotate(
+            units_sold_count=Count('units', filter=Q(units__status='sold')),
+            total_units_count=Count('units')
+        ).order_by('-created_at')[:5]
+
+        # 5. MY ASSIGNED TASKS (user's tasks only - not completed only)
+        # Get counts before slicing
+        context['my_tasks_count'] = user_tasks_queryset.count()
+        context['my_completed_tasks'] = user_tasks_queryset.filter(status='completed').count()
+        context['my_pending_tasks'] = user_tasks_queryset.filter(status__in=['not_started', 'in_progress']).count()
+        
+        # Get top 5 not completed tasks ordered by start date
+        not_completed_tasks = user_tasks_queryset.exclude(status='completed').order_by('-start_date')[:5]
+        context['my_tasks'] = not_completed_tasks
+
+        # 6. UNITS RECENTLY UPDATED (user's projects only)
+        context['recent_units'] = user_project_units.order_by('-updated_at')[:10]
+
+        # 7. UPCOMING DEADLINES (user's tasks only)
+        upcoming_deadlines = user_tasks_queryset.filter(
+            expected_completion_date__range=[today, today + timedelta(days=7)],
+            status__in=['not_started', 'in_progress']
+        ).select_related('project', 'assigned_to').order_by('expected_completion_date')[:10]
+        
+        for task in upcoming_deadlines:
+            task.days_remaining = (task.expected_completion_date - today).days
+            if task.days_remaining == 0:
+                task.urgency = 'due_today'
+            elif task.days_remaining <= 2:
+                task.urgency = 'urgent'
+            elif task.days_remaining <= 5:
+                task.urgency = 'soon'
+            else:
+                task.urgency = 'normal'
+        
+        context['upcoming_deadlines'] = upcoming_deadlines
+        context['upcoming_deadlines_count'] = upcoming_deadlines.count()
+
+        # 8. OVERDUE TASKS (user's tasks only)
+        overdue_tasks = user_tasks_queryset.filter(
+            expected_completion_date__lt=today,
+            status__in=['not_started', 'in_progress']
+        ).select_related('project', 'assigned_to').order_by('expected_completion_date')[:10]
+        
+        for task in overdue_tasks:
+            task.days_overdue = (today - task.expected_completion_date).days
+            if task.days_overdue <= 3:
+                task.overdue_urgency = 'recent'
+            elif task.days_overdue <= 7:
+                task.overdue_urgency = 'moderate'
+            else:
+                task.overdue_urgency = 'critical'
+        
+        context['overdue_tasks'] = overdue_tasks
+        context['overdue_tasks_count'] = overdue_tasks.count()
+
+        # 9. OVER BUDGET TASKS (user's tasks only)
+        over_budget_tasks = user_tasks_queryset.filter(
+            allocated_budget__lt=F('completed_hours') * 50,  # Assuming 50 ETB per hour as standard rate
+            status__in=['in_progress', 'completed']
+        ).select_related('project').order_by('-allocated_budget')[:10]
+        
+        for task in over_budget_tasks:
+            # Calculate actual cost based on completed hours
+            task.actual_cost = task.completed_hours * 50  # Standard rate
+            task.budget_variance = task.actual_cost - task.allocated_budget
+            task.budget_variance_percentage = (task.budget_variance / task.allocated_budget * 100) if task.allocated_budget > 0 else 0
+        
+        context['over_budget_tasks'] = over_budget_tasks
+        context['over_budget_tasks_count'] = over_budget_tasks.count()
+
+        return context
+
+
+class SalesDashboardView(LoginRequiredMixin, TemplateView):
+    """Sales Dashboard View - Filtered by logged-in sales user"""
+    template_name = 'estate/sales/dashboard.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        
+        # Get current date
+        today = timezone.now().date()
+        
+        # 1. LEADS STATISTICS (user's leads only)
+        user_leads = SalesLead.objects.filter(
+            assigned_to=user,
+            is_active=True
+        ).select_related('interested_in', 'interested_unit_type', 'converted_unit')
+        
+        # Lead counts by status
+        context['total_leads'] = user_leads.count()
+        context['new_leads'] = user_leads.filter(status='new').count()
+        context['contacted_leads'] = user_leads.filter(status='contacted').count()
+        context['qualified_leads'] = user_leads.filter(status='qualified').count()
+        context['proposal_sent_leads'] = user_leads.filter(status='proposal_sent').count()
+        context['negotiation_leads'] = user_leads.filter(status='negotiation').count()
+        context['won_leads'] = user_leads.filter(status='won').count()
+        context['lost_leads'] = user_leads.filter(status='lost').count()
+        
+        # Lead counts by priority
+        context['high_priority_leads'] = user_leads.filter(priority='high').count()
+        context['urgent_leads'] = user_leads.filter(priority='urgent').count()
+        context['medium_priority_leads'] = user_leads.filter(priority='medium').count()
+        context['low_priority_leads'] = user_leads.filter(priority='low').count()
+        
+        # Conversion statistics
+        context['converted_leads'] = user_leads.filter(converted_to_client__isnull=False).count()
+        context['total_conversion_value'] = user_leads.filter(
+            converted_to_client__isnull=False
+        ).aggregate(total=Sum('conversion_value'))['total'] or 0
+        
+        # 2. FOLLOW-UP STATISTICS (user's follow-ups only)
+        user_followups = LeadFollowUp.objects.filter(
+            lead__assigned_to=user
+        ).select_related('lead')
+        
+        context['total_followups'] = user_followups.count()
+        context['followups_today'] = user_followups.filter(followup_date__date=today).count()
+        context['followups_this_week'] = user_followups.filter(
+            followup_date__date__gte=today - timezone.timedelta(days=7)
+        ).count()
+        context['followups_this_month'] = user_followups.filter(
+            followup_date__date__gte=today - timezone.timedelta(days=30)
+        ).count()
+        
+        # Upcoming follow-ups
+        upcoming_followups = user_followups.filter(
+            next_followup_date__gte=today
+        ).order_by('next_followup_date')[:10]
+        context['upcoming_followups'] = upcoming_followups
+        context['upcoming_followups_count'] = upcoming_followups.count()
+        
+        # Overdue follow-ups
+        overdue_followups = user_followups.filter(
+            next_followup_date__lt=today
+        ).order_by('next_followup_date')[:10]
+        context['overdue_followups'] = overdue_followups
+        context['overdue_followups_count'] = overdue_followups.count()
+        
+        # 3. RECENT LEADS (user's leads only)
+        recent_leads = user_leads.order_by('-created_date')[:10]
+        context['recent_leads'] = recent_leads
+        
+        # 4. LEADS BY SOURCE (user's leads only)
+        leads_by_source = user_leads.values('source').annotate(
+            count=Count('id')
+        ).order_by('-count')
+        context['leads_by_source'] = list(leads_by_source)
+        
+        # 5. LEADS BY PROJECT (user's leads only)
+        leads_by_project = user_leads.filter(
+            interested_in__isnull=False
+        ).values('interested_in__name').annotate(
+            count=Count('id')
+        ).order_by('-count')
+        context['leads_by_project'] = list(leads_by_project)
+        
+        # 6. MONTHLY PERFORMANCE (last 6 months)
+        monthly_performance = []
+        for i in range(6):
+            month_start = today.replace(day=1) - timezone.timedelta(days=30*i)
+            month_end = (month_start + timezone.timedelta(days=32)).replace(day=1) - timezone.timedelta(days=1)
+            
+            month_leads = user_leads.filter(
+                created_date__date__gte=month_start,
+                created_date__date__lte=month_end
+            )
+            
+            monthly_performance.append({
+                'month': month_start.strftime('%b %Y'),
+                'leads_created': month_leads.count(),
+                'leads_converted': month_leads.filter(converted_to_client__isnull=False).count(),
+                'conversion_value': month_leads.filter(
+                    converted_to_client__isnull=False
+                ).aggregate(total=Sum('conversion_value'))['total'] or 0
+            })
+        
+        context['monthly_performance'] = list(reversed(monthly_performance))
+        
+        # 7. TODAY'S ACTIVITIES
+        today_activities = user_followups.filter(
+            followup_date__date=today
+        ).order_by('-followup_date')[:10]
+        context['today_activities'] = today_activities
+        context['today_activities_count'] = today_activities.count()
+        
+        # 8. HOT LEADS (high priority + recent activity)
+        hot_leads = user_leads.filter(
+            priority__in=['high', 'urgent'],
+            status__in=['new', 'contacted', 'qualified']
+        ).order_by('-created_date')[:10]
+        context['hot_leads'] = hot_leads
+        context['hot_leads_count'] = hot_leads.count()
+        
+        # 9. STALLED LEADS (no follow-up for 14+ days)
+        stalled_cutoff = today - timezone.timedelta(days=14)
+        stalled_leads = user_leads.filter(
+            status__in=['contacted', 'qualified', 'proposal_sent'],
+            followups__followup_date__lt=stalled_cutoff
+        ).distinct().order_by('-created_date')[:10]
+        context['stalled_leads'] = stalled_leads
+        context['stalled_leads_count'] = stalled_leads.count()
+        
+        # 10. SALES TARGETS (placeholder - can be made configurable)
+        monthly_target = 5  # Can be made user-specific
+        monthly_achieved = user_leads.filter(
+            created_date__date__gte=today.replace(day=1),
+            status='won'
+        ).count()
+        context['monthly_target'] = monthly_target
+        context['monthly_achieved'] = monthly_achieved
+        context['target_percentage'] = (monthly_achieved / monthly_target * 100) if monthly_target > 0 else 0
+        
+        return context
+
+
+class FinanceDashboardView(LoginRequiredMixin, TemplateView):
+    """Finance Dashboard View - Company-wide payment data from main dashboard and ManualPaymentRequest model"""
+    template_name = 'estate/finance/dashboard.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # Get current date
+        today = timezone.now().date()
+        
+        # 1. MAIN DASHBOARD PAYMENT DATA (from main dashboard logic)
+        # Total Units and Payments (company-wide)
+        total_units = ProjectUnit.objects.count()
+        sold_units = ProjectUnit.objects.filter(status='sold').count()
+        available_units = ProjectUnit.objects.filter(status='available').count()
+        reserved_units = ProjectUnit.objects.filter(status='reserved').count()
+        under_construction_units = ProjectUnit.objects.filter(status='under_construction').count()
+        
+        context['total_units'] = total_units
+        context['sold_units'] = sold_units
+        context['available_units'] = available_units
+        context['reserved_units'] = reserved_units
+        context['under_construction_units'] = under_construction_units
+        
+        # Collections Data (company-wide)
+        from django.db.models import Sum, Count, Q, F, Avg
+        from .models import UnitPayment, PaymentSchedule
+        
+        # Total collected from unit payments
+        total_collected = UnitPayment.objects.aggregate(
+            total=Sum('amount')
+        )['total'] or 0
+        
+        # Today's collection
+        collected_today = UnitPayment.objects.filter(
+            payment_date=today
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        
+        # Payment counts
+        paid_payments_count = UnitPayment.objects.filter(
+            payment_date__isnull=False
+        ).count()
+        
+        sent_payments_count = PaymentSchedule.objects.filter(
+            status='sent'
+        ).count()
+        
+        pending_payments_count = PaymentSchedule.objects.filter(
+            status='pending'
+        ).count()
+        
+        context['total_collected'] = total_collected
+        context['collected_today'] = collected_today
+        context['paid_payments_count'] = paid_payments_count
+        context['sent_payments_count'] = sent_payments_count
+        context['pending_payments_count'] = pending_payments_count
+        
+        # 2. MANUAL PAYMENT REQUEST DATA (company-wide)
+        manual_requests = ManualPaymentRequest.objects.all().select_related(
+            'client', 'project', 'unit', 'payment_plan'
+        )
+        
+        # Outstanding Payments (company-wide) - Calculate from project financial summary
+        total_outstanding = 0
+        # Calculate from PaymentSchedule (main dashboard data)
+        schedule_outstanding = PaymentSchedule.objects.filter(
+            status__in=['pending', 'overdue']
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        
+        # Calculate from ManualPaymentRequest outstanding amounts
+        manual_outstanding = manual_requests.aggregate(total=Sum('outstanding_amount'))['total'] or 0
+        
+        total_outstanding = schedule_outstanding + manual_outstanding
+        
+        # Overdue payments (company-wide) - Count from both PaymentSchedule and ManualPaymentRequest
+        overdue_schedule_count = PaymentSchedule.objects.filter(
+            due_date__lt=today,
+            status__in=['pending', 'overdue']
+        ).count()
+        
+        overdue_manual_count = manual_requests.filter(
+            original_due_date__lt=today,
+            status__in=['pending', 'sent', 'partially_paid']
+        ).count()
+        
+        overdue_payments_count = overdue_schedule_count + overdue_manual_count
+        
+        # For table display - get PaymentSchedule overdue items
+        overdue_payments_list = PaymentSchedule.objects.filter(
+            due_date__lt=today,
+            status__in=['pending', 'overdue']
+        ).order_by('due_date')
+        
+        # Calculate average overdue days
+        avg_overdue_days = 0
+        if overdue_payments_list.exists():
+            total_overdue_days = sum(
+                (today - payment.due_date).days 
+                for payment in overdue_payments_list
+            )
+            avg_overdue_days = total_overdue_days // overdue_payments_list.count()
+        
+        context['total_outstanding'] = total_outstanding
+        context['overdue_payments_count'] = overdue_payments_count
+        context['avg_overdue_days'] = avg_overdue_days
+        context['overdue_payments_list'] = overdue_payments_list[:10]  # Top 10 overdue
+        
+        # Schedule Payments (company-wide)
+        total_schedule_amount = PaymentSchedule.objects.aggregate(
+            total=Sum('amount')
+        )['total'] or 0
+        
+        upcoming_schedules_count = PaymentSchedule.objects.filter(
+            due_date__gte=today,
+            status__in=['pending', 'sent']
+        ).count()
+        
+        total_schedule_count = PaymentSchedule.objects.count()
+        
+        # Next 7 days schedule
+        next_7_days = today + timezone.timedelta(days=7)
+        upcoming_schedules = PaymentSchedule.objects.filter(
+            due_date__gte=today,
+            due_date__lte=next_7_days,
+            status__in=['pending', 'sent']
+        ).order_by('due_date')[:10]
+        
+        context['total_schedule_amount'] = total_schedule_amount
+        context['upcoming_schedules_count'] = upcoming_schedules_count
+        context['total_schedule_count'] = total_schedule_count
+        context['upcoming_schedules'] = upcoming_schedules
+        
+        # Manual Payment Statistics
+        context['total_manual_requests'] = manual_requests.count()
+        context['manual_requests_draft'] = manual_requests.filter(status='draft').count()
+        context['manual_requests_pending'] = manual_requests.filter(status='pending').count()
+        context['manual_requests_sent'] = manual_requests.filter(status='sent').count()
+        context['manual_requests_partially_paid'] = manual_requests.filter(status='partially_paid').count()
+        context['manual_requests_paid'] = manual_requests.filter(status='paid').count()
+        context['manual_requests_overdue'] = manual_requests.filter(status='overdue').count()
+        context['manual_requests_cancelled'] = manual_requests.filter(status='cancelled').count()
+        
+        # Manual Payment Amounts
+        total_manual_amount = manual_requests.aggregate(total=Sum('amount'))['total'] or 0
+        total_manual_paid = manual_requests.aggregate(total=Sum('amount_paid'))['total'] or 0
+        total_manual_outstanding = manual_requests.aggregate(total=Sum('outstanding_amount'))['total'] or 0
+        
+        context['total_manual_amount'] = total_manual_amount
+        context['total_manual_paid'] = total_manual_paid
+        context['total_manual_outstanding'] = total_manual_outstanding
+        
+        # Manual Payment Types
+        manual_by_type = manual_requests.values('payment_type').annotate(
+            count=Count('id'),
+            total_amount=Sum('amount')
+        ).order_by('-total_amount')
+        context['manual_by_type'] = list(manual_by_type)
+        
+        # Manual Payments by Project
+        manual_by_project = manual_requests.values('project__name').annotate(
+            count=Count('id'),
+            total_amount=Sum('amount')
+        ).order_by('-total_amount')
+        context['manual_by_project'] = list(manual_by_project)
+        
+        # Recent Manual Payment Requests
+        recent_manual_requests = manual_requests.order_by('-created_at')[:5]
+        context['recent_manual_requests'] = recent_manual_requests
+        
+        # Overdue Manual Payments
+        overdue_manual_requests = manual_requests.filter(
+            original_due_date__lt=today,
+            status__in=['pending', 'sent', 'partially_paid']
+        ).order_by('original_due_date')[:10]
+        
+        # Add days_overdue calculation to each request
+        for request in overdue_manual_requests:
+            if request.original_due_date:
+                request.days_overdue = (today - request.original_due_date).days
+            else:
+                request.days_overdue = 0
+        
+        context['overdue_manual_requests'] = overdue_manual_requests
+        context['overdue_manual_requests_count'] = overdue_manual_requests.count()
+        
+        # Manual Payments Due This Week
+        week_end = today + timezone.timedelta(days=7)
+        due_this_week_manual = manual_requests.filter(
+            original_due_date__gte=today,
+            original_due_date__lte=week_end,
+            status__in=['draft', 'pending', 'sent']
+        ).order_by('original_due_date')[:10]
+        context['due_this_week_manual'] = due_this_week_manual
+        context['due_this_week_manual_count'] = due_this_week_manual.count()
+        
+        # 3. MONTHLY FINANCIAL PERFORMANCE (last 6 months)
+        monthly_financial = []
+        for i in range(6):
+            month_start = today.replace(day=1) - timezone.timedelta(days=30*i)
+            month_end = (month_start + timezone.timedelta(days=32)).replace(day=1) - timezone.timedelta(days=1)
+            
+            # Unit payments in this month
+            month_unit_payments = UnitPayment.objects.filter(
+                payment_date__gte=month_start,
+                payment_date__lte=month_end
+            )
+            
+            # Manual payments in this month
+            month_manual_payments = manual_requests.filter(
+                collected_date__gte=month_start,
+                collected_date__lte=month_end
+            )
+            
+            monthly_financial.append({
+                'month': month_start.strftime('%b %Y'),
+                'unit_collected': month_unit_payments.aggregate(total=Sum('amount'))['total'] or 0,
+                'manual_collected': month_manual_payments.aggregate(total=Sum('amount_paid'))['total'] or 0,
+                'total_collected': (month_unit_payments.aggregate(total=Sum('amount'))['total'] or 0) + 
+                                 (month_manual_payments.aggregate(total=Sum('amount_paid'))['total'] or 0),
+                'manual_requests_count': month_manual_payments.count(),
+                'unit_payments_count': month_unit_payments.count()
+            })
+        
+        context['monthly_financial'] = list(reversed(monthly_financial))
+        
+        # 4. PAYMENT EFFICIENCY METRICS
+        # Average collection time for manual payments
+        collected_manual_requests = manual_requests.filter(
+            collected_date__isnull=False,
+            created_at__isnull=False
+        )
+        
+        avg_collection_days = 0
+        if collected_manual_requests.exists():
+            total_collection_days = sum(
+                (req.collected_date - req.created_at.date()).days
+                for req in collected_manual_requests
+            )
+            avg_collection_days = total_collection_days // collected_manual_requests.count()
+        
+        context['avg_collection_days'] = avg_collection_days
+        
+        # Payment request efficiency (sent vs paid)
+        payment_efficiency = 0
+        if context['manual_requests_sent'] > 0:
+            payment_efficiency = (context['manual_requests_paid'] / context['manual_requests_sent']) * 100
+        
+        context['payment_efficiency'] = round(payment_efficiency, 1)
+        
+        # 5. PROJECT FINANCIAL SUMMARY
+        project_financial_summary = []
+        projects = Project.objects.annotate(
+            manual_request_count=Count('manual_payment_requests'),
+            manual_request_total=Sum('manual_payment_requests__amount'),
+            manual_paid_total=Sum('manual_payment_requests__amount_paid')
+        ).order_by('-manual_request_total')[:10]
+        
+        for project in projects:
+            project_financial_summary.append({
+                'name': project.name,
+                'manual_request_count': project.manual_request_count or 0,
+                'manual_request_total': project.manual_request_total or 0,
+                'manual_paid_total': project.manual_paid_total or 0,
+                'manual_outstanding': (project.manual_request_total or 0) - (project.manual_paid_total or 0)
+            })
+        
+        context['project_financial_summary'] = project_financial_summary
+        
         return context

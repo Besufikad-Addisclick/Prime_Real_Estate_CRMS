@@ -1,0 +1,238 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load lead_tags %}
+{% load humanize %}
+
+{% block page_title %}
+Follow-up Details
+{% endblock %}
+{% block page_subtitle %}
+View follow-up information
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'lead_followup_list' %}?lead_id={{ lead.id }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Follow-ups
+    </a>
+    
+    <a href="{% url 'lead_followup_update' object.id %}" class="btn btn-golden">
+        <i class="fas fa-edit me-1"></i> Edit Follow-up
+    </a>
+    
+    <a href="{% url 'lead_detail' lead.id %}" class="btn btn-info">
+        <i class="fas fa-user me-1"></i> View Lead
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Follow-up Details Card -->
+        <div class="card border-0 shadow-lg">
+            <div class="card-header bg-gradient-modern text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>
+                        Follow-up Details
+                    </h6>
+                    <div class="header-badge">
+                        <span class="badge bg-white text-dark">
+                            {{ object.get_method_display }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Lead Information -->
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <div class="alert alert-info border-0">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-user fa-2x me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Lead Information</h6>
+                                    <p class="mb-0">
+                                        <strong>{{ lead.lead_number }} - {{ lead.full_name }}</strong><br>
+                                        <small class="text-muted">
+                                            Status: <span class="badge bg-{{ lead.status|lead_status_color }} text-white">{{ lead.get_status_display }}</span>
+                                            | Priority: <span class="badge bg-{{ lead.priority|lead_priority_color }} text-white">{{ lead.get_priority_display }}</span>
+                                        </small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Follow-up Details -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="card-title text-primary mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>Follow-up Information
+                                </h6>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Follow-up Date:</strong><br>
+                                    <span class="fw-bold">{{ object.followup_date|date:"F d, Y" }} at {{ object.followup_date|time:"g:i A" }}</span>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Method:</strong><br>
+                                    <span class="badge bg-info text-white">{{ object.get_method_display }}</span>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Outcome:</strong><br>
+                                    {% if object.outcome == 'successful' %}
+                                    <span class="badge bg-success text-white">{{ object.get_outcome_display }}</span>
+                                    {% elif object.outcome == 'unsuccessful' %}
+                                    <span class="badge bg-danger text-white">{{ object.get_outcome_display }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary text-white">{{ object.get_outcome_display }}</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Next Action:</strong><br>
+                                    <span>{{ object.next_action|default:"No next action specified" }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="card-title text-primary mb-3">
+                                    <i class="fas fa-user-cog me-2"></i>System Information
+                                </h6>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Created By:</strong><br>
+                                    {% if object.created_by %}
+                                    <span>{{ object.created_by.get_full_name|default:object.created_by.username }}</span>
+                                    {% else %}
+                                    <span>System</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Created Date:</strong><br>
+                                    <span>{{ object.created_date|date:"F d, Y" }} at {{ object.created_date|time:"g:i A" }}</span>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <strong class="text-muted">Last Updated:</strong><br>
+                                    <span>{{ object.updated_date|date:"F d, Y" }} at {{ object.updated_date|time:"g:i A" }}</span>
+                                </div>
+                                
+                                {% if object.is_overdue %}
+                                <div class="alert alert-warning border-0">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>This follow-up is overdue!</strong>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes Section -->
+                {% if object.notes %}
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card bg-light border-0">
+                            <div class="card-header bg-white border-0">
+                                <h6 class="card-title text-primary mb-0">
+                                    <i class="fas fa-sticky-note me-2"></i>Notes
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="p-3 bg-white rounded">
+                                    {{ object.notes|linebreaks }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-modern {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+}
+
+.header-badge {
+    position: relative;
+    top: -2px;
+    right: -2px;
+}
+
+.header-badge .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 12px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.8; }
+    100% { opacity: 1; }
+}
+
+.card-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.text-primary {
+    color: #667eea !important;
+}
+
+.fw-bold {
+    font-weight: 600;
+}
+
+.alert {
+    border-radius: 12px;
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    border-left: 4px solid #2196f3;
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+    border-left: 4px solid #ff9800;
+}
+
+.card {
+    border-radius: 16px;
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+</style>
+{% endblock %}

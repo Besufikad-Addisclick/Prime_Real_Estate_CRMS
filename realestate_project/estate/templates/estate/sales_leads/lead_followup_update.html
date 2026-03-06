@@ -1,0 +1,326 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load lead_tags %}
+{% load humanize %}
+
+{% block page_title %}
+Edit Follow-up
+{% endblock %}
+{% block page_subtitle %}
+Update follow-up information
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'lead_followup_list' %}?lead_id={{ lead.id }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Follow-ups
+    </a>
+    
+    <a href="{% url 'lead_followup_detail' object.id %}" class="btn btn-info">
+        <i class="fas fa-eye me-1"></i> View Details
+    </a>
+    
+    <a href="{% url 'lead_detail' lead.id %}" class="btn btn-primary">
+        <i class="fas fa-user me-1"></i> View Lead
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Edit Follow-up Form -->
+        <div class="card border-0 shadow-lg">
+            <div class="card-header bg-gradient-modern text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>
+                        Edit Follow-up
+                    </h6>
+                    <div class="header-badge">
+                        <span class="badge bg-white text-dark">
+                            {{ lead.lead_number }} - {{ lead.full_name }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Lead Information -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="alert alert-info border-0">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-user fa-2x me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Lead Information</h6>
+                                    <p class="mb-0">
+                                        <strong>{{ lead.lead_number }} - {{ lead.full_name }}</strong><br>
+                                        <small class="text-muted">
+                                            Status: <span class="badge bg-{{ lead.status|lead_status_color }} text-white">{{ lead.get_status_display }}</span>
+                                            | Priority: <span class="badge bg-{{ lead.priority|lead_priority_color }} text-white">{{ lead.get_priority_display }}</span>
+                                        </small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Form -->
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.followup_date.id_for_label }}" class="form-label fw-bold">
+                                    <i class="fas fa-calendar me-1"></i>Follow-up Date *
+                                </label>
+                                {{ form.followup_date }}
+                                {% if form.followup_date.errors %}
+                                <div class="text-danger small">
+                                    {{ form.followup_date.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.method.id_for_label }}" class="form-label fw-bold">
+                                    <i class="fas fa-phone me-1"></i>Method *
+                                </label>
+                                {{ form.method }}
+                                {% if form.method.errors %}
+                                <div class="text-danger small">
+                                    {{ form.method.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.outcome.id_for_label }}" class="form-label fw-bold">
+                                    <i class="fas fa-check-circle me-1"></i>Outcome *
+                                </label>
+                                {{ form.outcome }}
+                                {% if form.outcome.errors %}
+                                <div class="text-danger small">
+                                    {{ form.outcome.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.next_action.id_for_label }}" class="form-label fw-bold">
+                                    <i class="fas fa-tasks me-1"></i>Next Action
+                                </label>
+                                {{ form.next_action }}
+                                {% if form.next_action.errors %}
+                                <div class="text-danger small">
+                                    {{ form.next_action.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label for="{{ form.notes.id_for_label }}" class="form-label fw-bold">
+                                    <i class="fas fa-sticky-note me-1"></i>Notes
+                                </label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                <div class="text-danger small">
+                                    {{ form.notes.errors }}
+                                </div>
+                                {% endif %}
+                                <div class="form-text text-muted">
+                                    Provide detailed notes about the follow-up conversation and outcomes.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Fields marked with * are required.
+                                    </small>
+                                </div>
+                                <div class="btn-group">
+                                    <button type="submit" class="btn btn-golden">
+                                        <i class="fas fa-save me-1"></i> Update Follow-up
+                                    </button>
+                                    <a href="{% url 'lead_followup_list' %}?lead_id={{ lead.id }}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-times me-1"></i> Cancel
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-modern {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+}
+
+.header-badge {
+    position: relative;
+    top: -2px;
+    right: -2px;
+}
+
+.header-badge .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 12px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.8; }
+    100% { opacity: 1; }
+}
+
+.form-label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.5rem;
+}
+
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.alert {
+    border-radius: 12px;
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    border-left: 4px solid #2196f3;
+}
+
+.card {
+    border-radius: 16px;
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.fw-bold {
+    font-weight: 600;
+}
+
+.btn-golden {
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    border: none;
+    color: white;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+}
+
+.btn-golden:hover {
+    background: linear-gradient(135deg, #FFA500, #FFD700);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 165, 0, 0.3);
+}
+
+.btn-outline-secondary {
+    border-color: #6c757d;
+    color: #6c757d;
+    border-radius: 8px;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #6c757d;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.form-text {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+}
+
+.text-danger {
+    color: #dc3545;
+    font-size: 0.875rem;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-format date fields
+    const dateInputs = document.querySelectorAll('input[type="date"], input[type="datetime-local"]');
+    dateInputs.forEach(input => {
+        if (input.value) {
+            // Format date for display
+            const date = new Date(input.value);
+            if (!isNaN(date.getTime())) {
+                // You can add date formatting here if needed
+            }
+        }
+    });
+    
+    // Add character counter for textarea
+    const textarea = document.querySelector('textarea[name="notes"]');
+    if (textarea) {
+        const counter = document.createElement('div');
+        counter.className = 'text-muted small mt-1';
+        counter.style.textAlign = 'right';
+        textarea.parentNode.appendChild(counter);
+        
+        function updateCounter() {
+            const remaining = 1000 - textarea.value.length;
+            counter.textContent = `${textarea.value.length}/1000 characters`;
+            counter.style.color = remaining < 100 ? '#dc3545' : '#6c757d';
+        }
+        
+        textarea.addEventListener('input', updateCounter);
+        updateCounter();
+    }
+});
+</script>
+{% endblock %}

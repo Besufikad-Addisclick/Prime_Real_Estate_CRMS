@@ -4,8 +4,12 @@
 {% load lead_tags %}
 {% load humanize %}
 
-{% block page_title %}Sales Leads{% endblock %}
-{% block page_subtitle %}Manage and track sales leads{% endblock %}
+{% block page_title %}
+{% if is_sales_user %}My Sales Leads{% else %}Sales Leads{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+{% if is_sales_user %}Manage and track your assigned leads{% else %}Manage and track sales leads{% endif %}
+{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
@@ -33,17 +37,22 @@
 {% endblock %}
 
 {% block content %}
-<!-- Summary Cards -->
+<!-- Enhanced Summary Cards -->
 <div class="row mb-4">
     <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
+        <div class="card stats-card-modern blue h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Leads</h6>
-                        <h3 class="stats-value mb-0">{{ total_leads|intcomma }}</h3>
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-header">
+                            <h6 class="stats-label-modern">Total Leads</h6>
+                        </div>
+                        <div class="stats-value-container">
+                            <div class="stats-value-modern">{{ total_leads|intcomma }}</div>
+                            <div class="stats-description">All opportunities in your pipeline</div>
+                        </div>
                     </div>
-                    <div class="icon-circle">
+                    <div class="icon-circle-modern">
                         <i class="fas fa-users"></i>
                     </div>
                 </div>
@@ -52,14 +61,19 @@
     </div>
 
     <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
+        <div class="card stats-card-modern green h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">New Leads</h6>
-                        <h3 class="stats-value mb-0">{{ new_leads|intcomma }}</h3>
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-header">
+                            <h6 class="stats-label-modern">New Leads</h6>
+                        </div>
+                        <div class="stats-value-container">
+                            <div class="stats-value-modern">{{ new_leads|intcomma }}</div>
+                            <div class="stats-description">Fresh opportunities waiting for your response</div>
+                        </div>
                     </div>
-                    <div class="icon-circle">
+                    <div class="icon-circle-modern">
                         <i class="fas fa-user-plus"></i>
                     </div>
                 </div>
@@ -68,15 +82,21 @@
     </div>
 
     <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
+        <div class="card stats-card-modern orange h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Converted</h6>
-                        <h3 class="stats-value mb-0">{{ converted_leads|intcomma }}</h3>
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="stats-label-modern">Due Today</h6>
+                        <div class="stats-value-modern">{{ due_today_leads|intcomma }}</div>
+                        <div class="stats-trend">
+                            <small style="color: rgba(255, 255, 255, 0.9); font-size: 0.8rem; font-weight: 500;">
+                                <i class="fas fa-calendar-day me-1"></i>
+                                Action required
+                            </small>
+                        </div>
                     </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-trophy"></i>
+                    <div class="icon-circle-modern">
+                        <i class="fas fa-clock"></i>
                     </div>
                 </div>
             </div>
@@ -84,70 +104,26 @@
     </div>
 
     <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card purple h-100">
+        <div class="card stats-card-modern red h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Lead Value</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_lead_value|floatformat:2|intcomma }}</h3>
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="stats-label-modern">Overdue</h6>
+                        <div class="stats-value-modern">{{ overdue_leads|intcomma }}</div>
+                        <div class="stats-trend">
+                            <small style="color: #FFFFFF; font-size: 0.8rem; font-weight: 500;">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                Immediate attention
+                            </small>
+                        </div>
                     </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-money-bill-wave"></i>
+                    <div class="icon-circle-modern">
+                        <i class="fas fa-exclamation-circle"></i>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
-
-<!-- Lead Due Date Statistics -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card orange h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Due Today</h6>
-                        <h3 class="stats-value mb-0">{{ due_today_leads|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-calendar-day"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card red h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Overdue Due</h6>
-                        <h3 class="stats-value mb-0">{{ overdue_due_leads|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-calendar-times"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Status Summary -->
-<div class="row mb-4">
-    {% for status in status_distribution %}
-    <div class="col-md-2 col-sm-4 col-6 mb-2">
-        <div class="card border-{{ status.status|lead_status_color }} h-100">
-            <div class="card-body text-center py-2">
-                <h6 class="mb-1 text-uppercase small">{{ status.status|title }}</h6>
-                <h4 class="mb-0">{{ status.count }}</h4>
-                <small class="text-muted">Leads</small>
-            </div>
-        </div>
-    </div>
-    {% endfor %}
 </div>
 
 <!-- Filter Collapse -->
@@ -178,10 +154,12 @@
                     {{ filter_form.source }}
                 </div>
 
+                {% if not is_sales_user %}
                 <div class="col-md-3">
                     <label class="form-label small text-muted mb-1 d-block">{{ filter_form.assigned_to.label }}</label>
                     {{ filter_form.assigned_to }}
                 </div>
+                {% endif %}
 
                 <div class="col-md-3">
                     <label class="form-label small text-muted mb-1 d-block">{{ filter_form.assigned_team.label }}</label>
@@ -307,13 +285,13 @@
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h6 class="mb-0">Lead List</h6>
-        <div>
+        <!-- <div>
             {% if perms.estate.can_assign_sales_leads %}
             <button type="button" class="btn btn-sm btn-outline-warning" id="bulkAssignBtn" disabled>
                 <i class="fas fa-user-check me-1"></i> Bulk Assign
             </button>
             {% endif %}
-        </div>
+        </div> -->
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -634,6 +612,382 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+/* Enhanced Modern Stats Cards */
+.stats-card-modern {
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--card-color) 0%, var(--card-color-dark) 100%);
+    color: white;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    overflow: hidden;
+    position: relative;
+}
+
+.stats-card-modern::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+}
+
+.stats-card-modern:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.stats-card-modern.blue { --card-color: #4e73df; --card-color-dark: #224abe; }
+.stats-card-modern.green { --card-color: #1cc88a; --card-color-dark: #13855c; }
+.stats-card-modern.golden { --card-color: #f6c23e; --card-color-dark: #dda20a; }
+.stats-card-modern.purple { --card-color: #6f42c1; --card-color-dark: #4a1e8a; }
+.stats-card-modern.orange { --card-color: #fd7e14; --card-color-dark: #e55a00; }
+.stats-card-modern.red { --card-color: #e74a3b; --card-color-dark: #c0392b; }
+
+.stats-label-modern {
+    font-size: 0.75rem;
+    font-weight: 500;
+    opacity: 0.9;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stats-value-modern {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    line-height: 1;
+}
+
+.stats-trend {
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.icon-circle-modern {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Enhanced Status Breakdown */
+.bg-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.status-card {
+    border: none;
+    border-radius: 12px;
+    margin: 8px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    background: white;
+}
+
+.status-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+}
+
+.status-card-header {
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.status-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    color: white;
+}
+
+.status-info {
+    flex: 1;
+}
+
+.status-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 2px;
+}
+
+.status-count {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #2c3e50;
+}
+
+.status-card-body {
+    padding: 0 16px 16px;
+}
+
+.status-card .progress {
+    height: 6px;
+    border-radius: 3px;
+    background: #e9ecef;
+    margin-bottom: 8px;
+}
+
+.status-card .progress-bar {
+    border-radius: 3px;
+    transition: width 0.6s ease;
+}
+
+.percentage {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6c757d;
+}
+
+/* Status-specific colors */
+.status-card.status-new .status-icon { background: #17a2b8; }
+.status-card.status-contacted .status-icon { background: #007bff; }
+.status-card.status-qualified .status-icon { background: #28a745; }
+.status-card.status-proposal_sent .status-icon { background: #ffc107; }
+.status-card.status-negotiation .status-icon { background: #fd7e14; }
+.status-card.status-won .status-icon { background: #20c997; }
+.status-card.status-lost .status-icon { background: #dc3545; }
+.status-card.status-on_hold .status-icon { background: #6c757d; }
+.status-card.status-unqualified .status-icon { background: #343a40; }
+
+/* Modern Status Overview Cards */
+.bg-gradient-modern {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+}
+
+.status-modern-card {
+    border: none;
+    border-radius: 16px;
+    background: white;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    overflow: hidden;
+    position: relative;
+}
+
+.status-modern-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+}
+
+.status-modern-header {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.status-icon-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.status-icon-circle::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
+    border-radius: 50%;
+}
+
+.status-details {
+    flex: 1;
+}
+
+.status-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 4px;
+    line-height: 1.2;
+}
+
+.status-count-display {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.count-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1a202c;
+}
+
+.count-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.status-modern-footer {
+    padding: 0 20px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8f9fa;
+}
+
+.progress-container {
+    flex: 1;
+    margin-right: 12px;
+}
+
+.progress-modern {
+    height: 8px;
+    border-radius: 4px;
+    background: #e9ecef;
+    overflow: hidden;
+    position: relative;
+}
+
+.progress-bar-modern {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-bar-modern::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0));
+    animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.percentage-modern {
+    text-align: center;
+    min-width: 60px;
+}
+
+.percentage-modern strong {
+    font-size: 1.1rem;
+    color: #2c3e50;
+}
+
+.percentage-modern small {
+    font-size: 0.75rem;
+    color: #6c757d;
+    display: block;
+    margin-top: 2px;
+}
+
+/* Header Badge */
+.header-badge {
+    position: relative;
+    top: -2px;
+    right: -2px;
+}
+
+.header-badge .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 12px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.8; }
+    100% { opacity: 1; }
+}
+
+/* Enhanced Typography */
+.stats-header {
+    margin-bottom: 12px;
+    position: relative;
+}
+
+.stats-value-container {
+    margin-bottom: 8px;
+}
+
+.stats-description {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-weight: 500;
+    line-height: 1.4;
+    margin-top: 4px;
+}
+
+/* Status-specific colors for modern cards */
+.status-modern-card.status-new .status-icon-circle { background: linear-gradient(135deg, #17a2b8, #138496); }
+.status-modern-card.status-contacted .status-icon-circle { background: linear-gradient(135deg, #007bff, #0056b3); }
+.status-modern-card.status-qualified .status-icon-circle { background: linear-gradient(135deg, #28a745, #1e7e34); }
+.status-modern-card.status-proposal_sent .status-icon-circle { background: linear-gradient(135deg, #ffc107, #e0a800); }
+.status-modern-card.status-negotiation .status-icon-circle { background: linear-gradient(135deg, #fd7e14, #e55a00); }
+.status-modern-card.status-won .status-icon-circle { background: linear-gradient(135deg, #20c997, #12b886); }
+.status-modern-card.status-lost .status-icon-circle { background: linear-gradient(135deg, #dc3545, #a71e2a); }
+.status-modern-card.status-on_hold .status-icon-circle { background: linear-gradient(135deg, #6c757d, #495057); }
+.status-modern-card.status-unqualified .status-icon-circle { background: linear-gradient(135deg, #343a40, #1a1a1a); }
+
+.col-lg-1-5 {
+    flex: 0 0 20%;
+    max-width: 20%;
+    padding: 0 8px;
+}
+
+@media (max-width: 992px) {
+    .col-lg-1-5 {
+        flex: 0 0 25%;
+        max-width: 25%;
+    }
+}
+
+@media (max-width: 768px) {
+    .col-lg-1-5 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+@media (max-width: 576px) {
+    .col-lg-1-5 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
 }
 </style>
 

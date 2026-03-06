@@ -10,7 +10,7 @@
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    {% if perms.estate.can_manage_units %}
+    <!-- {% if perms.estate.can_manage_units %}
     <a href="{% url 'unit_update' unit.pk %}" class="btn btn-warning">
         <i class="fas fa-edit me-1"></i> Edit
     </a>
@@ -19,7 +19,7 @@
     <a href="{% url 'unitmedia_create' unit_pk=unit.pk %}" class="btn btn-info">
         <i class="fas fa-image me-1"></i> Add Media
     </a>
-    {% endif %}
+    {% endif %} -->
     <a href="{% url 'unit_list' project_pk=unit.project.pk %}" class="btn btn-secondary">
         <i class="fas fa-arrow-left me-1"></i> Back to Units
     </a>

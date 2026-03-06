@@ -1,0 +1,883 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Sales Dashboard - EstatePro{% endblock %}
+{% block header_title %}Sales Dashboard{% endblock %}
+{% block content_title %}Sales Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's your sales performance overview.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Sales Dashboard Styles */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--success-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--warning-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--danger-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-card-modern.dark::before {
+        background: var(--dark-gradient);
+    }
+
+    .stat-content {
+        padding: 2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--success-gradient);
+        box-shadow: 0 5px 15px rgba(17, 153, 142, 0.3);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--warning-gradient);
+        box-shadow: 0 5px 15px rgba(240, 147, 251, 0.3);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--danger-gradient);
+        box-shadow: 0 5px 15px rgba(235, 51, 73, 0.3);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+        box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+    }
+
+    .stat-icon-modern.dark {
+        background: var(--dark-gradient);
+        box-shadow: 0 5px 15px rgba(48, 207, 208, 0.3);
+    }
+
+    .stat-value-modern {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+
+    .stat-label-modern {
+        font-size: 0.875rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    /* Content Cards */
+    .content-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        border: none;
+    }
+
+    .content-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .card-header-modern {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1.5rem 2rem;
+        border: none;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .card-header-modern.success {
+        background: var(--success-gradient);
+    }
+
+    .card-header-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .card-header-modern.danger {
+        background: var(--danger-gradient);
+    }
+
+    .card-header-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .card-header-modern h6 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .card-body-modern {
+        padding: 2rem;
+    }
+
+    /* Chart Containers */
+    .chart-container-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 2rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: none;
+    }
+
+    .chart-container-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .chart-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .mini-chart-container {
+        position: relative;
+        height: 200px;
+        width: 100%;
+    }
+
+    /* Progress Bars */
+    .progress-modern {
+        background: #f8f9fa;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .progress-fill-modern {
+        background: var(--primary-gradient);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.6s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .progress-fill-modern::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    /* Quick Stat Cards */
+    .quick-stat-card-modern {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+    }
+
+    .quick-stat-card-modern:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .quick-stat-card-modern.success {
+        border-color: #11998e;
+        background: rgba(17, 153, 142, 0.05);
+    }
+
+    .quick-stat-card-modern.primary {
+        border-color: #667eea;
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .quick-stat-card-modern.warning {
+        border-color: #f093fb;
+        background: rgba(240, 147, 251, 0.05);
+    }
+
+    .quick-stat-card-modern.danger {
+        border-color: #eb3349;
+        background: rgba(235, 51, 73, 0.05);
+    }
+
+    .quick-stat-card-modern.info {
+        border-color: #4facfe;
+        background: rgba(79, 172, 254, 0.05);
+    }
+
+    .quick-stat-card-modern h5 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .quick-stat-card-modern small {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Table Styles */
+    .table-modern {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .table-modern thead {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 2rem;
+        }
+        
+        .chart-container {
+            height: 250px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Sales Stats Row -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern">
+                <div class="stat-content">
+                    <div class="stat-icon-modern">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ total_leads|intcomma }}</div>
+                    <div class="stat-label-modern">Total Leads</div>
+                    <div class="stat-change positive">{{ new_leads }} new this week</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ won_leads|intcomma }}</div>
+                    <div class="stat-label-modern">Reserved Deals</div>
+                    <div class="stat-change positive">ETB {{ total_conversion_value|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ total_followups|intcomma }}</div>
+                    <div class="stat-label-modern">Total Follow-ups</div>
+                    <div class="stat-change positive">{{ followups_today }} today</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern danger">
+                <div class="stat-content">
+                    <div class="stat-icon-modern danger">
+                        <i class="fas fa-fire"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ hot_leads_count|intcomma }}</div>
+                    <div class="stat-label-modern">Hot Leads</div>
+                    <div class="stat-change negative">{{ urgent_leads }} urgent</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Status and Performance Charts -->
+    <div class="row mb-4">
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="chart-container-modern fade-in-up">
+                <div class="chart-title">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Lead Status Distribution
+                </div>
+                <div class="mini-chart-container">
+                    <canvas id="leadStatusChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-3">
+                        <div class="quick-stat-card-modern primary">
+                            <h5>{{ new_leads }}</h5>
+                            <small>New</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="quick-stat-card-modern warning">
+                            <h5>{{ contacted_leads }}</h5>
+                            <small>Contacted</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="quick-stat-card-modern info">
+                            <h5>{{ qualified_leads }}</h5>
+                            <small>Qualified</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="quick-stat-card-modern success">
+                            <h5>{{ won_leads }}</h5>
+                            <small>Reserved</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="chart-container-modern fade-in-up">
+                <div class="chart-title">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Monthly Performance
+                </div>
+                <div class="mini-chart-container">
+                    <canvas id="monthlyPerformanceChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-4">
+                        <div class="quick-stat-card-modern primary">
+                            <h5>{{ monthly_achieved }}</h5>
+                            <small>This Month</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="quick-stat-card-modern warning">
+                            <h5>{{ monthly_target }}</h5>
+                            <small>Target</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="quick-stat-card-modern success">
+                            <h5>{{ target_percentage|floatformat:0 }}%</h5>
+                            <small>Achieved</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Activities and Upcoming Follow-ups -->
+    <div class="row mb-4">
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern">
+                    <h6>
+                        <i class="fas fa-calendar-day me-2"></i>
+                        Today's Activities
+                        <span class="badge bg-white text-primary ms-auto">{{ today_activities_count }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Lead</th>
+                                    <th>Method</th>
+                                    <th>Time</th>
+                                    <th>Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for activity in today_activities %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ activity.lead.lead_number }}</strong><br>
+                                        <small class="text-muted">{{ activity.lead.first_name }} {{ activity.lead.last_name }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ activity.get_method_display }}</span>
+                                    </td>
+                                    <td>{{ activity.followup_date|time:"H:i" }}</td>
+                                    <td>
+                                        {% if activity.outcome %}
+                                            <span class="badge bg-success">{{ activity.get_outcome_display }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-calendar-check fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-0">No activities scheduled for today</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern warning">
+                    <h6>
+                        <i class="fas fa-clock me-2"></i>
+                        Upcoming Follow-ups
+                        <span class="badge bg-white text-warning ms-auto">{{ upcoming_followups_count }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Lead</th>
+                                    <th>Next Date</th>
+                                    <th>Next Action</th>
+                                    <th>Priority</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for followup in upcoming_followups %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ followup.lead.lead_number }}</strong><br>
+                                        <small class="text-muted">{{ followup.lead.first_name }} {{ followup.lead.last_name }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ followup.next_followup_date|date:"M d" }}</span>
+                                    </td>
+                                    <td>
+                                        {% if followup.next_action %}
+                                            <span class="badge bg-primary">{{ followup.get_next_action_display }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Not set</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ followup.lead.priority|default:'secondary' }}">
+                                            {{ followup.lead.get_priority_display|default:'N/A' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                        <p class="text-muted mb-0">No upcoming follow-ups</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hot Leads and Recent Leads -->
+    <div class="row mb-4">
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern danger">
+                    <h6>
+                        <i class="fas fa-fire me-2"></i>
+                        Hot Leads
+                        <span class="badge bg-white text-danger ms-auto">{{ hot_leads_count }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Lead</th>
+                                    <th>Project</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for lead in hot_leads %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ lead.lead_number }}</strong><br>
+                                        <small class="text-muted">{{ lead.first_name }} {{ lead.last_name }}</small>
+                                    </td>
+                                    <td>
+                                        {% if lead.interested_in %}
+                                            {{ lead.interested_in.name }}
+                                        {% else %}
+                                            <span class="text-muted">Not specified</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ lead.status|default:'secondary' }}">
+                                            {{ lead.get_status_display|default:'N/A' }}
+                                        </span>
+                                    </td>
+                                    <td>{{ lead.created_date|date:"M d" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-temperature-low fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-0">No hot leads at the moment</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern info">
+                    <h6>
+                        <i class="fas fa-history me-2"></i>
+                        Recent Leads
+                        <span class="badge bg-white text-info ms-auto">{{ recent_leads|length }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Lead</th>
+                                    <th>Source</th>
+                                    <th>Budget</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for lead in recent_leads %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ lead.lead_number }}</strong><br>
+                                        <small class="text-muted">{{ lead.first_name }} {{ lead.last_name }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ lead.get_source_display }}</span>
+                                    </td>
+                                    <td>
+                                        {% if lead.budget_range_min %}
+                                            ETB {{ lead.budget_range_min|intcomma }}
+                                            {% if lead.budget_range_max %}
+                                                - {{ lead.budget_range_max|intcomma }}
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Not specified</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ lead.created_date|date:"M d" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-user-plus fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-0">No recent leads</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Sources and Projects -->
+    <div class="row mb-4">
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="chart-container-modern fade-in-up">
+                <div class="chart-title">
+                    <i class="fas fa-chart-donut me-2"></i>
+                    Leads by Source
+                </div>
+                <div class="mini-chart-container">
+                    <canvas id="leadSourceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="chart-container-modern fade-in-up">
+                <div class="chart-title">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Leads by Project
+                </div>
+                <div class="mini-chart-container">
+                    <canvas id="leadProjectChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Lead Status Chart
+const leadStatusCtx = document.getElementById('leadStatusChart').getContext('2d');
+new Chart(leadStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['New', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiation', 'Reserved', 'Lost'],
+        datasets: [{
+            data: [
+                {{ new_leads|default:"0" }},
+                {{ contacted_leads|default:"0" }},
+                {{ qualified_leads|default:"0" }},
+                {{ proposal_sent_leads|default:"0" }},
+                {{ negotiation_leads|default:"0" }},
+                {{ won_leads|default:"0" }},
+                {{ lost_leads|default:"0" }}
+            ],
+            backgroundColor: ['#667eea', '#11998e', '#f093fb', '#f7971e', '#4facfe', '#38ef7d', '#eb3349'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+
+// Monthly Performance Chart
+const monthlyPerformanceCtx = document.getElementById('monthlyPerformanceChart').getContext('2d');
+new Chart(monthlyPerformanceCtx, {
+    type: 'line',
+    data: {
+        labels: [{% for month in monthly_performance %}"{{ month.month }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Leads Created',
+            data: [{% for month in monthly_performance %}{{ month.leads_created }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Leads Converted',
+            data: [{% for month in monthly_performance %}{{ month.leads_converted }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#11998e',
+            backgroundColor: 'rgba(17, 153, 142, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+// Lead Source Chart
+const leadSourceCtx = document.getElementById('leadSourceChart').getContext('2d');
+new Chart(leadSourceCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for source in leads_by_source %}"{{ source.source|title }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for source in leads_by_source %}{{ source.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: ['#667eea', '#11998e', '#f093fb', '#f7971e', '#4facfe', '#38ef7d'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+
+// Lead Project Chart
+const leadProjectCtx = document.getElementById('leadProjectChart').getContext('2d');
+new Chart(leadProjectCtx, {
+    type: 'bar',
+    data: {
+        labels: [{% for project in leads_by_project %}"{{ project.interested_in__name }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for project in leads_by_project %}{{ project.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: '#667eea',
+            borderWidth: 0,
+            borderRadius: 10
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}

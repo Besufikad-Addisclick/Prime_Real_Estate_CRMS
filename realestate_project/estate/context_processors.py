@@ -95,7 +95,20 @@ def user_permissions(request):
         context['can_view_financial_reports'] = request.user.has_perm('estate.can_view_financial_reports')
         context['can_export_financial_reports'] = request.user.has_perm('estate.can_export_financial_reports')
         context['can_view_inventory_reports'] = request.user.has_perm('estate.can_view_inventory_reports')
+        context['can_view_inventory_reports'] = request.user.has_perm('estate.can_view_inventory_reports')
         context['can_export_inventory_reports'] = request.user.has_perm('estate.can_export_inventory_reports')
+        
+        # Project Staff Dashboard permission
+        context['can_view_project_staff_dashboard'] = request.user.has_perm('estate.can_view_project_staff_dashboard')
+        
+        # Sales Dashboard permission
+        context['can_view_sales_dashboard'] = request.user.has_perm('estate.can_view_sales_dashboard')
+        
+        # Finance Dashboard permission
+        context['can_view_finance_dashboard'] = request.user.has_perm('estate.can_view_finance_dashboard')
+        
+        # Main Dashboard permission
+        context['can_view_main_dashboard'] = request.user.has_perm('estate.can_view_main_dashboard')
         
         # Add client-specific data if user is a client
         if context['is_client']:
@@ -417,7 +430,6 @@ def lead_notifications_processor(request):
             status__in=['new', 'contacted', 'qualified', 'proposal_sent', 'negotiation'],
             is_active=True
         ).count()
-
         return {
             'overdue_leads_count': overdue_leads,
             'today_followups_count': today_followups,

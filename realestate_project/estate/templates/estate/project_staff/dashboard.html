@@ -1,0 +1,657 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Project Staff Dashboard - EstatePro{% endblock %}
+{% block header_title %}Project Staff Dashboard{% endblock %}
+{% block content_title %}Project Staff Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's your project management overview.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Project Staff Dashboard Styles */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--success-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--warning-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--danger-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-card-modern.dark::before {
+        background: var(--dark-gradient);
+    }
+
+    .stat-content {
+        padding: 2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--success-gradient);
+        box-shadow: 0 5px 15px rgba(17, 153, 142, 0.3);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--warning-gradient);
+        box-shadow: 0 5px 15px rgba(240, 147, 251, 0.3);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--danger-gradient);
+        box-shadow: 0 5px 15px rgba(235, 51, 73, 0.3);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+        box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+    }
+
+    .stat-icon-modern.dark {
+        background: var(--dark-gradient);
+        box-shadow: 0 5px 15px rgba(48, 207, 208, 0.3);
+    }
+
+    .stat-value-modern {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+
+    .stat-label-modern {
+        font-size: 0.9rem;
+        color: #718096;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stat-change {
+        font-size: 0.8rem;
+        margin-top: 0.5rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        display: inline-block;
+    }
+
+    .stat-change.positive {
+        background: rgba(17, 153, 142, 0.1);
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        background: rgba(235, 51, 73, 0.1);
+        color: #eb3349;
+    }
+
+    /* Modern Content Cards */
+    .content-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        margin-bottom: 2rem;
+        border: none;
+    }
+
+    .content-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .card-header-modern {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1.5rem 2rem;
+        border: none;
+        position: relative;
+    }
+
+    .card-header-modern h6 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .card-header-modern.success {
+        background: var(--success-gradient);
+    }
+
+    .card-header-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .card-header-modern.danger {
+        background: var(--danger-gradient);
+    }
+
+    .card-header-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .card-body-modern {
+        padding: 2rem;
+    }
+
+    /* Task List Styles */
+    .task-item-modern {
+        background: #f8fafc;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid transparent;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .task-item-modern:hover {
+        background: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transform: translateX(5px);
+    }
+
+    .task-item-modern.urgent {
+        border-left-color: #f5576c;
+        background: linear-gradient(135deg, rgba(245, 87, 108, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .task-item-modern.due-soon {
+        border-left-color: #f093fb;
+        background: linear-gradient(135deg, rgba(240, 147, 251, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .task-item-modern.normal {
+        border-left-color: #38ef7d;
+        background: linear-gradient(135deg, rgba(56, 239, 125, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .task-item-modern.overdue-recent {
+        border-left-color: #fd7e14;
+        background: linear-gradient(135deg, rgba(253, 126, 20, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .task-item-modern.overdue-moderate {
+        border-left-color: #dc3545;
+        background: linear-gradient(135deg, rgba(220, 53, 69, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .task-item-modern.overdue-critical {
+        border-left-color: #6f0000;
+        background: linear-gradient(135deg, rgba(111, 0, 0, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .task-title {
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .task-project {
+        color: #718096;
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .task-meta {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+
+    .task-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+
+    .task-urgency {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .task-urgency.due-today {
+        background: var(--danger-gradient);
+        color: white;
+    }
+
+    .task-urgency.urgent {
+        background: var(--warning-gradient);
+        color: white;
+    }
+
+    .task-urgency.normal {
+        background: var(--info-gradient);
+        color: white;
+    }
+
+    .task-days {
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .task-days.danger {
+        color: #eb3349;
+    }
+
+    .task-days.warning {
+        color: #f5576c;
+    }
+
+    .task-days.info {
+        color: #4facfe;
+    }
+
+    /* Progress Bars */
+    .progress-modern {
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 1rem 0;
+    }
+
+    .progress-fill-modern {
+        height: 100%;
+        background: var(--success-gradient);
+        border-radius: 10px;
+        transition: width 0.6s ease;
+        position: relative;
+    }
+
+    .progress-fill-modern::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #718096;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state-text {
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state-subtext {
+        font-size: 0.9rem;
+        opacity: 0.7;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-content {
+            padding: 1.5rem;
+        }
+        
+        .card-body-modern {
+            padding: 1.5rem;
+        }
+        
+        .task-item-modern {
+            padding: 1rem;
+        }
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Statistics Row -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern">
+                <div class="stat-content">
+                    <div class="stat-icon-modern">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ total_projects|intcomma }}</div>
+                    <div class="stat-label-modern">Total Projects</div>
+                    <div class="stat-change positive">{{ active_projects }} active</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
+                        <i class="fas fa-home"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ total_units|intcomma }}</div>
+                    <div class="stat-label-modern">Total Units</div>
+                    <div class="stat-change positive">{{ sold_units }} sold</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ my_tasks_count|intcomma }}</div>
+                    <div class="stat-label-modern">My Tasks</div>
+                    <div class="stat-change positive">{{ my_completed_tasks }} completed</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern danger">
+                <div class="stat-content">
+                    <div class="stat-icon-modern danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ overdue_tasks_count|intcomma }}</div>
+                    <div class="stat-label-modern">Overdue Tasks</div>
+                    <div class="stat-change negative">{{ upcoming_deadlines_count }} upcoming</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- My Assigned Tasks -->
+        <div class="col-xl-6 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern">
+                    <h6>
+                        <i class="fas fa-clipboard-list"></i>
+                        My Assigned Tasks
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    {% if my_tasks %}
+                        {% for task in my_tasks %}
+                        <div class="task-item-modern">
+                            <div class="task-title">{{ task.name }}</div>
+                            <div class="task-project">
+                                <i class="fas fa-project-diagram me-1"></i>
+                                {{ task.project.name }}
+                            </div>
+                            <div class="task-meta">
+                                <span class="task-badge">{{ task.get_status_display }}</span>
+                                {% if task.start_date %}
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    Started: {{ task.start_date|date:"M d" }}
+                                </small>
+                                {% endif %}
+                                {% if task.expected_completion_date %}
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>
+                                    Due: {{ task.expected_completion_date|date:"M d" }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="empty-state-text">All caught up!</div>
+                            <div class="empty-state-subtext">You have no pending tasks</div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Projects -->
+        <div class="col-xl-6 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern info">
+                    <h6>
+                        <i class="fas fa-folder-open"></i>
+                        Recent Projects
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    {% if recent_projects %}
+                        {% for project in recent_projects %}
+                        <div class="task-item-modern">
+                            <div class="task-title">{{ project.name }}</div>
+                            <div class="task-project">
+                                <i class="fas fa-map-marker-alt me-1"></i>
+                                {{ project.city }}, {{ project.country }}
+                            </div>
+                            <div class="task-meta">
+                                <span class="task-badge">{{ project.get_status_display }}</span>
+                                <small class="text-muted">
+                                    <i class="fas fa-home me-1"></i>
+                                    {{ project.units_sold_count }}/{{ project.total_units_count }} units sold
+                                </small>
+                            </div>
+                            {% if project.units_sold_count and project.total_units_count %}
+                            <div class="progress-modern">
+                                <div class="progress-fill-modern" style="width: {% widthratio project.units_sold_count project.total_units_count 100 %}%"></div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-folder-open"></i>
+                            </div>
+                            <div class="empty-state-text">No projects yet</div>
+                            <div class="empty-state-subtext">Projects you're assigned to will appear here</div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Sections -->
+    <div class="row">
+        <!-- Overdue Tasks -->
+        {% if overdue_tasks %}
+        <div class="col-xl-4 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern danger">
+                    <h6>
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Overdue Tasks ({{ overdue_tasks_count }})
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    {% for task in overdue_tasks %}
+                    <div class="task-item-modern overdue-{{ task.overdue_urgency }}">
+                        <div class="task-title">{{ task.name }}</div>
+                        <div class="task-project">{{ task.project.name }}</div>
+                        <div class="task-meta">
+                            <span class="task-badge">{{ task.get_status_display }}</span>
+                            <div class="task-days danger">{{ task.days_overdue }} days overdue</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Over Budget Tasks -->
+        {% if over_budget_tasks %}
+        <div class="col-xl-4 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern warning">
+                    <h6>
+                        <i class="fas fa-dollar-sign"></i>
+                        Over Budget Tasks ({{ over_budget_tasks_count }})
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    {% for task in over_budget_tasks %}
+                    <div class="task-item-modern">
+                        <div class="task-title">{{ task.name }}</div>
+                        <div class="task-project">{{ task.project.name }}</div>
+                        <div class="task-meta">
+                            <span class="task-badge">Over Budget</span>
+                            <div class="task-days warning">ETB {{ task.budget_variance|floatformat:0|intcomma }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Upcoming Deadlines -->
+        {% if upcoming_deadlines %}
+        <div class="col-xl-4 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern info">
+                    <h6>
+                        <i class="fas fa-clock"></i>
+                        Upcoming Deadlines ({{ upcoming_deadlines_count }})
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    {% for task in upcoming_deadlines %}
+                    <div class="task-item-modern task-{{ task.urgency }}">
+                        <div class="task-title">{{ task.name }}</div>
+                        <div class="task-project">{{ task.project.name }}</div>
+                        <div class="task-meta">
+                            <span class="task-badge">{{ task.get_status_display }}</span>
+                            <div class="task-days {% if task.urgency == 'due_today' %}danger{% elif task.urgency == 'urgent' %}warning{% else %}info{% endif %}">
+                                {{ task.days_remaining }} days
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

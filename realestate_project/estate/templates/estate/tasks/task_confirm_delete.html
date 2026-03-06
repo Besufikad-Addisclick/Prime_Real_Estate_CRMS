@@ -72,7 +72,9 @@
                     <form method="post">
                         {% csrf_token %}
                         <div class="d-flex justify-content-between">
-                            <a href="{% url 'task_detail' pk=task.pk %}" class="btn btn-outline-secondary">
+                            <a href="{% if request.META.HTTP_REFERER %}{{ request.META.HTTP_REFERER }}{% else %}{% url 'task_list' %}{% endif %}"
+                               class="btn btn-outline-secondary"
+                               onclick="if (!this.href || this.href === window.location.href) { window.history.back(); return false; }">
                                 <i class="fas fa-times me-1"></i> Cancel
                             </a>
                             <button type="submit" class="btn btn-danger">

@@ -16,7 +16,7 @@
     <a href="{% url 'unit_create' project_pk=project.pk %}" class="btn btn-golden">
         <i class="fas fa-plus me-1"></i> Add Unit
     </a>
-    {% endif %}
+    <!-- {% endif %}
     {% if project and perms.estate.can_bulk_import_units %}
     <a href="{% url 'unit_import' project_pk=project.pk %}" class="btn btn-outline-golden">
         <i class="fas fa-upload me-1"></i> Import Units
@@ -24,7 +24,7 @@
     {% endif %}
     <a href="{% url 'unit_dashboard' %}" class="btn btn-outline-primary">
         <i class="fas fa-tachometer-alt me-1"></i> Dashboard
-    </a>
+    </a> -->
 </div>
 {% endblock %}
 

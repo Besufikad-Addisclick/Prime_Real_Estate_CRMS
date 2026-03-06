@@ -161,8 +161,12 @@ def create_custom_permissions():
         ('can_view_commissions', 'Can view commission records', commissionrecord_ct),
         ('can_collect_commissions', 'Can collect commission payments', commissionrecord_ct),
 
-    ]
+        ('can_view_project_staff_dashboard', 'Can view project staff dashboard', project_ct),
+        ('can_view_sales_dashboard', 'Can view sales dashboard', project_ct),
+        ('can_view_finance_dashboard', 'Can view finance dashboard', project_ct),
+        ('can_view_main_dashboard', 'Can view main dashboard', project_ct),
 
+    ]
     # Create permissions
     for codename, name, content_type in custom_permissions:
         Permission.objects.get_or_create(

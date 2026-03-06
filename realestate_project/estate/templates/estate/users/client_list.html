@@ -10,7 +10,7 @@
 {% block page_actions %}
 <div class="btn-group" role="group">
     {% if perms.auth.add_user %}
-    <a href="{% url 'user_create' %}" class="btn btn-golden">
+    <a href="{% url 'new_client' %}" class="btn btn-golden">
         <i class="fas fa-plus me-1"></i> Add Client
     </a>
     {% endif %}
@@ -96,12 +96,30 @@
         </div>
         <div class="card-body">
             <form method="get" class="row g-3">
-                {% for field in filter_form %}
                 <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ field.label }}</label>
-                    {{ field }}
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.search.label }}</label>
+                    {{ filter_form.search }}
                 </div>
-                {% endfor %}
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.client_category.label }}</label>
+                    {{ filter_form.client_category }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.client_status.label }}</label>
+                    {{ filter_form.client_status }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.has_contract.label }}</label>
+                    {{ filter_form.has_contract }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.created_date_from.label }}</label>
+                    {{ filter_form.created_date_from }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.created_date_to.label }}</label>
+                    {{ filter_form.created_date_to }}
+                </div>
 
                 <div class="col-md-12 mt-3">
                     <div class="d-flex justify-content-end gap-2">
@@ -174,7 +192,7 @@
                             </span>
                         </td>
                         <td>
-                            {% with client_units_count=client_units|default:0 %}
+                            {% with client_units_count=client_units_dict|get_item:client.id|default:0 %}
                             <span class="badge bg-primary">{{ client_units_count }}</span>
                             {% endwith %}
                         </td>
@@ -205,13 +223,13 @@
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
-                                {% if perms.estate.can_manage_manual_payments %}
+                                <!-- {% if perms.estate.can_manage_manual_payments %}
                                 <a href="{% url 'manual_payment_request_create' %}?client={{ client.pk }}"
                                    class="btn btn-sm btn-outline-success"
                                    title="Create Payment Request">
                                     <i class="fas fa-file-invoice-dollar"></i>
                                 </a>
-                                {% endif %}
+                                {% endif %} -->
                             </div>
                         </td>
                     </tr>

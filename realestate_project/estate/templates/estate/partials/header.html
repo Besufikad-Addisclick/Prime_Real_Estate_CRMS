@@ -27,6 +27,46 @@
                 </div>
 
                 <div class="notification-list">
+                    {# Overdue follow-ups alert #}
+                    {% if overdue_leads_count > 0 %}
+                    <a href="{% url 'lead_dashboard' %}#overdueSection"
+                       class="dropdown-item notification-item overdue-followups-item">
+                        <div class="d-flex">
+                            <div class="notification-icon me-3">
+                                <i class="fas fa-exclamation-triangle text-danger"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-title">Overdue Follow-ups Alert</div>
+                                <div class="notification-message">
+                                    You have <strong>{{ overdue_leads_count }}</strong> overdue follow-up{% if overdue_leads_count > 1 %}s{% endif %}
+                                    requiring immediate attention.
+                                    <span class="text-primary text-decoration-underline">View all overdue leads</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {# Today's follow-ups quick link #}
+                    {% if today_followups_count > 0 %}
+                    <a href="{% url 'lead_dashboard' %}#todayFollowups"
+                       class="dropdown-item notification-item today-followups-item">
+                        <div class="d-flex">
+                            <div class="notification-icon me-3">
+                                <i class="fas fa-calendar-day text-warning"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-title">Today's Follow-ups</div>
+                                <div class="notification-message">
+                                    You have <strong>{{ today_followups_count }}</strong> follow-up{% if today_followups_count > 1 %}s{% endif %}
+                                    scheduled for today.
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {# Existing stored notifications #}
                     {% if recent_notifications %}
                         {% for notification in recent_notifications %}
                         <a href="{% if notification.lead %}{% url 'lead_detail' pk=notification.lead.id %}{% else %}#{% endif %}"
@@ -51,7 +91,7 @@
                             </div>
                         </a>
                         {% endfor %}
-                    {% else %}
+                    {% elif overdue_leads_count == 0 and today_followups_count == 0 %}
                         <div class="dropdown-item text-center py-3">
                             <i class="fas fa-bell-slash fa-2x text-muted mb-2"></i>
                             <p class="mb-0 text-muted">No notifications</p>

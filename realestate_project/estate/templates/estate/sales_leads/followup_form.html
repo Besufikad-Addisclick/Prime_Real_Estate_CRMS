@@ -93,12 +93,12 @@
 
                             <!-- Outcome -->
                             <div class="col-md-12">
-                                <label class="form-label fw-bold">Outcome *</label>
+                                <label class="form-label fw-bold">Outcome</label>
                                 {{ form.outcome }}
                                 {% if form.outcome.errors %}
                                 <div class="text-danger small">{{ form.outcome.errors }}</div>
                                 {% endif %}
-                                <small class="text-muted">Result of this follow-up</small>
+                                <small class="text-muted">Result of this follow-up (optional)</small>
                             </div>
 
                             <!-- Notes -->
@@ -122,8 +122,8 @@
                     <div class="card-body">
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Next Action *</label>
-                                <select name="next_action" class="form-control" required>
+                                <label class="form-label">Next Action</label>
+                                <select name="next_action" class="form-control">
                                     <option value="">Select Next Action</option>
                                     <option value="call">Make a Call</option>
                                     <option value="meeting">Schedule Meeting</option>
@@ -137,16 +137,15 @@
                             </div>
 
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Next Follow-up Date *</label>
+                                <label class="form-label">Next Follow-up Date</label>
                                 <input type="date"
                                        name="next_followup_date"
                                        class="form-control"
                                        value="{{ form.next_followup_date.value|default:'' }}"
-                                       min="{% now 'Y-m-d' %}"
-                                       required>
+                                       min="{% now 'Y-m-d' %}">
                                 <div class="form-text">
-                                    <i class="fas fa-bell text-warning"></i>
-                                    <strong>Notification:</strong> If set to today, you'll get a notification immediately.
+                                    <i class="fas fa-bell text-info"></i>
+                                    <strong>Optional:</strong> Schedule next follow-up date for future planning.
                                 </div>
                             </div>
                         </div>

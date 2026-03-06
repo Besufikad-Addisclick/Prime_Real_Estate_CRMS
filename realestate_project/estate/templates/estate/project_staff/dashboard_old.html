@@ -1,0 +1,466 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Project Staff Dashboard - EstatePro{% endblock %}
+{% block header_title %}Project Staff Dashboard{% endblock %}
+{% block content_title %}Project Staff Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's your project management overview.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Project Staff Dashboard Styles */
+    .dashboard-card {
+        border-radius: 10px;
+        border: none;
+        transition: transform 0.3s;
+        color: white;
+        min-height: 120px;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card {
+        min-height: 120px;
+        border: none;
+        border-radius: 10px;
+        transition: transform 0.3s;
+        color: white;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-card.blue {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    }
+
+    .stats-card.green {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    }
+
+    .stats-card.golden {
+        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+    }
+
+    .stats-card.purple {
+        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+    }
+
+    .stats-card.orange {
+        background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+    }
+
+    .stats-card.teal {
+        background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .progress-bar-custom {
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    .progress-fill {
+        height: 100%;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.8);
+        transition: width 0.3s ease;
+    }
+
+    .task-urgent {
+        border-left: 4px solid #dc3545;
+    }
+
+    .task-due-soon {
+        border-left: 4px solid #ffc107;
+    }
+
+    .task-normal {
+        border-left: 4px solid #28a745;
+    }
+
+    .task-overdue-recent {
+        border-left: 4px solid #fd7e14;
+    }
+
+    .task-overdue-moderate {
+        border-left: 4px solid #dc3545;
+    }
+
+    .task-overdue-critical {
+        border-left: 4px solid #6f0000;
+    }
+
+    .project-progress {
+        height: 6px;
+        background: #e9ecef;
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .project-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #28a745, #20c997);
+        transition: width 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Project Statistics Row -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card blue">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Total Projects</div>
+                            <div class="stats-value">{{ total_projects|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-building"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card green">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Active Projects</div>
+                            <div class="stats-value">{{ active_projects|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-hammer"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card golden">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Total Units</div>
+                            <div class="stats-value">{{ total_units|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-home"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card purple">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Sold Units</div>
+                            <div class="stats-value">{{ sold_units|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-handshake"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Statistics Row -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card orange">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">My Tasks</div>
+                            <div class="stats-value">{{ my_tasks_count|intcomma }}</div>
+                            <small>Completed: {{ my_completed_tasks }}</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-tasks"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card teal">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Active Tasks</div>
+                            <div class="stats-value">{{ active_tasks|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-spinner"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card blue">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Completed Tasks</div>
+                            <div class="stats-value">{{ completed_tasks|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card purple">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="stats-label">Overdue Tasks</div>
+                            <div class="stats-value">{{ overdue_tasks_count|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="icon-circle">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Projects -->
+        <div class="col-xl-8 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-building me-2"></i>Recent Projects
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_projects %}
+                        {% for project in recent_projects %}
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ project.name }}</h6>
+                                    <p class="text-muted small mb-2">{{ project.city }}, {{ project.country }}</p>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-success me-2">{{ project.units_sold_count }}/{{ project.total_units_count }} Sold</span>
+                                        <span class="badge bg-info">{{ project.get_status_display }}</span>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted">{{ project.created_at|date:"M d, Y" }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No projects found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- My Tasks -->
+        <div class="col-xl-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-tasks me-2"></i>My Assigned Tasks
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if my_tasks %}
+                        {% for task in my_tasks %}
+                        <div class="border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1 small">{{ task.name }}</h6>
+                                    <p class="text-muted small mb-1">{{ task.project.name }}</p>
+                                    <span class="badge bg-{{ task.status|default:'secondary' }}">{{ task.get_status_display }}</span>
+                                </div>
+                                {% if task.expected_completion_date %}
+                                <small class="text-muted">{{ task.expected_completion_date|date:"M d" }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No tasks assigned to you.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Tasks -->
+    {% if overdue_tasks %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Overdue Tasks ({{ overdue_tasks_count }})
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for task in overdue_tasks %}
+                    <div class="border-bottom pb-2 mb-2 task-overdue-{{ task.overdue_urgency }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ task.name }}</h6>
+                                <p class="text-muted small mb-1">{{ task.project.name }}</p>
+                                <span class="badge bg-{{ task.status|default:'secondary' }}">{{ task.get_status_display }}</span>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-danger">
+                                    {{ task.days_overdue }} days overdue
+                                </strong>
+                                <br>
+                                <small class="text-muted">Due: {{ task.expected_completion_date|date:"M d, Y" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Over Budget Tasks -->
+    {% if over_budget_tasks %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="fas fa-dollar-sign me-2"></i>Over Budget Tasks ({{ over_budget_tasks_count }})
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for task in over_budget_tasks %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ task.name }}</h6>
+                                <p class="text-muted small mb-1">{{ task.project.name }}</p>
+                                <span class="badge bg-warning">Over Budget</span>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-warning">
+                                    ETB {{ task.budget_variance|floatformat:0|intcomma }}
+                                </strong>
+                                <br>
+                                <small class="text-muted">{{ task.budget_variance_percentage|floatformat:1 }}% over budget</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Upcoming Deadlines -->
+    {% if upcoming_deadlines %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="fas fa-clock me-2"></i>Upcoming Deadlines ({{ upcoming_deadlines_count }})
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for task in upcoming_deadlines %}
+                    <div class="border-bottom pb-2 mb-2 task-{{ task.urgency }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ task.name }}</h6>
+                                <p class="text-muted small mb-1">{{ task.project.name }} - Assigned to: {{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</p>
+                                <span class="badge bg-{{ task.status|default:'secondary' }}">{{ task.get_status_display }}</span>
+                            </div>
+                            <div class="text-end">
+                                {% if task.urgency == 'due_today' %}
+                                    <strong class="text-danger">
+                                {% elif task.urgency == 'urgent' %}
+                                    <strong class="text-warning">
+                                {% else %}
+                                    <strong class="text-info">
+                                {% endif %}
+                                    {{ task.days_remaining }} days
+                                </strong>
+                                <br>
+                                <small class="text-muted">{{ task.expected_completion_date|date:"M d, Y" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

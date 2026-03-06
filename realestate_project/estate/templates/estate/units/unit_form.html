@@ -193,7 +193,7 @@
                 </div>
 
                 <!-- Manager Contact Information -->
-                <div class="card mb-4">
+                <div class="card mb-4" id="managerContactsSection">
                     <div class="card-header bg-golden text-white">
                         <h5 class="mb-0">
                             <i class="fas fa-users me-2"></i>Manager Contacts (Optional)
@@ -228,7 +228,7 @@
             <div class="col-lg-4">
                 <!-- Commission Information Card -->
                 <!-- Commission Information Card -->
-<div class="card mb-4">
+                <div class="card mb-4" id="commissionInfoSection">
     <div class="card-header bg-golden text-dark">
         <h5 class="mb-0"><i class="fas fa-percentage me-2"></i>Commission Information</h5>
     </div>
@@ -236,7 +236,7 @@
         <div class="mb-3">
             <label class="form-label fw-bold">Commission Type</label>
             {{ form.commission_type }}
-            <small class="d-block text-muted">Select commission type (required for sold units)</small>
+            <small class="d-block text-muted">Optional: select a commission type if you want to track commission for this unit</small>
         </div>
 
         <div class="mb-3">
@@ -268,7 +268,7 @@
     </div>
 </div>
                 <!-- Options Card -->
-                <div class="card mb-4">
+                <div class="card mb-4" id="optionsSection">
                     <div class="card-header bg-golden text-dark">
                         <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Options</h5>
                     </div>
@@ -292,7 +292,7 @@
                 </div>
 
                 <!-- Price Summary Card -->
-                <div class="card mb-4">
+                <div class="card mb-4" id="priceSummarySection">
                     <div class="card-header bg-golden text-dark">
                         <h5 class="mb-0"><i class="fas fa-dollar-sign me-2"></i>Price Summary</h5>
                     </div>
@@ -342,7 +342,7 @@
                 </div>
 
                 <!-- Client Information Summary -->
-                <div class="card mb-4">
+                <div class="card mb-4" id="clientSummarySection">
                     <div class="card-header bg-golden text-dark">
                         <h5 class="mb-0"><i class="fas fa-user-tie me-2"></i>Client Summary</h5>
                     </div>
@@ -379,7 +379,7 @@
                 </div>
 
                 <!-- Email Notification Summary -->
-                <div class="card mb-4">
+                <div class="card mb-4" id="emailNotificationsSection">
                     <div class="card-header bg-golden text-dark">
                         <h5 class="mb-0"><i class="fas fa-envelope me-2"></i>Email Notifications</h5>
                     </div>
@@ -401,7 +401,7 @@
                 </div>
 
                 <!-- Help Card -->
-                <div class="card">
+                <div class="card" id="quickTipsSection">
                     <div class="card-header bg-light">
                         <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Tips</h6>
                     </div>
@@ -481,6 +481,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const selectedClientContact = document.getElementById('selectedClientContact');
     const selectedClientEmail = document.getElementById('selectedClientEmail');
     const clientInfoSection = document.getElementById('clientInfoSection');
+    const managerContactsSection = document.getElementById('managerContactsSection');
+    const commissionInfoSection = document.getElementById('commissionInfoSection');
+    const optionsSection = document.getElementById('optionsSection');
+    const priceSummarySection = document.getElementById('priceSummarySection');
+    const clientSummarySection = document.getElementById('clientSummarySection');
+    const emailNotificationsSection = document.getElementById('emailNotificationsSection');
+    const quickTipsSection = document.getElementById('quickTipsSection');
 
     // Email inputs
     const managerEmailInput = document.getElementById('id_manager_email');
@@ -556,16 +563,30 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Function to toggle client information visibility
+    // Function to toggle sections visibility based on status
     function toggleClientInfo() {
         const status = statusSelect.value;
         const showClientInfo = ['sold', 'reserved'].includes(status);
 
+        const sections = [
+            clientInfoSection,
+            managerContactsSection,
+            commissionInfoSection,
+            optionsSection,
+            priceSummarySection,
+            clientSummarySection,
+            emailNotificationsSection,
+            quickTipsSection,
+        ];
+
+        sections.forEach(section => {
+            if (!section) return;
+            section.style.display = showClientInfo ? 'block' : 'none';
+        });
+
         if (showClientInfo) {
-            clientInfoSection.style.display = 'block';
             if (clientSelect) clientSelect.setAttribute('required', 'required');
         } else {
-            clientInfoSection.style.display = 'none';
             if (clientSelect) {
                 clientSelect.removeAttribute('required');
                 clientSelect.value = '';

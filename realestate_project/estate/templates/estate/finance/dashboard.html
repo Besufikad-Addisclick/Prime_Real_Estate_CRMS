@@ -1,0 +1,887 @@
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Finance Dashboard - EstatePro{% endblock %}
+{% block header_title %}Finance Dashboard{% endblock %}
+{% block content_title %}Finance Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name }}! Here's your company-wide financial overview.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Finance Dashboard Styles */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--success-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--warning-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--danger-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-card-modern.dark::before {
+        background: var(--dark-gradient);
+    }
+
+    .stat-content {
+        padding: 2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--success-gradient);
+        box-shadow: 0 5px 15px rgba(17, 153, 142, 0.3);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--warning-gradient);
+        box-shadow: 0 5px 15px rgba(240, 147, 251, 0.3);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--danger-gradient);
+        box-shadow: 0 5px 15px rgba(235, 51, 73, 0.3);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+        box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+    }
+
+    .stat-icon-modern.dark {
+        background: var(--dark-gradient);
+        box-shadow: 0 5px 15px rgba(48, 207, 208, 0.3);
+    }
+
+    .stat-value-modern {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+
+    .stat-label-modern {
+        font-size: 0.875rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    /* Content Cards */
+    .content-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        border: none;
+    }
+
+    .content-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .card-header-modern {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1.5rem 2rem;
+        border: none;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .card-header-modern.success {
+        background: var(--success-gradient);
+    }
+
+    .card-header-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .card-header-modern.danger {
+        background: var(--danger-gradient);
+    }
+
+    .card-header-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .card-header-modern h6 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .card-body-modern {
+        padding: 2rem;
+    }
+
+    /* Chart Containers */
+    .chart-container-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 2rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: none;
+    }
+
+    .chart-container-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .chart-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .mini-chart-container {
+        position: relative;
+        height: 200px;
+        width: 100%;
+    }
+
+    /* Progress Bars */
+    .progress-modern {
+        background: #f8f9fa;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .progress-fill-modern {
+        background: var(--primary-gradient);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.6s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .progress-fill-modern::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    /* Quick Stat Cards */
+    .quick-stat-card-modern {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+    }
+
+    .quick-stat-card-modern:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .quick-stat-card-modern.success {
+        border-color: #11998e;
+        background: rgba(17, 153, 142, 0.05);
+    }
+
+    .quick-stat-card-modern.primary {
+        border-color: #667eea;
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .quick-stat-card-modern.warning {
+        border-color: #f093fb;
+        background: rgba(240, 147, 251, 0.05);
+    }
+
+    .quick-stat-card-modern.danger {
+        border-color: #eb3349;
+        background: rgba(235, 51, 73, 0.05);
+    }
+
+    .quick-stat-card-modern.info {
+        border-color: #4facfe;
+        background: rgba(79, 172, 254, 0.05);
+    }
+
+    .quick-stat-card-modern h5 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .quick-stat-card-modern small {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Table Styles */
+    .table-modern {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .table-modern thead {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 2rem;
+        }
+        
+        .chart-container {
+            height: 250px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Finance Stats Row -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern">
+                <div class="stat-content">
+                    <div class="stat-icon-modern">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div class="stat-value-modern">ETB {{ total_collected|intcomma }}</div>
+                    <div class="stat-label-modern">Total Collected</div>
+                    <div class="stat-change positive">ETB {{ collected_today|intcomma }} today</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value-modern">ETB {{ total_outstanding|intcomma }}</div>
+                    <div class="stat-label-modern">Outstanding</div>
+                    <div class="stat-change negative">{{ overdue_payments_count }} overdue</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern info">
+                <div class="stat-content">
+                    <div class="stat-icon-modern info">
+                        <i class="fas fa-hand-holding-usd"></i>
+                    </div>
+                    <div class="stat-value-modern">ETB {{ total_manual_amount|intcomma }}</div>
+                    <div class="stat-label-modern">Payment Requests</div>
+                    <div class="stat-change positive">{{ total_manual_requests }} requests</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ payment_efficiency }}%</div>
+                    <div class="stat-label-modern">Payment Efficiency</div>
+                    <div class="stat-change positive">{{ avg_collection_days }} days avg</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Request Status -->
+    <div class="row mb-4">
+        <div class="col-xl-12 col-lg-12 mb-4">
+            <div class="chart-container-modern fade-in-up">
+                <div class="chart-title">
+                    <i class="fas fa-chart-donut me-2"></i>
+                    Manual Request Status
+                </div>
+                <div class="mini-chart-container">
+                    <canvas id="manualRequestChart"></canvas>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-2">
+                        <div class="quick-stat-card-modern secondary">
+                            <h5>{{ manual_requests_draft }}</h5>
+                            <small>Draft</small>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="quick-stat-card-modern warning">
+                            <h5>{{ manual_requests_pending }}</h5>
+                            <small>Pending</small>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="quick-stat-card-modern info">
+                            <h5>{{ manual_requests_sent }}</h5>
+                            <small>Sent</small>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="quick-stat-card-modern primary">
+                            <h5>{{ manual_requests_partially_paid }}</h5>
+                            <small>Partially Paid</small>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="quick-stat-card-modern success">
+                            <h5>{{ manual_requests_paid }}</h5>
+                            <small>Paid</small>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="quick-stat-card-modern danger">
+                            <h5>{{ manual_requests_overdue }}</h5>
+                            <small>Overdue</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Monthly Financial Performance -->
+    <div class="row mb-4">
+        <div class="col-xl-12 mb-4">
+            <div class="chart-container-modern fade-in-up">
+                <div class="chart-title">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Monthly Financial Performance (Last 6 Months)
+                </div>
+                <div class="chart-container">
+                    <canvas id="monthlyFinancialChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Manual Requests -->
+    <div class="row mb-4">
+        <div class="col-xl-12 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern warning">
+                    <h6>
+                        <i class="fas fa-clock me-2"></i>
+                        Overdue Payment Requests
+                        <span class="badge bg-white text-warning ms-auto">{{ overdue_manual_requests_count }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Client</th>
+                                    <th>Amount</th>
+                                    <th>Days Overdue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in overdue_manual_requests %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ request.reference_number }}</strong><br>
+                                        <small class="text-muted">{{ request.get_payment_type_display }}</small>
+                                    </td>
+                                    <td>{{ request.client.get_full_name|default:request.client.username }}</td>
+                                    <td>ETB {{ request.amount|intcomma }}</td>
+                                    <td>
+                                        <span class="badge bg-warning">{{ request.days_overdue|default:"0" }} days</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                        <p class="text-muted mb-0">No overdue payment requests</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Due This Week and Recent Manual Requests -->
+    <div class="row mb-4">
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern info">
+                    <h6>
+                        <i class="fas fa-calendar-week me-2"></i>
+                        Payments Due This Week
+                        <span class="badge bg-white text-info ms-auto">{{ upcoming_schedules_count }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Client</th>
+                                    <th>Amount</th>
+                                    <th>Due Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for schedule in upcoming_schedules %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ schedule.reference_number }}</strong><br>
+                                        <small class="text-muted">{{ schedule.project.name }}</small>
+                                    </td>
+                                    <td>{{ schedule.client.get_full_name|default:schedule.client.username }}</td>
+                                    <td>ETB {{ schedule.amount|intcomma }}</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ schedule.due_date|date:"M d" }}</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-calendar-check fa-2x text-success mb-2"></i>
+                                        <p class="text-muted mb-0">No payments due this week</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern primary">
+                    <h6>
+                        <i class="fas fa-history me-2"></i>
+                        Recent Payment Requests
+                        <span class="badge bg-white text-primary ms-auto">{{ recent_manual_requests|length }}</span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in recent_manual_requests %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ request.reference_number }}</strong><br>
+                                        <small class="text-muted">{{ request.project.name }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ request.get_payment_type_display }}</span>
+                                    </td>
+                                    <td>ETB {{ request.amount|intcomma }}</td>
+                                    <td>
+                                        {% if request.status == 'draft' %}
+                                            <span class="badge bg-secondary">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% elif request.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% elif request.status == 'sent' %}
+                                            <span class="badge bg-info text-white">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% elif request.status == 'partially_paid' %}
+                                            <span class="badge bg-primary text-white">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% elif request.status == 'paid' %}
+                                            <span class="badge bg-success text-white">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% elif request.status == 'overdue' %}
+                                            <span class="badge bg-danger text-white">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% elif request.status == 'cancelled' %}
+                                            <span class="badge bg-dark text-white">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ request.get_status_display|default:'N/A' }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3">
+                                        <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-0">No recent manual requests</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Financial Summary -->
+    <div class="row mb-4">
+        <div class="col-xl-12 mb-4">
+            <div class="content-card-modern fade-in-up">
+                <div class="card-header-modern dark">
+                    <h6 class="d-flex justify-content-between align-items-center">
+                        <span>
+                            <i class="fas fa-building me-2"></i>
+                            Project Financial Summary
+                        </span>
+                    </h6>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Project</th>
+                                    <th>Payment Requests</th>
+                                    <th>Total Amount</th>
+                                    <th>Paid Amount</th>
+                                    <th>Outstanding</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for project in project_financial_summary %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ project.name }}</strong>
+                                    </td>
+                                    <td>{{ project.manual_request_count }}</td>
+                                    <td>ETB {{ project.manual_request_total|intcomma }}</td>
+                                    <td>ETB {{ project.manual_paid_total|intcomma }}</td>
+                                    <td>ETB {{ project.manual_outstanding|intcomma }}</td>
+                                    <td>
+                                        {% if project.manual_request_total > 0 %}
+                                            {% widthratio project.manual_paid_total project.manual_request_total 100 %}%
+                                            <div class="progress-modern">
+                                                <div class="progress-fill-modern" style="width: {% widthratio project.manual_paid_total project.manual_request_total 100 %}%"></div>
+                                            </div>
+                                            <small class="text-muted">{% widthratio project.manual_paid_total project.manual_request_total 100 %}% collected</small>
+                                        {% else %}
+                                            <span class="text-muted">No data</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-3">
+                                        <i class="fas fa-building fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-0">No project financial data available</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Payment Status Chart
+const paymentStatusCtx = document.getElementById('paymentStatusChart').getContext('2d');
+new Chart(paymentStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Paid', 'Pending', 'Sent', 'Overdue'],
+        datasets: [{
+            data: [
+                {{ paid_payments_count|default:"0" }},
+                {{ pending_payments_count|default:"0" }},
+                {{ sent_payments_count|default:"0" }},
+                {{ overdue_payments_count|default:"0" }}
+            ],
+            backgroundColor: ['#11998e', '#f093fb', '#4facfe', '#eb3349'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Manual Request Status Chart
+const manualRequestCtx = document.getElementById('manualRequestChart').getContext('2d');
+const manualRequestChart = new Chart(manualRequestCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Draft', 'Pending', 'Sent', 'Partially Paid', 'Paid', 'Overdue', 'Cancelled'],
+        datasets: [{
+            data: [
+                {{ manual_requests_draft|default:"0" }},
+                {{ manual_requests_pending|default:"0" }},
+                {{ manual_requests_sent|default:"0" }},
+                {{ manual_requests_partially_paid|default:"0" }},
+                {{ manual_requests_paid|default:"0" }},
+                {{ manual_requests_overdue|default:"0" }},
+                {{ manual_requests_cancelled|default:"0" }}
+            ],
+            backgroundColor: [
+                '#667eea',
+                '#f093fb', 
+                '#4facfe',
+                '#f7971e',
+                '#11998e',
+                '#eb3349',
+                '#6c757d'
+            ],
+            borderWidth: 0,
+            borderRadius: 10,
+            borderSkipped: false
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.data[context.dataIndex] + ' requests';
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    display: false
+                },
+                ticks: {
+                    stepSize: 1
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// Monthly Financial Chart
+const monthlyFinancialCtx = document.getElementById('monthlyFinancialChart').getContext('2d');
+const monthlyFinancialChart = new Chart(monthlyFinancialCtx, {
+    type: 'line',
+    data: {
+        labels: [{% for month in monthly_financial %}"{{ month.month }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Unit Payments Collected',
+            data: [{% for month in monthly_financial %}{{ month.unit_collected }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Manual Payments Collected',
+            data: [{% for month in monthly_financial %}{{ month.manual_collected }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#11998e',
+            backgroundColor: 'rgba(17, 153, 142, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Total Collected',
+            data: [{% for month in monthly_financial %}{{ month.total_collected }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#f093fb',
+            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { 
+                position: 'bottom' 
+            }
+        },
+        scales: {
+            y: { 
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return 'ETB ' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

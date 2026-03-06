@@ -4,8 +4,12 @@
 {% load lead_tags %}
 {% load humanize %}
 
-{% block page_title %}Lead Dashboard{% endblock %}
-{% block page_subtitle %}Comprehensive lead analytics and performance metrics{% endblock %}
+{% block page_title %}
+{% if not can_view_all_leads %}My Lead Dashboard{% else %}Lead Dashboard{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+{% if not can_view_all_leads %}Your personal lead analytics and performance metrics{% else %}Comprehensive lead analytics and performance metrics{% endif %}
+{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
@@ -380,8 +384,50 @@
     </div>
 </div>
 
-    <!-- Performance Tables -->
+    <!-- Status Breakdown -->
     <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-pie me-2 text-golden"></i>Status Breakdown</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>Count</th>
+                                    <th>Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for status in status_breakdown %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-{{ status.status|lead_status_color }}">
+                                            {{ status.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ status.count }}</td>
+                                    <td>
+                                        {% if total_leads > 0 %}
+                                        <span class="badge bg-info">
+                                            {{ status.count|divide:total_leads|multiply:100|floatformat:1 }}%
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">0%</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="col-lg-6 mb-4">
             <div class="card h-100">
                 <div class="card-header">

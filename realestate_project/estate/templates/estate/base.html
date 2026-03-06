@@ -1053,53 +1053,98 @@
             {% include 'estate/partials/header.html' %}
 
             <!-- Add this modal to your base template -->
-<div class="modal fade" id="allNotificationsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-bell me-2"></i>All Notifications</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="list-group">
-                    {% for notification in request.user.notifications.all|slice:":20" %}
-                    <div class="list-group-item {% if not notification.is_read %}list-group-item-light{% endif %}">
-                        <div class="d-flex w-100 justify-content-between">
-                            <div>
-                                <h6 class="mb-1">{{ notification.title }}</h6>
-                                <p class="mb-1">{{ notification.message }}</p>
-                                <small class="text-muted">
-                                    <i class="fas fa-clock me-1"></i>
-                                    {{ notification.created_at|date:"M d, Y H:i" }}
-                                </small>
+        <div class="modal fade" id="allNotificationsModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-bell me-2"></i>All Notifications</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="list-group">
+                            {# Overdue Follow-ups alert in All Notifications #}
+                            {% if overdue_leads_count > 0 %}
+                            <a href="{% url 'lead_dashboard' %}#overdueSection"
+                               class="list-group-item list-group-item-action d-flex w-100 justify-content-between align-items-start overdue-followups-item">
+                                <div>
+                                    <h6 class="mb-1">
+                                        <i class="fas fa-exclamation-triangle me-2 text-danger"></i>
+                                        Overdue Follow-ups Alert
+                                    </h6>
+                                    <p class="mb-1">
+                                        You have <strong>{{ overdue_leads_count }}</strong> overdue follow-up{% if overdue_leads_count > 1 %}s{% endif %}
+                                        requiring immediate attention.
+                                    </p>
+                                    <small class="text-primary text-decoration-underline">
+                                        View all overdue leads
+                                    </small>
+                                </div>
+                            </a>
+                            {% endif %}
+
+                            {# Today's Follow-ups item in All Notifications #}
+                            {% if today_followups_count > 0 %}
+                            <a href="{% url 'lead_dashboard' %}#todayFollowups"
+                               class="list-group-item list-group-item-action d-flex w-100 justify-content-between align-items-start today-followups-item">
+                                <div>
+                                    <h6 class="mb-1">
+                                        <i class="fas fa-calendar-day me-2 text-warning"></i>
+                                        Today's Follow-ups
+                                    </h6>
+                                    <p class="mb-1">
+                                        You have <strong>{{ today_followups_count }}</strong> follow-up{% if today_followups_count > 1 %}s{% endif %}
+                                        scheduled for today.
+                                    </p>
+                                </div>
+                            </a>
+                            {% endif %}
+
+                            {% for notification in request.user.notifications.all|slice:":20" %}
+                            <div class="list-group-item {% if not notification.is_read %}list-group-item-light{% endif %} {% if notification.tag == 'followup-reminder' %}followup-reminder{% endif %}">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            {% if notification.tag == 'followup-reminder' %}
+                                                <i class="fas fa-calendar-check me-2 text-warning"></i>
+                                                Follow-up Reminder
+                                            {% else %}
+                                                <i class="fas fa-bell {{ notification.icon_class|default:'text-muted' }}"></i>
+                                                {{ notification.title }}
+                                            {% endif %}
+                                        </h6>
+                                        <p class="mb-1">{{ notification.message }}</p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>
+                                            {{ notification.created_at|date:"M d, Y H:i" }}
+                                        </small>
+                                    </div>
+                                    <div>
+                                        {% if not notification.is_read %}
+                                        <button class="btn btn-sm btn-outline-primary mark-notification-read"
+                                                data-notification-id="{{ notification.id }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                {% if not notification.is_read %}
-                                <button class="btn btn-sm btn-outline-primary mark-notification-read"
-                                        data-notification-id="{{ notification.id }}">
-                                    <i class="fas fa-check"></i>
-                                </button>
-                                {% endif %}
+                            {% empty %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No notifications</p>
                             </div>
+                            {% endfor %}
                         </div>
                     </div>
-                    {% empty %}
-                    <div class="text-center py-4">
-                        <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">No notifications</p>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-primary" id="markAllNotificationsRead">
+                            <i class="fas fa-check-double me-1"></i> Mark All as Read
+                        </button>
                     </div>
-                    {% endfor %}
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary" id="markAllNotificationsRead">
-                    <i class="fas fa-check-double me-1"></i> Mark All as Read
-                </button>
-            </div>
         </div>
-    </div>
-</div>
 
             <!-- Content Wrapper -->
             <div class="content-wrapper">
@@ -1178,6 +1223,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     dot.remove();
                 });
 
+                // Also hide dynamic follow-up items in dropdown
+                document.querySelectorAll('.overdue-followups-item, .today-followups-item').forEach(item => {
+                    item.remove();
+                });
+
                 // Remove badge
                 const badge = document.querySelector('.notification-badge');
                 if (badge) badge.remove();
@@ -1202,6 +1252,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
                 document.querySelectorAll('.mark-notification-read').forEach(btn => {
                     btn.remove();
+                });
+
+                // Also hide dynamic follow-up items in modal
+                document.querySelectorAll('.overdue-followups-item, .today-followups-item').forEach(item => {
+                    item.remove();
                 });
 
                 // Update badge in bell
@@ -1249,6 +1304,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
     </script>
     <!-- Custom JS -->
+    <script src="{% static 'js/followup-notifications.js' %}"></script>
     <script>
         // Sidebar Toggle Functionality
         const sidebar = document.getElementById('sidebar');

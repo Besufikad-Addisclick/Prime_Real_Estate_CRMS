@@ -13,7 +13,7 @@
         <i class="fas fa-arrow-left me-1"></i> Back to List
     </a>
 
-    {% if perms.estate.can_manage_sales_leads or object.assigned_to == request.user %}
+    <!-- {% if perms.estate.can_manage_sales_leads or object.assigned_to == request.user %}
     <a href="{% url 'lead_followup_create' object.pk %}" class="btn btn-primary">
         <i class="fas fa-comment-medical me-1"></i> Add Follow-up
     </a>
@@ -25,7 +25,7 @@
     </a>
     {% endif %}
 
-    {% if object.status in 'qualified,proposal_sent,negotiation' and perms.estate.can_convert_lead %}
+    {% if object.status in 'qualified,proposal_sent,negotiation,converted_to_contract' and perms.estate.can_convert_lead %}
     <a href="{% url 'lead_convert' object.pk %}" class="btn btn-success">
         <i class="fas fa-user-check me-1"></i> Convert to Client
     </a>
@@ -33,7 +33,7 @@
 
     <button type="button" class="btn btn-info" onclick="window.print()">
         <i class="fas fa-print me-1"></i> Print
-    </button>
+    </button> -->
 </div>
 {% endblock %}
 
@@ -372,16 +372,16 @@
                             <i class="fas fa-edit me-1"></i> Edit Lead
                         </a>
 
-                        <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                        <!-- <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
                             <i class="fas fa-file-upload me-1"></i> Upload Document
-                        </button>
+                        </button> -->
                         {% endif %}
 
-                        {% if object.status in 'qualified,proposal_sent,negotiation' and perms.estate.can_convert_lead %}
+                        <!-- {% if object.status in 'qualified,proposal_sent,negotiation,converted_to_contract' and perms.estate.can_convert_lead %}
                         <a href="{% url 'lead_convert' object.pk %}" class="btn btn-success">
                             <i class="fas fa-user-check me-1"></i> Convert to Client
                         </a>
-                        {% endif %}
+                        {% endif %} -->
 
                         {% if perms.estate.can_manage_sales_leads %}
                         <a href="{% url 'lead_delete' object.pk %}"
@@ -699,6 +699,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const updateStatusBtn = document.getElementById('updateStatusBtn');
 
     if (statusForm) {
+        // Store current status for later use
+        const currentStatusSelect = document.getElementById('statusSelect');
+        const oldStatus = currentStatusSelect ? currentStatusSelect.value : '{{ object.status }}';
+        
         statusForm.addEventListener('submit', function(e) {
             e.preventDefault();
 
@@ -711,24 +715,31 @@ document.addEventListener('DOMContentLoaded', function() {
                     'X-Requested-With': 'XMLHttpRequest',
                 }
             })
-            .then(response => response.json())
+            .then(response => {
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    throw new Error('Server returned non-JSON response');
+                }
+                return response.json();
+            })
             .then(data => {
+                console.log('Server response:', data); // Debug log
+                
                 if (data.success) {
-                    // Update status badge
-                    const statusBadge = document.querySelector('.alert strong');
-                    if (statusBadge) {
-                        statusBadge.textContent = data.status_display;
-                    }
-
+                    // Simple approach: just reload the page after successful update
+                    // This ensures all data is fresh and avoids complex DOM manipulation issues
+                    
                     // Show success message
-                    showAlert('Status updated successfully!', 'success');
+                    showAlert('Status and priority updated successfully!', 'success');
 
-                    // Reload page after 1 second
+                    // Reload page after 1 second to refresh all data
                     setTimeout(() => {
                         window.location.reload();
                     }, 1000);
                 } else {
-                    showAlert('Failed to update status: ' + data.error, 'danger');
+                    console.error('Server error:', data.error); // Debug log
+                    showAlert('Failed to update status: ' + (data.error || 'Unknown error'), 'danger');
                 }
             })
             .catch(error => {

@@ -10,7 +10,10 @@
 {% block page_actions %}
 {% if perms.auth.add_user %}
 <a href="{% url 'user_create' %}" class="btn btn-golden">
-    <i class="fas fa-user-plus me-1"></i> Add New User
+    <i class="fas fa-user-plus me-1"></i> Add New Staff
+</a>
+<a href="{% url 'new_client' %}" class="btn btn-golden">
+    <i class="fas fa-user-plus me-1"></i> Add New Client
 </a>
 {% endif %}
 {% endblock %}

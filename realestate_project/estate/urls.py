@@ -15,7 +15,7 @@ from .views import CustomLoginView, ProjectDetailView, UnitDetailView, UnitUpdat
     GetClientProjectsView, ResendPaymentRequestView, get_team_assignments, get_sales_team_members, \
     get_team_details, get_project_details, TeamProjectAssignmentDeleteView, TeamProjectAssignmentUpdateView, \
     TeamProjectAssignmentDetailView, TeamProjectAssignmentCreateView, TeamProjectAssignmentListView, SalesTeamDeleteView, \
-    SalesTeamUpdateView, SalesTeamDetailView, SalesTeamCreateView, SalesTeamListView, SalesLeadListView, \
+    SalesTeamUpdateView, SalesTeamDetailView, SalesTeamCreateView, SalesTeamListView, SalesLeadListView, LeadFollowUpListView, LeadFollowUpDetailView, LeadFollowUpUpdateView, \
     SalesLeadCreateView, SalesLeadDetailView, SalesLeadDeleteView, LeadFollowUpCreateView, LeadDocumentCreateView, \
     SalesLeadUpdateView, LeadConvertView, LeadBulkAssignView, LeadExportView, LeadDashboardView, get_lead_stats, \
     update_lead_status, get_leads_by_project, get_leads_by_team, UpdateTaskHoursView, AddTaskExpenseView, \
@@ -24,7 +24,7 @@ from .views import CustomLoginView, ProjectDetailView, UnitDetailView, UnitUpdat
     TeamSalesReportView, IndividualSalesReportView, SalesPerformanceDashboard, SalesReportAPIView, \
     ExportFinancialSalesReportView, FinancialSalesReportView, InventoryReportView, ExportInventoryReportView, \
     get_project_blocks, get_project_floors, UserProfileView, UserProfileUpdateView, ClientUpcomingPaymentsListView, \
-    ClientPaymentScheduleListView, ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2
+    ClientPaymentScheduleListView, ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2, followup_reminders, check_followup_reminders
 
 urlpatterns = [
     # Authentication
@@ -36,7 +36,9 @@ urlpatterns = [
 
     # Dashboard
     path('', views.dashboard, name='dashboard'),
-
+    path('project-staff/dashboard/', views.ProjectStaffDashboardView.as_view(), name='project_staff_dashboard'),
+    path('sales/dashboard/', views.SalesDashboardView.as_view(), name='sales_dashboard'),
+    path('finance/dashboard/', views.FinanceDashboardView.as_view(), name='finance_dashboard'),
     # User URLs
     path('users/', views.UserListView.as_view(), name='user_list'),
     path('users/create/', views.UserCreateView.as_view(), name='user_create'),
@@ -232,6 +234,7 @@ urlpatterns = [
 
     # Sales Lead URLs
     path('leads/', SalesLeadListView.as_view(), name='lead_list'),
+    path('leads/followups/', LeadFollowUpListView.as_view(), name='lead_followup_list'),
     path('leads/create/', SalesLeadCreateView.as_view(), name='lead_create'),
     path('leads/<int:pk>/', SalesLeadDetailView.as_view(), name='lead_detail'),
     path('leads/<int:pk>/edit/', SalesLeadUpdateView.as_view(), name='lead_update'),
@@ -241,7 +244,11 @@ urlpatterns = [
     path('notifications/mark-all-read/', mark_all_notifications_read, name='mark_all_notifications_read'),
 
     # Lead Follow-up URLs
+    path('leads/<int:pk>/followup/', LeadFollowUpDetailView.as_view(), name='lead_followup_detail'),
+    path('leads/<int:pk>/followup/update/', LeadFollowUpUpdateView.as_view(), name='lead_followup_update'),
     path('leads/<int:lead_pk>/followup/create/', LeadFollowUpCreateView.as_view(), name='lead_followup_create'),
+    path('api/followup-reminders/', followup_reminders, name='followup_reminders'),
+    path('api/check-followup-reminders/', check_followup_reminders, name='check_followup_reminders'),
 
     # Lead Document URLs
     path('leads/<int:lead_pk>/document/create/', LeadDocumentCreateView.as_view(), name='lead_document_create'),

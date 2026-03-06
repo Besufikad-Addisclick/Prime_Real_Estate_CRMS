@@ -305,6 +305,16 @@ class ProjectUnitForm(forms.ModelForm):
         label="Commission %"
     )
 
+    def clean_commission_percentage(self):
+        """
+        Make commission_percentage truly optional by coercing empty/None
+        to Decimal('0.00') so it never violates the NOT NULL DB constraint.
+        """
+        value = self.cleaned_data.get('commission_percentage')
+        if value in (None, ''):
+            return Decimal('0.00')
+        return value
+
     class Meta:
         model = ProjectUnit
         fields = [
@@ -2115,9 +2125,9 @@ class SalesTeamForm(forms.ModelForm):
             'is_active'
         ]
         widgets = {
-            'name': forms.Select(attrs={
-                'class': 'form-select',
-                'placeholder': 'Select team name'
+            'name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter team name (e.g. Team A, Corporate Sales)'
             }),
             'description': forms.Textarea(attrs={
                 'class': 'form-control',
@@ -2312,9 +2322,10 @@ class SalesTeamFilterForm(forms.Form):
         })
     )
 
-    team_name = forms.ChoiceField(
-        choices=[('', 'All Teams')] + list(SalesTeam.TEAM_CHOICES),
+    team_name = forms.ModelChoiceField(
+        queryset=SalesTeam.objects.all().order_by('name'),
         required=False,
+        empty_label='All Teams',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
@@ -2555,7 +2566,7 @@ class LeadFollowUpForm(forms.ModelForm):
                 'type': 'datetime-local'
             }),
             'method': forms.Select(attrs={'class': 'form-select'}),
-            'outcome': forms.Select(attrs={'class': 'form-select'}),
+            'outcome': forms.Select(attrs={'class': 'form-select', 'required': False}),
             'notes': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 4,
@@ -2567,30 +2578,39 @@ class LeadFollowUpForm(forms.ModelForm):
             }),
             'next_action': forms.Select(attrs={'class': 'form-control'}),
         }
-
+    
     def __init__(self, *args, **kwargs):
+        # Pop custom kwargs BEFORE calling super()
         self.request = kwargs.pop('request', None)
         self.lead = kwargs.pop('lead', None)
+        
+        # Now call super() with remaining kwargs
         super().__init__(*args, **kwargs)
-
+        
+        self.fields['outcome'].required = False
+        
         # Set initial next_followup_date to today
         if not self.instance.pk and 'next_followup_date' not in self.initial:
             from django.utils import timezone
             self.initial['next_followup_date'] = timezone.now().date()
-
+        
         # Set default values
         if not self.instance.pk:
+            from django.utils import timezone
             now = timezone.now()
             self.initial['followup_date'] = now
-            self.initial['performed_by'] = self.request.user if self.request else None
-
             # Suggest next follow-up date (7 days from now)
+            from datetime import timedelta
             next_date = now.date() + timedelta(days=7)
             self.initial['next_followup_date'] = next_date
 
             # Set next action based on lead status
             if self.lead:
                 self.initial['next_action'] = self.lead.next_action_required
+
+        # Make next fields optional
+        self.fields['next_followup_date'].required = False
+        self.fields['next_action'].required = False
 
 
 class LeadDocumentForm(forms.ModelForm):

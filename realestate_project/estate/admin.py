@@ -56,10 +56,10 @@ class PositionAdmin(admin.ModelAdmin):
 
 # ==================== USER MANAGEMENT ====================
 class CustomUserAdmin(UserAdmin):
-    list_display = ('username', 'email', 'full_name', 'position', 'is_active_employee', 'is_staff')
-    list_filter = ('is_active_employee', 'is_sales', 'is_staff', 'is_superuser', 'gender')
+    list_display = ('username', 'email', 'full_name', 'position', 'is_active_employee', 'is_client', 'is_staff')
+    list_filter = ('is_active_employee', 'is_client', 'is_sales', 'is_staff', 'is_superuser', 'gender')
     search_fields = ('username', 'email', 'first_name', 'last_name', 'position', 'contact')
-    list_editable = ('is_active_employee', 'position')
+    list_editable = ('is_active_employee', 'is_client', 'position')
     ordering = ('-date_joined',)
 
     fieldsets = UserAdmin.fieldsets + (
@@ -70,6 +70,17 @@ class CustomUserAdmin(UserAdmin):
             'fields': ('position', 'salary', 'working_hours_per_day',
                        'working_days_per_week', 'start_date', 'contract_type',
                        'contract_notes', 'is_sales', 'is_active_employee')
+        }),
+        ('Client Information', {
+            'fields': ('is_client', 'company_name', 'company_registration_number', 'company_tax_number',
+                       'company_website', 'secondary_phone', 'whatsapp_number',
+                       'address_line1', 'address_line2', 'city', 'state', 
+                       'postal_code', 'country', 'date_of_birth', 'nationality',
+                       'occupation', 'employer', 'id_type', 'id_number', 
+                       'id_expiry_date', 'id_document', 'client_contract', 
+                       'other_documents', 'client_category', 'client_status', 
+                       'client_notes', 'preferred_contact_method', 'referred_by', 
+                       'referral_code')
         }),
         ('Contact Information', {
             'fields': ('location', 'contact', 'emergency_contact', 'emergency_details')

@@ -34,13 +34,53 @@
     <!-- Sidebar Menu -->
     <div class="sidebar-menu">
         <!-- Dashboard Section -->
-         {% if request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
+        {% if perms.estate.can_view_main_dashboard or perms.estate.can_view_project_staff_dashboard or perms.estate.can_view_sales_dashboard or perms.estate.can_view_finance_dashboard %}
         <div class="nav-section">
-            <div class="nav-item">
-                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <div class="nav-item has-treeview {% if 'dashboard' in request.resolver_match.url_name %}open{% endif %}">
+                <a href="#" class="nav-link {% if 'dashboard' in request.resolver_match.url_name %}active{% endif %}">
                     <i class="nav-icon fas fa-tachometer-alt"></i>
-                    <span class="nav-text">Dashboard</span>
+                    <span class="nav-text">Dashboards</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
                 </a>
+                <div class="nav-treeview">
+                    <div class="nav-treeview-group">
+                        {% if perms.estate.can_view_main_dashboard %}
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'dashboard' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-tachometer-alt"></i>
+                                <span class="nav-treeview-text">Main Dashboard</span>
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        {% if perms.estate.can_view_project_staff_dashboard %}
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'project_staff_dashboard' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'project_staff_dashboard' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-hard-hat"></i>
+                                <span class="nav-treeview-text">Project Dashboard</span>
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        {% if perms.estate.can_view_sales_dashboard %}
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'sales_dashboard' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'sales_dashboard' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-chart-line"></i>
+                                <span class="nav-treeview-text">Sales Dashboard</span>
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        {% if perms.estate.can_view_finance_dashboard %}
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'finance_dashboard' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'finance_dashboard' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-coins"></i>
+                                <span class="nav-treeview-text">Finance Dashboard</span>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
         </div>
         {% endif %}
@@ -189,7 +229,7 @@
                         <div class="nav-treeview-item">
                             <a href="{% url 'team_assignment_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'team_assignment_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-project-diagram"></i>
-                                <span class="nav-treeview-text">Team Assignments</span>
+                                <span class="nav-treeview-text">Team’s performance</span>
                             </a>
                         </div>
                         {% endif %}
@@ -198,7 +238,7 @@
                         <div class="nav-treeview-item">
                             <a href="{% url 'team_assignment_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'team_assignment_create' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-link"></i>
-                                <span class="nav-treeview-text">Assign Project</span>
+                                <span class="nav-treeview-text">Set KPI for Sales</span>
                             </a>
                         </div>
                         {% endif %}
@@ -224,6 +264,13 @@
                                 {% if total_leads_count and total_leads_count > 0 %}
                                 <span class="nav-treeview-badge bg-info">{{ total_leads_count }}</span>
                                 {% endif %}
+                            </a>
+                        </div>
+
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'lead_followup_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_followup_list' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-history"></i>
+                                <span class="nav-treeview-text">Lead Follow-ups</span>
                             </a>
                         </div>
 
@@ -329,7 +376,7 @@
                         <div class="nav-treeview-item">
                             <a href="{% url 'subcontractor_payment_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'subcontractor_payment_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-hard-hat"></i>
-                                <span class="nav-treeview-text">All Payments</span>
+                                <span class="nav-treeview-text">Sub-Contractor Payments</span>
                             </a>
                         </div>
 
@@ -337,7 +384,7 @@
                         <div class="nav-treeview-item">
                             <a href="{% url 'subcontractor_payment_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'subcontractor_payment_create' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-plus-circle"></i>
-                                <span class="nav-treeview-text">Add Payment</span>
+                                <span class="nav-treeview-text">Add Sub-Contractor Payment</span>
                             </a>
                         </div>
                         {% endif %}
@@ -495,6 +542,7 @@
         {% endif %}
 
         <!-- REPORTS SECTION -->
+        {% if perms.estate.can_view_sales_performance or can_view_inventory_reports or can_view_financial_reports or perms.estate.can_view_sales_reports or request.user|has_group:"Manager" or request.user|has_group:"Supervisor" or request.user.is_superuser %}
         <div class="nav-section">
             <div class="nav-item has-treeview {% if 'report' in request.resolver_match.url_name or 'sales-performance' in request.path %}open{% endif %}">
                 <a href="#" class="nav-link {% if 'report' in request.resolver_match.url_name or 'sales-performance' in request.path %}active{% endif %}">
@@ -555,6 +603,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- System Section -->
         {% if perms.auth.change_permission or request.user.is_superuser %}

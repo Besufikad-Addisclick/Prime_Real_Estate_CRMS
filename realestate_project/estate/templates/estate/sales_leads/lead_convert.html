@@ -1,0 +1,191 @@
+<!-- estate/templates/estate/sales_leads/lead_convert.html -->
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load lead_tags %}
+{% load humanize %}
+
+{% block title %}Convert Lead to Client{% endblock %}
+{% block page_title %}<i class="fas fa-user-check me-2"></i>Convert Lead to Client{% endblock %}
+{% block page_subtitle %}Convert {{ lead.full_name }} into a client and reserve a unit{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'lead_detail' lead.pk %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Back to Lead
+</a>
+<button type="submit" form="leadConvertForm" class="btn btn-golden">
+    <i class="fas fa-user-check me-1"></i> Convert Lead
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Left: Conversion Form -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-golden text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exchange-alt me-2"></i>Conversion Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="leadConvertForm">
+                        {% csrf_token %}
+
+                        <div class="row g-3">
+                            <!-- Unit selection -->
+                            <div class="col-md-8">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-building me-2"></i>Select Unit *
+                                </label>
+                                {{ form.unit }}
+                                {% if form.unit.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.unit.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="text-muted">
+                                    Choose an available unit to reserve for this client.
+                                </small>
+                            </div>
+
+                            <!-- Optional notes -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-sticky-note me-2"></i>Conversion Notes (Optional)
+                                </label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.notes.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="text-muted">
+                                    Add any notes about this conversion (e.g., special terms, discounts, or follow-up actions).
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Form-level errors -->
+                        {% if form.non_field_errors %}
+                        <div class="mt-3">
+                            {% for error in form.non_field_errors %}
+                            <div class="alert alert-danger mb-1">
+                                {{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'lead_detail' lead.pk %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-golden">
+                                <i class="fas fa-user-check me-1"></i> Confirm Conversion
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Lead & Unit Summary -->
+        <div class="col-lg-4">
+            <!-- Lead Summary -->
+            <div class="card mb-4">
+                <div class="card-header bg-golden text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-tie me-2"></i>Lead Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h5 class="mb-1">{{ lead.full_name }}</h5>
+                    <small class="text-muted d-block mb-2">Lead #{{ lead.lead_number }}</small>
+
+                    <div class="mb-2">
+                        <small class="text-muted d-block">
+                            <i class="fas fa-envelope me-1"></i>{{ lead.email }}
+                        </small>
+                        <small class="text-muted d-block">
+                            <i class="fas fa-phone me-1"></i>{{ lead.phone }}
+                        </small>
+                        {% if lead.company_name %}
+                        <small class="text-muted d-block">
+                            <i class="fas fa-building me-1"></i>{{ lead.company_name }}
+                        </small>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Status & Priority</small>
+                        <span class="badge bg-{{ lead.status|lead_status_color }} me-1">
+                            {{ lead.get_status_display }}
+                        </span>
+                        <span class="badge bg-{{ lead.priority|lead_priority_color }}">
+                            {{ lead.get_priority_display }}
+                        </span>
+                    </div>
+
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Interested Project</small>
+                        {% if lead.interested_in %}
+                        <strong>{{ lead.interested_in.name }}</strong>
+                        {% else %}
+                        <span class="text-muted">Not specified</span>
+                        {% endif %}
+                    </div>
+
+                    {% if lead.interested_unit_type %}
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Preferred Unit Type</small>
+                        <span>{{ lead.interested_unit_type.name }}</span>
+                    </div>
+                    {% endif %}
+
+                    {% if lead.budget_range_min and lead.budget_range_max %}
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Budget Range</small>
+                        <span>
+                            ETB {{ lead.budget_range_min|floatformat:0|intcomma }} -
+                            ETB {{ lead.budget_range_max|floatformat:0|intcomma }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Help Card -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-question-circle me-2 text-golden"></i>Conversion Tips
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small mb-0">
+                        <li class="mb-2">Only available units are listed for selection.</li>
+                        <li class="mb-2">After conversion, the unit will be reserved for this client.</li>
+                        <li class="mb-2">Conversion activity will be logged in the lead's history.</li>
+                        <li>Use notes to capture any special agreements or follow-up tasks.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,377 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load lead_tags %}
+{% load humanize %}
+
+{% block page_title %}
+Lead Follow-ups
+{% endblock %}
+{% block page_subtitle %}
+Manage and track lead follow-ups
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'lead_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Leads
+    </a>
+    
+    {% if selected_lead %}
+    <a href="{% url 'lead_followup_create' selected_lead.id %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Add Follow-up
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Lead Selection and Follow-up List -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-lg">
+            <div class="card-header bg-gradient-modern text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>
+                        {% if selected_lead %}
+                            Follow-ups for {{ selected_lead.full_name }}
+                        {% else %}
+                            Lead Follow-ups Management
+                        {% endif %}
+                    </h6>
+                    {% if selected_lead %}
+                    <div class="header-badge">
+                        <span class="badge bg-white text-dark">{{ selected_lead.get_status_display }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Lead Selection Dropdown -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-muted mb-2">
+                            <i class="fas fa-user me-1"></i>Select Lead
+                        </label>
+                        <select name="lead_id" class="form-select form-select-lg" id="leadSelect" onchange="changeLead()">
+                            <option value="">-- Select a Lead --</option>
+                            {% for lead in available_leads %}
+                            <option value="{{ lead.id }}" {% if selected_lead_id == lead.id|stringformat:"s" %}selected{% endif %}>
+                                {{ lead.lead_number }} - {{ lead.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    {% if selected_lead %}
+                    <div class="col-md-6">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="card-title text-primary mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>Lead Details
+                                </h6>
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <p class="mb-2">
+                                            <strong class="text-muted">Lead Number:</strong><br>
+                                            <span class="fw-bold">{{ selected_lead.lead_number }}</span>
+                                        </p>
+                                        <p class="mb-2">
+                                            <strong class="text-muted">Status:</strong><br>
+                                            <span class="badge bg-{{ selected_lead.status|lead_status_color }} text-white">{{ selected_lead.get_status_display }}</span>
+                                        </p>
+                                        <p class="mb-2">
+                                            <strong class="text-muted">Priority:</strong><br>
+                                            <span class="badge bg-{{ selected_lead.priority|lead_priority_color }} text-white">{{ selected_lead.get_priority_display }}</span>
+                                        </p>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <p class="mb-2">
+                                            <strong class="text-muted">Email:</strong><br>
+                                            <span>{{ selected_lead.email }}</span>
+                                        </p>
+                                        <p class="mb-2">
+                                            <strong class="text-muted">Phone:</strong><br>
+                                            <span>{{ selected_lead.phone }}</span>
+                                        </p>
+                                        <p class="mb-2">
+                                            <strong class="text-muted">Created:</strong><br>
+                                            <span>{{ selected_lead.created_date|date:"M d, Y" }}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Follow-ups List -->
+                {% if selected_lead %}
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0">
+                                <i class="fas fa-history me-2"></i>
+                                Follow-up History ({{ followups.count }} total)
+                            </h6>
+                            <div>
+                                <span class="badge bg-success text-white">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    {% if followups.count > 0 %}
+                                        Last: {{ followups.0.followup_date|date:"M d, Y" }}
+                                    {% else %}
+                                        No follow-ups yet
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        {% if followups %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Method</th>
+                                        <th>Outcome</th>
+                                        <th>Next Action</th>
+                                        <th>Notes</th>
+                                        <th>Created By</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for followup in followups %}
+                                    <tr class="{% if followup.is_overdue %}table-warning{% endif %}">
+                                        <td>
+                                            <strong class="d-block">{{ followup.followup_date|date:"M d, Y" }}</strong>
+                                            <small class="text-muted">{{ followup.followup_date|time:"g:i A" }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info text-white">{{ followup.get_method_display }}</span>
+                                        </td>
+                                        <td>
+                                            {% if followup.outcome == 'successful' %}
+                                            <span class="badge bg-success text-white">{{ followup.get_outcome_display }}</span>
+                                            {% elif followup.outcome == 'unsuccessful' %}
+                                            <span class="badge bg-danger text-white">{{ followup.get_outcome_display }}</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary text-white">{{ followup.get_outcome_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ followup.next_action|default:"-" }}</small>
+                                        </td>
+                                        <td>
+                                            <small>{{ followup.notes|truncatewords:10|default:"-" }}</small>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                                {% if followup.created_by %}
+                                                    {{ followup.created_by.get_full_name|default:followup.created_by.username }}
+                                                {% else %}
+                                                    System
+                                                {% endif %}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{% url 'lead_followup_detail' followup.id %}" class="btn btn-sm btn-outline-primary" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="{% url 'lead_followup_update' followup.id %}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if is_paginated %}
+                        <div class="d-flex justify-content-center mt-4">
+                            <nav>
+                                <ul class="pagination">
+                                    {% if page_obj.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?lead_id={{ selected_lead_id }}&page={{ page_obj.previous_page_number }}">
+                                            <i class="fas fa-chevron-left"></i>
+                                        </a>
+                                    </li>
+                                    {% endif %}
+
+                                    {% for num in page_obj.paginator.page_range %}
+                                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                                        <a class="page-link" href="?lead_id={{ selected_lead_id }}&page={{ num }}">{{ num }}</a>
+                                    </li>
+                                    {% endfor %}
+
+                                    {% if page_obj.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?lead_id={{ selected_lead_id }}&page={{ page_obj.next_page_number }}">
+                                            <i class="fas fa-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        </div>
+                        {% endif %}
+
+                        {% else %}
+                        <div class="text-center py-5">
+                            <div class="empty-state">
+                                <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                                <h5 class="text-muted">No Follow-ups Found</h5>
+                                <p class="text-muted">
+                                    {% if selected_lead %}
+                                        There are no follow-ups recorded for {{ selected_lead.full_name }} yet.
+                                        <a href="{% url 'lead_followup_create' selected_lead.id %}" class="btn btn-golden btn-sm mt-2">
+                                            <i class="fas fa-plus me-1"></i>Add First Follow-up
+                                        </a>
+                                    {% else %}
+                                        Please select a lead from the dropdown above to view their follow-ups.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <!-- No Lead Selected State -->
+                <div class="text-center py-5">
+                    <div class="empty-state">
+                        <i class="fas fa-user-plus fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Select a Lead</h5>
+                        <p class="text-muted">
+                            Please select a lead from the dropdown above to view and manage their follow-ups.
+                        </p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for lead selection -->
+<script>
+function changeLead() {
+    const leadSelect = document.getElementById('leadSelect');
+    const selectedLeadId = leadSelect.value;
+    
+    if (selectedLeadId) {
+        // Redirect to the same page with the selected lead ID
+        window.location.href = `{% url 'lead_followup_list' %}?lead_id=` + selectedLeadId;
+    }
+}
+
+// Auto-refresh when lead is selected via URL parameter
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const leadId = urlParams.get('lead_id');
+    
+    if (leadId) {
+        // Highlight the selected lead in dropdown
+        const leadSelect = document.getElementById('leadSelect');
+        leadSelect.value = leadId;
+    }
+});
+</script>
+
+<style>
+/* Enhanced Styles for Follow-up Page */
+.bg-gradient-modern {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+}
+
+.header-badge {
+    position: relative;
+    top: -2px;
+    right: -2px;
+}
+
+.header-badge .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 12px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.8; }
+    100% { opacity: 1; }
+}
+
+.empty-state {
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f8f9fa;
+    cursor: pointer;
+}
+
+.table-warning {
+    background-color: #fff3cd !important;
+    border-left: 4px solid #ffc107;
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.form-select-lg {
+    font-size: 1rem;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.form-select-lg:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.card-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.text-primary {
+    color: #667eea !important;
+}
+
+.fw-bold {
+    font-weight: 600;
+}
+
+.pagination .page-link {
+    color: #667eea;
+    border-color: #667eea;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+.pagination .page-link:hover {
+    color: #764ba2;
+    border-color: #764ba2;
+}
+</style>
+{% endblock %}

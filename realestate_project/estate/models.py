@@ -1750,13 +1750,6 @@ class CommissionCollectionLog(models.Model):
         return f"Collection for {self.commission} - ETB {self.collected_amount} on {self.collection_date}"
 
 
-
-
-
-
-
-
-
 # Unit Status Update Model
 class UnitStatusUpdate(models.Model):
     unit = models.ForeignKey(ProjectUnit, on_delete=models.CASCADE, related_name='status_updates')
@@ -1855,7 +1848,6 @@ class UnitAmenity(models.Model):
 
     def __str__(self):
         return f"{self.unit} - {self.name}"
-
 
 
 # Client Unit Access Model
@@ -2025,12 +2017,32 @@ class ProjectTask(models.Model):
         return f"{self.project.code} - {self.name}"
 
     def save(self, *args, **kwargs):
-        """Override save to calculate and store weight percentage and planned man-hours"""
+        """Override save to calculate/store weight, hours, and keep status in sync with progress"""
         # Auto-calculate planned man-hours based on working days (excluding Sundays)
         self.planned_man_hours = self._calculate_planned_man_hours()
         
         # Calculate weight percentage
         self.weight_percentage = self._calculate_weight_percentage()
+
+        # Dynamically align status with completion percentage
+        completion_pct = Decimal('0')
+        if self.planned_man_hours and self.planned_man_hours > 0:
+            completion_pct = (self.completed_hours / self.planned_man_hours) * Decimal('100')
+
+        # Only auto-manage for normal flow statuses
+        if self.status not in ['on_hold', 'cancelled']:
+            if completion_pct >= Decimal('100'):
+                self.status = 'completed'
+                self.is_completed = True
+                # Ensure completed_hours is not less than planned when marked complete
+                if self.completed_hours < self.planned_man_hours:
+                    self.completed_hours = self.planned_man_hours
+            elif completion_pct > 0:
+                self.status = 'in_progress'
+                self.is_completed = False
+            else:
+                self.status = 'not_started'
+                self.is_completed = False
 
         super().save(*args, **kwargs)
         
@@ -3260,14 +3272,9 @@ class SubContractorPayment(models.Model):
 
 class SalesTeam(models.Model):
     """Sales Team Model"""
-    TEAM_CHOICES = (
-        ('A', 'Team A'),
-        ('B', 'Team B'),
-        ('C', 'Team C'),
-        ('D', 'Team D'),
-    )
 
-    name = models.CharField(max_length=100, choices=TEAM_CHOICES, unique=True)
+    # Allow user-defined team names instead of fixed choices
+    name = models.CharField(max_length=100, unique=True)
     code = models.CharField(max_length=20, unique=True, editable=False)
     description = models.TextField(blank=True)
 
@@ -3329,7 +3336,7 @@ class SalesTeam(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.get_name_display()} ({self.code})"
+        return f"{self.name} ({self.code})"
 
     @property
     def total_members(self):
@@ -3557,7 +3564,7 @@ class SalesLead(models.Model):
         ('qualified', 'Qualified'),
         ('proposal_sent', 'Proposal Sent'),
         ('negotiation', 'Negotiation'),
-        ('won', 'Won'),
+        ('won', 'Reserved'),  # Backend value remains 'won' but displays as 'Reserved'
         ('lost', 'Lost'),
         ('on_hold', 'On Hold'),
         ('unqualified', 'Unqualified'),
@@ -3781,7 +3788,7 @@ class SalesLead(models.Model):
             defaults={
                 'first_name': self.first_name,
                 'last_name': self.last_name,
-                'phone': self.phone,
+                'contact': self.phone,
                 'is_client': True,
                 'client_status': 'active',
                 'client_category': 'individual',
@@ -3852,7 +3859,7 @@ class LeadFollowUp(models.Model):
         ('sms', 'SMS'),
     ], default='phone')
 
-    outcome = models.CharField(max_length=50, choices=OUTCOME_CHOICES, default='contacted')
+    outcome = models.CharField(max_length=50, choices=OUTCOME_CHOICES, default='contacted', null=True, blank=True)
 
     # Notes
     notes = models.TextField()
@@ -3860,7 +3867,9 @@ class LeadFollowUp(models.Model):
     next_action = models.CharField(
         max_length=50,
         choices=NEXT_ACTION_CHOICES,
-        default='follow_up'
+        default='follow_up',
+        blank=True,
+        null=True
     )
 
     # Performed by
