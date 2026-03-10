@@ -2433,7 +2433,6 @@ class PaymentPlan2(models.Model):
             'advance_percentage': self.percentage_decimal * 100,
         }
 
-
 # In models.py - Update ManualPaymentRequest model
 class ManualPaymentRequest(models.Model):
     """Manual payment request created by staff for clients"""
@@ -2470,7 +2469,7 @@ class ManualPaymentRequest(models.Model):
         related_name='linked_schedule'
     )
     # Link to payment plan
-    payment_plan = models.ForeignKey(PaymentPlan, on_delete=models.SET_NULL, null=True, blank=True,
+    payment_plan = models.ForeignKey('PaymentPlan', on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name='payment_requests',
                                      help_text="Payment plan selected by client")
     is_advance_payment = models.BooleanField(default=False,
@@ -2479,10 +2478,10 @@ class ManualPaymentRequest(models.Model):
                                                        help_text="Stage number in the payment schedule (1 for advance)")
 
     # Client and unit association
-    client = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='manual_payment_requests',
+    client = models.ForeignKey('CustomUser', on_delete=models.CASCADE, related_name='manual_payment_requests',
                                limit_choices_to={'is_client': True})
-    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='manual_payment_requests')
-    unit = models.ForeignKey(ProjectUnit, on_delete=models.CASCADE, related_name='manual_payment_requests')
+    project = models.ForeignKey('Project', on_delete=models.CASCADE, related_name='manual_payment_requests')
+    unit = models.ForeignKey('ProjectUnit', on_delete=models.CASCADE, related_name='manual_payment_requests')
 
     # Payment details
     amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -2492,7 +2491,7 @@ class ManualPaymentRequest(models.Model):
     extended_due_date = models.DateField(null=True, blank=True)
 
     # Link to payment trigger (if triggered by task completion)
-    payment_trigger = models.ForeignKey(PaymentTriggerTask, on_delete=models.SET_NULL,
+    payment_trigger = models.ForeignKey('PaymentTriggerTask', on_delete=models.SET_NULL,
                                         null=True, blank=True, related_name='manual_payment_requests',
                                         help_text="Link to payment trigger task if this is milestone-based")
 
@@ -2514,7 +2513,7 @@ class ManualPaymentRequest(models.Model):
     email_error = models.TextField(blank=True, null=True)
 
     # Created/Updated
-    created_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True,
+    created_by = models.ForeignKey('CustomUser', on_delete=models.SET_NULL, null=True,
                                    related_name='created_manual_payments')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -2530,11 +2529,14 @@ class ManualPaymentRequest(models.Model):
         ]
 
     def save(self, *args, **kwargs):
+        import uuid
+        from decimal import Decimal
+        
         if not self.reference_number:
             self.reference_number = f"MPR-{uuid.uuid4().hex[:8].upper()}"
 
         # Calculate percentage if amount and unit price are available
-        if self.unit.base_price > 0 and self.amount > 0:
+        if self.unit and self.unit.base_price > 0 and self.amount > 0:
             self.percentage = (self.amount / self.unit.base_price) * 100
 
         # Calculate outstanding amount
@@ -2560,17 +2562,17 @@ class ManualPaymentRequest(models.Model):
         from django.utils import timezone
         return self.get_due_date() < timezone.now().date() and self.status in ['pending', 'sent']
 
-    # In your ManualPaymentRequest model's send_to_client method
-    def send_to_client(self, request=None):
+    # Fixed send_to_client method - removed all Telegram references
+    def send_to_client(self):
+        """Send payment request to client via email only"""
         from django.core.mail import send_mail
         from django.template.loader import render_to_string
         from django.conf import settings
         from django.utils import timezone
         from datetime import datetime
-        from .telegram_service import telegram_service
 
         try:
-            # Simple context
+            # Simple context for email template
             context = {
                 'payment_request': self,
                 'client': self.client,
@@ -2584,64 +2586,51 @@ class ManualPaymentRequest(models.Model):
                 'current_year': datetime.now().year,
             }
 
-            # Render the golden template
+            # Render the email template
             subject = f"Payment Request: {self.reference_number} - {self.project.name}"
             html_message = render_to_string('estate/email/manual_payment_request.html', context)
 
             # Send email
-            send_mail(
+            email_sent = send_mail(
                 subject=subject,
                 message='',  # Empty plain text, using HTML only
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[self.client.email],
                 html_message=html_message,
-                fail_silently=True,
+                fail_silently=False,  # Set to False to catch errors
             )
 
-            # Send Telegram notification
-            # telegram_success = True
-            # telegram_message = "Telegram sent successfully"
-            
-            # try:
-            #     telegram_success, telegram_message = telegram_service.send_payment_request(
-            #         self.client, 
-            #         self
-            #     )
-                
-            #     if telegram_success:
-            #         self.telegram_sent = True
-            #         self.telegram_sent_date = timezone.now()
-            #         self.telegram_error = None
-            #     else:
-            #         self.telegram_error = telegram_message
-                    
-            # except Exception as e:
-            #     telegram_success = False
-            #     telegram_message = f"Telegram error: {str(e)}"
-            #     self.telegram_error = telegram_message
-
             # Update status
-            self.status = 'sent'
-            self.email_sent = True
-            self.email_sent_date = timezone.now()
-            self.sent_at = timezone.now()
-            self.save()
-
-            # Log results
-            if email_success:
-                print(f"Payment request {self.reference_number}: Email sent successfully")
+            if email_sent:
+                self.status = 'sent'
+                self.email_sent = True
+                self.email_sent_date = timezone.now()
+                self.sent_at = timezone.now()
+                self.email_error = None
+                self.save()
+                print(f"Payment request {self.reference_number}: Email sent successfully to {self.client.email}")
+                return True
             else:
-                print(f"Payment request {self.reference_number}: Email failed: {email_error or 'Unknown error'}")
-
-            return True
+                self.email_error = "Email sending failed - no error details"
+                self.save()
+                print(f"Payment request {self.reference_number}: Email sending failed")
+                return False
 
         except Exception as e:
-            print(f"Error sending payment request {self.reference_number}: {str(e)}")
+            # Log the error and update the record
+            error_message = str(e)
+            print(f"Error sending payment request {self.reference_number}: {error_message}")
+            
+            # Update the record with error info
+            self.email_error = error_message
+            self.save()
             return False
 
-    def mark_as_collected(self, collected_amount=None, collected_date=None, notes='', receipt=None):
+    def mark_as_collected(self, collected_amount=None, collected_date=None, notes='', receipt=None, payment_method='bank_transfer'):
         """Mark payment as collected"""
         from django.utils import timezone
+        from decimal import Decimal
+        from django.db.models import Sum
 
         collected_amount = collected_amount or self.outstanding_amount
         collected_date = collected_date or timezone.now().date()
@@ -2665,12 +2654,13 @@ class ManualPaymentRequest(models.Model):
         self.save()
 
         # Create actual payment record
+        UnitPayment = self.unit.payments.model  # Get the UnitPayment model class
         UnitPayment.objects.create(
             unit=self.unit,
             payment_type='advance' if self.is_advance_payment else 'stage',
             amount=collected_amount,
             payment_date=collected_date,
-            payment_method='bank_transfer',  # Can be updated in the form
+            payment_method=payment_method,
             reference_number=f"MPR-{self.reference_number}",
             notes=f"Payment for manual request: {self.title} - {notes}",
             receipt_image=receipt

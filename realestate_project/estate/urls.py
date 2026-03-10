@@ -40,6 +40,8 @@ urlpatterns = [
     path('sales/dashboard/', views.SalesDashboardView.as_view(), name='sales_dashboard'),
     path('finance/dashboard/', views.FinanceDashboardView.as_view(), name='finance_dashboard'),
     # User URLs
+    path('debug-user/', views.debug_user_info, name='debug_user'),
+    
     path('users/', views.UserListView.as_view(), name='user_list'),
     path('users/create/', views.UserCreateView.as_view(), name='user_create'),
     path('users/<int:pk>/', views.UserDetailView.as_view(), name='user_detail'),

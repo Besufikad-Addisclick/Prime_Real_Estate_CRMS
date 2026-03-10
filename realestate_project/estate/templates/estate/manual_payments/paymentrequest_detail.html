@@ -47,7 +47,7 @@
 
 {% block content %}
 <!-- Notification Messages -->
-{% if messages %}
+<!-- {% if messages %}
 <div class="row">
     <div class="col-12">
         {% for message in messages %}
@@ -59,7 +59,7 @@
         {% endfor %}
     </div>
 </div>
-{% endif %}
+{% endif %} -->
 
 <!-- Email Notification Status -->
 {% if payment_request.status in 'sent,pending' and payment_request.email_sent %}

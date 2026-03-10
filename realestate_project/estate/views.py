@@ -98,24 +98,78 @@ class CustomLoginView(BaseLoginView):
 
     def get_success_url(self):
         """
-        Override to redirect based on user type
+        Override to redirect based on user group and role
         """
         # First check if there's a 'next' parameter in the URL
         next_url = self.request.POST.get('next') or self.request.GET.get('next')
-
-        # If next URL is provided, use it (for protected pages)
         if next_url:
             return next_url
 
-        # Check if user is a client
         user = self.request.user
+        
+        # Debug: Print user info
+        print(f"User: {user.username}")
+        print(f"User groups: {[group.name for group in user.groups.all()]}")
+        
+        # Check if user is a client first
         if hasattr(user, 'is_client') and user.is_client:
             # Redirect clients to client dashboard
-            return reverse('client_dashboard')  # Make sure you have this URL name
+            return reverse('client_dashboard')
 
-        # For all other users, redirect to regular dashboard
-        return reverse('dashboard')  # Make sure you have this URL name
+        # Check user groups and redirect to appropriate dashboard
+        # Based on your side nav, these are the main dashboard types
+        if user.groups.filter(name='Admin').exists():
+            return reverse('dashboard')  # Main dashboard
+        elif user.groups.filter(name='Manager').exists():
+            return reverse('sales_dashboard')  # Sales dashboard for managers
+        elif user.groups.filter(name='Supervisor').exists():
+            return reverse('sales_dashboard')  # Sales dashboard for supervisors
+        elif user.groups.filter(name='Projects').exists():
+            return reverse('project_staff_dashboard')
+        elif user.groups.filter(name='Finance').exists():
+            return reverse('finance_dashboard')
+        elif user.groups.filter(name='Sales').exists():
+            return reverse('sales_dashboard')  # Fixed: was 'FinanceDashboardView'
+        elif user.is_superuser:
+            return reverse('dashboard')
+        else:
+            # Regular users - check if they have any dashboard permissions
+            if user.has_perm('estate.can_view_main_dashboard'):
+                return reverse('dashboard')
+            elif user.has_perm('estate.can_view_sales_dashboard'):
+                return reverse('sales_dashboard')
+            elif user.has_perm('estate.can_view_finance_dashboard'):
+                return reverse('finance_dashboard')
+            elif user.has_perm('estate.can_view_project_staff_dashboard'):
+                return reverse('project_staff_dashboard')
+            else:
+                return reverse('dashboard')
 
+
+# Add this temporarily to your views.py
+from django.http import JsonResponse
+
+@login_required
+def debug_user_info(request):
+    """Debug view to check user permissions and groups"""
+    user = request.user
+    groups = [group.name for group in user.groups.all()]
+    
+    # Check permissions
+    permissions = {
+        'can_view_main_dashboard': user.has_perm('estate.can_view_main_dashboard'),
+        'can_view_sales_dashboard': user.has_perm('estate.can_view_sales_dashboard'),
+        'can_view_finance_dashboard': user.has_perm('estate.can_view_finance_dashboard'),
+        'can_view_project_staff_dashboard': user.has_perm('estate.can_view_project_staff_dashboard'),
+    }
+    
+    return JsonResponse({
+        'username': user.username,
+        'is_superuser': user.is_superuser,
+        'is_client': getattr(user, 'is_client', False),
+        'groups': groups,
+        'permissions': permissions,
+    })
 
 @login_required
 @permission_required('estate.can_view_main_dashboard')
@@ -2535,7 +2589,7 @@ class SendPaymentRequestView(LoginRequiredMixin, PermissionRequiredMixin, View):
             if success:
                 messages.success(request, f'Payment request sent to {payment_request.client.get_full_name()}')
             else:
-                messages.warning(request, 'Payment request saved but email could not be sent')
+                messages.warning(request, 'Payment request saved but email could not be sent. Please check the error logs.')
         else:
             messages.warning(request, 'Payment request has already been sent')
 
