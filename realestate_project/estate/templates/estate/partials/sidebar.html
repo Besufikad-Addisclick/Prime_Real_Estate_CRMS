@@ -248,19 +248,19 @@
                     <!-- Sales Leads Section -->
                     {% if perms.estate.can_view_all_leads or perms.estate.can_manage_sales_leads %}
                     <div class="nav-treeview-group">
-                        {% if perms.estate.can_view_all_leads %}
+                        <!-- {% if perms.estate.can_view_all_leads %}
                         <div class="nav-treeview-item">
                             <a href="{% url 'lead_dashboard' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_dashboard' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-chart-bar"></i>
                                 <span class="nav-treeview-text">Lead Dashboard</span>
                             </a>
                         </div>
-                        {% endif %}
+                        {% endif %} -->
 
                         <div class="nav-treeview-item">
                             <a href="{% url 'lead_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'lead_list' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-bullseye"></i>
-                                <span class="nav-treeview-text">All Leads</span>
+                                <span class="nav-treeview-text">Leads Dashboard</span>
                                 {% if total_leads_count and total_leads_count > 0 %}
                                 <span class="nav-treeview-badge bg-info">{{ total_leads_count }}</span>
                                 {% endif %}
@@ -424,7 +424,7 @@
             <div class="nav-item">
                 <a href="{% url 'client_units' %}" class="nav-link {% if request.resolver_match.url_name == 'client_units' %}active{% endif %}">
                     <i class="nav-icon fas fa-building"></i>
-                    <span class="nav-text">My Units</span>
+                    <span class="nav-text">My Properties</span>
                 </a>
             </div>
             {% endif %}
@@ -506,6 +506,14 @@
                             </a>
                         </div>
 
+                        <!-- Sales Agents List -->
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'sales_agent_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'sales_agent_list' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-user-tag"></i>
+                                <span class="nav-treeview-text">Sales Agents</span>
+                            </a>
+                        </div>
+
                         <!-- Client List -->
                         <div class="nav-treeview-item">
                             <a href="{% url 'client_list' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'client_list' %}active{% endif %}">
@@ -525,6 +533,13 @@
                             <a href="{% url 'user_create' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'user_create' %}active{% endif %}">
                                 <i class="nav-treeview-icon fas fa-user-plus"></i>
                                 <span class="nav-treeview-text">Add Staff</span>
+                            </a>
+                        </div>
+
+                        <div class="nav-treeview-item">
+                            <a href="{% url 'sales_agent_register' %}" class="nav-treeview-link {% if request.resolver_match.url_name == 'sales_agent_register' %}active{% endif %}">
+                                <i class="nav-treeview-icon fas fa-user-tag"></i>
+                                <span class="nav-treeview-text">Register Sales Agent</span>
                             </a>
                         </div>
 

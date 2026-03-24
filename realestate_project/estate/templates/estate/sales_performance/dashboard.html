@@ -3,187 +3,754 @@
 {% load humanize %}
 {% load estate_tags %}
 
-{% block page_title %}Sales Performance Dashboard{% endblock %}
-{% block page_subtitle %}Monitor and analyze sales performance{% endblock %}
+{% block title %}Sales Performance Dashboard - Real Estate Management System{% endblock %}
+{% block header_title %}Sales Performance{% endblock %}
+{% block content_title %}Sales Performance{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <a href="{% url 'individual_sales_report' %}" class="btn btn-primary">
+    <a href="{% url 'individual_sales_report' %}" class="btn btn-golden">
         <i class="fas fa-user me-1"></i> Individual Reports
     </a>
-    <a href="{% url 'team_sales_report' %}" class="btn btn-secondary">
+    <a href="{% url 'team_sales_report' %}" class="btn btn-outline-golden">
         <i class="fas fa-users me-1"></i> Team Reports
     </a>
-    <button type="button" class="btn btn-outline-info" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET.start_date or request.GET.end_date %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-calendar-alt me-1"></i> Date Range
+        {% if request.GET.start_date or request.GET.end_date %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Conversion Funnel - Modern Style */
+    .conversion-funnel-modern {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        min-height: 350px;
+        gap: 30px;
+        padding: 20px 10px;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 20px;
+        margin-top: 1rem;
+    }
+
+    .funnel-stage-modern {
+        text-align: center;
+        flex: 1;
+        max-width: 120px;
+        position: relative;
+    }
+
+    .funnel-label-modern {
+        font-weight: 600;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        color: #6c757d;
+        letter-spacing: 0.5px;
+    }
+
+    .funnel-value-modern {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #2c3e50;
+        line-height: 1.2;
+    }
+
+    .funnel-rate-modern {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        display: inline-block;
+        margin-bottom: 10px;
+    }
+
+    .funnel-rate-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .funnel-rate-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .funnel-rate-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .funnel-bar-modern {
+        background: linear-gradient(to top, #4e73df, #224abe);
+        border-radius: 12px 12px 0 0;
+        margin: 0 auto;
+        width: 60%;
+        transition: height 0.5s ease;
+        box-shadow: 0 5px 15px rgba(78, 115, 223, 0.3);
+        position: relative;
+    }
+
+    .funnel-bar-modern::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #fff, transparent);
+        border-radius: 12px 12px 0 0;
+    }
+
+    /* Progress Bar Modern */
+    .progress-modern {
+        height: 24px;
+        background: #e9ecef;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .progress-bar-modern {
+        background: var(--blue-gradient);
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: width 0.6s ease;
+    }
+
+    .progress-bar-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .progress-bar-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .progress-bar-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .progress-bar-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+
+        .conversion-funnel-modern {
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .funnel-stage-modern {
+            max-width: 80px;
+        }
+
+        .funnel-value-modern {
+            font-size: 1.4rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Date Filter -->
-<div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label">Start Date</label>
-                    <input type="date" name="start_date" class="form-control"
-                           value="{{ start_date|date:'Y-m-d' }}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">End Date</label>
-                    <input type="date" name="end_date" class="form-control"
-                           value="{{ end_date|date:'Y-m-d' }}">
-                </div>
-                <div class="col-md-3 align-self-end">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-filter me-1"></i> Apply
-                    </button>
-                    <a href="{% url 'sales_performance_dashboard' %}" class="btn btn-outline-secondary">
-                        Clear
-                    </a>
-                </div>
-            </form>
+<div class="dashboard-container">
+    <!-- Date Filter - Modern Style -->
+    <div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET.start_date or request.GET.end_date %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Date Range
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Start Date</div>
+                            <input type="date" name="start_date" class="filter-input-modern"
+                                   value="{{ start_date|date:'Y-m-d' }}">
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">End Date</div>
+                            <input type="date" name="end_date" class="filter-input-modern"
+                                   value="{{ end_date|date:'Y-m-d' }}">
+                        </div>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-filter me-1"></i> Apply
+                        </button>
+                        <a href="{% url 'sales_performance_dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear
+                        </a>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Overall Stats -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-primary text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Sales Value</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_sales_value|floatformat:0|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+    <!-- Overall Stats - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-money-bill-wave"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_sales_value|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Total Sales Value</div>
+                    <div class="stat-change positive">Revenue generated</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-success text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Units Sold</h6>
-                        <h3 class="stats-value mb-0">{{ total_units_sold|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-home"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_units_sold|intcomma }}</div>
+                    <div class="stat-label-modern">Units Sold</div>
+                    <div class="stat-change positive">Properties sold</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-warning text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Conversion Rate</h6>
-                        <h3 class="stats-value mb-0">{{ conversion_rate|floatformat:1 }}%</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
                         <i class="fas fa-chart-line"></i>
                     </div>
+                    <div class="stat-value-modern">{{ conversion_rate|floatformat:1 }}%</div>
+                    <div class="stat-label-modern">Conversion Rate</div>
+                    <div class="stat-change warning">Lead to sale</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-info text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Avg Deal Size</h6>
-                        <h3 class="stats-value mb-0">ETB {{ average_deal_size|floatformat:0|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern info">
+                <div class="stat-content">
+                    <div class="stat-icon-modern info">
                         <i class="fas fa-balance-scale"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ average_deal_size|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Avg Deal Size</div>
+                    <div class="stat-change positive">Per transaction</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Conversion Funnel -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-funnel-dollar me-2"></i>Conversion Funnel</h6>
-            </div>
-            <div class="card-body">
-                <div class="conversion-funnel">
-                    {% with funnel=conversion_funnel %}
-                    <div class="funnel-stage">
-                        <div class="funnel-label">New</div>
-                        <div class="funnel-value">{{ funnel.new }}</div>
-                        <div class="funnel-bar" style="height: {{ funnel.new|add:funnel.lost|default:100 }}px"></div>
+    <!-- Conversion Funnel - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-funnel-dollar me-2"></i>
+                Conversion Funnel
+            </h6>
+        </div>
+        <div class="filter-card-body">
+            {% with funnel=conversion_funnel %}
+            <div class="conversion-funnel-modern">
+                <div class="funnel-stage-modern">
+                    <div class="funnel-label-modern">New</div>
+                    <div class="funnel-value-modern">{{ funnel.new }}</div>
+                    <div class="funnel-rate-modern info">100%</div>
+                    <div class="funnel-bar-modern" style="height: {{ funnel.new|add:funnel.lost|default:100 }}px; width: 60%;"></div>
+                </div>
+                <div class="funnel-stage-modern">
+                    <div class="funnel-label-modern">Contacted</div>
+                    <div class="funnel-value-modern">{{ funnel.contacted }}</div>
+                    <div class="funnel-rate-modern {% if funnel.contacted_pct >= 80 %}success{% elif funnel.contacted_pct >= 60 %}warning{% else %}danger{% endif %}">
+                        {{ funnel.contacted_pct|floatformat:1 }}%
                     </div>
-                    <div class="funnel-stage">
-                        <div class="funnel-label">Contacted</div>
-                        <div class="funnel-value">{{ funnel.contacted }}</div>
-                        <div class="funnel-bar" style="height: {{ funnel.contacted|add:funnel.lost|default:80 }}px"></div>
-                        <div class="funnel-rate">{{ funnel.contacted_pct|floatformat:1 }}%</div>
+                    <div class="funnel-bar-modern" style="height: {{ funnel.contacted|add:funnel.lost|default:80 }}px; width: 60%;"></div>
+                </div>
+                <div class="funnel-stage-modern">
+                    <div class="funnel-label-modern">Qualified</div>
+                    <div class="funnel-value-modern">{{ funnel.qualified }}</div>
+                    <div class="funnel-rate-modern {% if funnel.qualified_pct >= 70 %}success{% elif funnel.qualified_pct >= 50 %}warning{% else %}danger{% endif %}">
+                        {{ funnel.qualified_pct|floatformat:1 }}%
                     </div>
-                    <div class="funnel-stage">
-                        <div class="funnel-label">Qualified</div>
-                        <div class="funnel-value">{{ funnel.qualified }}</div>
-                        <div class="funnel-bar" style="height: {{ funnel.qualified|add:funnel.lost|default:60 }}px"></div>
-                        <div class="funnel-rate">{{ funnel.qualified_pct|floatformat:1 }}%</div>
+                    <div class="funnel-bar-modern" style="height: {{ funnel.qualified|add:funnel.lost|default:60 }}px; width: 60%;"></div>
+                </div>
+                <div class="funnel-stage-modern">
+                    <div class="funnel-label-modern">Proposal</div>
+                    <div class="funnel-value-modern">{{ funnel.proposal_sent }}</div>
+                    <div class="funnel-rate-modern {% if funnel.proposal_pct >= 60 %}success{% elif funnel.proposal_pct >= 40 %}warning{% else %}danger{% endif %}">
+                        {{ funnel.proposal_pct|floatformat:1 }}%
                     </div>
-                    <div class="funnel-stage">
-                        <div class="funnel-label">Proposal</div>
-                        <div class="funnel-value">{{ funnel.proposal_sent }}</div>
-                        <div class="funnel-bar" style="height: {{ funnel.proposal_sent|add:funnel.lost|default:40 }}px"></div>
-                        <div class="funnel-rate">{{ funnel.proposal_pct|floatformat:1 }}%</div>
+                    <div class="funnel-bar-modern" style="height: {{ funnel.proposal_sent|add:funnel.lost|default:40 }}px; width: 60%;"></div>
+                </div>
+                <div class="funnel-stage-modern">
+                    <div class="funnel-label-modern">Negotiation</div>
+                    <div class="funnel-value-modern">{{ funnel.negotiation }}</div>
+                    <div class="funnel-rate-modern {% if funnel.negotiation_pct >= 50 %}success{% elif funnel.negotiation_pct >= 30 %}warning{% else %}danger{% endif %}">
+                        {{ funnel.negotiation_pct|floatformat:1 }}%
                     </div>
-                    <div class="funnel-stage">
-                        <div class="funnel-label">Negotiation</div>
-                        <div class="funnel-value">{{ funnel.negotiation }}</div>
-                        <div class="funnel-bar" style="height: {{ funnel.negotiation|add:funnel.lost|default:20 }}px"></div>
-                        <div class="funnel-rate">{{ funnel.negotiation_pct|floatformat:1 }}%</div>
+                    <div class="funnel-bar-modern" style="height: {{ funnel.negotiation|add:funnel.lost|default:20 }}px; width: 60%;"></div>
+                </div>
+                <div class="funnel-stage-modern">
+                    <div class="funnel-label-modern">Reserved</div>
+                    <div class="funnel-value-modern">{{ funnel.won }}</div>
+                    <div class="funnel-rate-modern {% if funnel.won_pct >= 40 %}success{% elif funnel.won_pct >= 20 %}warning{% else %}info{% endif %}">
+                        {{ funnel.won_pct|floatformat:1 }}%
                     </div>
-                    <div class="funnel-stage">
-                        <div class="funnel-label">Reserved</div>
-                        <div class="funnel-value">{{ funnel.won }}</div>
-                        <div class="funnel-bar" style="height: {{ funnel.won|default:10 }}px"></div>
-                        <div class="funnel-rate">{{ funnel.won_pct|floatformat:1 }}%</div>
-                    </div>
-                    {% endwith %}
+                    <div class="funnel-bar-modern" style="height: {{ funnel.won|default:10 }}px; width: 60%;"></div>
                 </div>
             </div>
+            {% endwith %}
         </div>
     </div>
-</div>
 
-<!-- Top Performers -->
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-trophy me-2 text-warning"></i>Top Performers</h6>
-            </div>
-            <div class="card-body">
+    <!-- Top Performers -->
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="table-card-modern fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-trophy me-2 text-warning"></i>
+                        Top Performers
+                    </h6>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table class="table-modern table">
                         <thead>
                             <tr>
                                 <th>Sales Staff</th>
-                                <th>Units Sold</th>
-                                <th>Sales Value</th>
-                                <th>Conversion Rate</th>
+                                <th class="text-center">Units Sold</th>
+                                <th class="text-end">Sales Value</th>
+                                <th class="text-center">Conversion Rate</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -192,12 +759,23 @@
                                 <td>
                                     <strong>{{ performer.staff.get_full_name }}</strong>
                                 </td>
-                                <td>{{ performer.total_units }}</td>
-                                <td>ETB {{ performer.total_value|floatformat:0|intcomma }}</td>
-                                <td>
-                                    <span class="badge bg-{% if performer.conversion_rate >= 30 %}success{% elif performer.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                <td class="text-center">
+                                    <span class="badge-modern primary">{{ performer.total_units }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-bold">ETB {{ performer.total_value|floatformat:0|intcomma }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-modern {% if performer.conversion_rate >= 30 %}success{% elif performer.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                        <i class="fas fa-percent me-1"></i>
                                         {{ performer.conversion_rate|floatformat:1 }}%
                                     </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <span class="text-muted">No performance data available</span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -206,42 +784,57 @@
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-users me-2 text-info"></i>Top Teams</h6>
-            </div>
-            <div class="card-body">
+        <div class="col-md-6 mb-4">
+            <div class="table-card-modern fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-users me-2 text-info"></i>
+                        Top Teams
+                    </h6>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table class="table-modern table">
                         <thead>
                             <tr>
                                 <th>Team</th>
-                                <th>Units Sold</th>
-                                <th>Sales Value</th>
-                                <th>Success Rate</th>
+                                <th class="text-center">Units Sold</th>
+                                <th class="text-end">Sales Value</th>
+                                <th class="text-center">Success Rate</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for team in top_teams %}
                             <tr>
                                 <td>
-                                    <strong>{{ team.team.name }}</strong>
-                                    <br>
-                                    <small class="text-muted">{{ team.total_members }} members</small>
+                                    <div>
+                                        <strong>{{ team.team.name }}</strong>
+                                        <br>
+                                        <span class="info-text-modern">
+                                            <i class="fas fa-user me-1"></i>
+                                            {{ team.total_members }} members
+                                        </span>
+                                    </div>
                                 </td>
-                                <td>{{ team.total_units }}</td>
-                                <td>ETB {{ team.total_value|floatformat:0|intcomma }}</td>
+                                <td class="text-center">
+                                    <span class="badge-modern info">{{ team.total_units }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-bold">ETB {{ team.total_value|floatformat:0|intcomma }}</span>
+                                </td>
                                 <td>
-                                    <div class="progress" style="height: 20px;">
-                                        <div class="progress-bar bg-{% if team.success_rate >= 100 %}success{% elif team.success_rate >= 80 %}info{% elif team.success_rate >= 60 %}warning{% else %}danger{% endif %}"
-                                             style="width: {{ team.success_rate }}%"
-                                             role="progressbar">
+                                    <div class="progress-modern">
+                                        <div class="progress-bar-modern {% if team.success_rate >= 100 %}success{% elif team.success_rate >= 80 %}info{% elif team.success_rate >= 60 %}warning{% else %}danger{% endif %}"
+                                             style="width: {{ team.success_rate }}%">
                                             {{ team.success_rate|floatformat:1 }}%
                                         </div>
                                     </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <span class="text-muted">No team data available</span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -253,81 +846,48 @@
     </div>
 </div>
 
-<style>
-.stats-card {
-    border-radius: 10px;
-    transition: transform 0.3s;
-}
-.stats-card:hover {
-    transform: translateY(-5px);
-}
-.stats-label {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    margin-bottom: 5px;
-}
-.stats-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-.icon-circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-}
-
-.conversion-funnel {
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    height: 300px;
-    gap: 20px;
-    padding: 20px 0;
-}
-.funnel-stage {
-    text-align: center;
-    flex: 1;
-    max-width: 150px;
-}
-.funnel-label {
-    font-weight: bold;
-    margin-bottom: 10px;
-    text-transform: uppercase;
-    font-size: 0.8rem;
-}
-.funnel-value {
-    font-size: 1.5rem;
-    font-weight: bold;
-    margin-bottom: 5px;
-}
-.funnel-rate {
-    font-size: 0.8rem;
-    color: #6c757d;
-}
-.funnel-bar {
-    background: linear-gradient(to top, #4e73df, #224abe);
-    border-radius: 5px 5px 0 0;
-    margin: 0 auto;
-    width: 80%;
-    transition: height 0.5s;
-}
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
     // Initialize date pickers
     const startDateInput = document.querySelector('input[name="start_date"]');
     const endDateInput = document.querySelector('input[name="end_date"]');
 
     if (startDateInput && endDateInput) {
         // Set max date for start date
-        startDateInput.max = new Date().toISOString().split('T')[0];
-        endDateInput.max = new Date().toISOString().split('T')[0];
+        const today = new Date().toISOString().split('T')[0];
+        startDateInput.max = today;
+        endDateInput.max = today;
 
         // Validate date range
         startDateInput.addEventListener('change', function() {
@@ -338,6 +898,19 @@ document.addEventListener('DOMContentLoaded', function() {
             startDateInput.max = this.value;
         });
     }
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 });
 </script>
 {% endblock %}

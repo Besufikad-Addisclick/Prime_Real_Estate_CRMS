@@ -89,7 +89,9 @@
                                             {% elif days_remaining == 0 %}
                                                 <span class="text-warning">Due today</span>
                                             {% else %}
-                                                <span class="text-danger">{{ days_remaining|abs }} days overdue</span>
+                                                {% with days=schedule.days_remaining|stringformat:"s" %}
+    {{ days|slice:"1:" }} days overdue
+{% endwith %}
                                             {% endif %}
                                         {% endwith %}
                                     </dd>

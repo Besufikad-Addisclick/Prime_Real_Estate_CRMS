@@ -6,7 +6,6 @@
 
 {% block title %}Upcoming Payments - EstatePro{% endblock %}
 {% block page_title %}Upcoming Payments{% endblock %}
-{% block page_subtitle %}Payments due in the next 30 days{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
@@ -16,9 +15,9 @@
     <a href="{% url 'client_payment_schedule' %}" class="btn btn-outline-primary">
         <i class="fas fa-calendar-alt me-2"></i>Full Schedule
     </a>
-    <button onclick="window.print()" class="btn btn-outline-info">
+    <!-- <button onclick="window.print()" class="btn btn-outline-info">
         <i class="fas fa-print me-2"></i>Print
-    </button>
+    </button> -->
 </div>
 {% endblock %}
 
@@ -116,7 +115,7 @@
                         <th class="text-end">Amount</th>
                         <th>Days Left</th>
                         <th>Status</th>
-                        <th>Actions</th>
+                        <!-- <th>Actions</th> -->
                     </tr>
                 </thead>
                 <tbody>
@@ -192,7 +191,7 @@
                                 <span class="badge bg-warning">Upcoming</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <!-- <td>
                             {% if payment.id %}
                                 {% if payment.item_type == 'schedule' %}
                                     <a href="{% url 'create_payment_request_from_schedule' payment.id %}"
@@ -206,7 +205,7 @@
                                     </a>
                                 {% endif %}
                             {% endif %}
-                        </td>
+                        </td> -->
                     </tr>
                     {% endfor %}
                 </tbody>

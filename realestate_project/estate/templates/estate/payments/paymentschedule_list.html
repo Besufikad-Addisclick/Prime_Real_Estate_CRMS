@@ -3,377 +3,692 @@
 {% load humanize %}
 {% load custom_filters %}
 
-
 {% block title %}Payment Schedules{% endblock %}
-{% block page_title %}Payment Schedules{% endblock %}
-{% block page_subtitle %}Manage payment schedules for clients{% endblock %}
+{% block header_title %}Payment Schedules{% endblock %}
+{% block content_title %}Payment Schedules{% endblock %}
 
 {% block page_actions %}
-<a href="{% url 'paymentschedule_create' %}" class="btn btn-golden">
-    <i class="fas fa-plus me-1"></i> Create Schedule
-</a>
+<div class="btn-group" role="group">
+    <a href="{% url 'paymentschedule_create' %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Create
+    </a>
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if filter_client or filter_project or filter_unit or filter_status or filter_floor or filter_date_from or filter_date_to %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
+        <i class="fas fa-filter me-1"></i> Filters
+        {% if filter_client or filter_project or filter_unit or filter_status or filter_floor or filter_date_from or filter_date_to %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
+    </button>
+</div>
 {% endblock %}
 
-{% block content %}
-<!-- Filter Card -->
-<div class="card mb-4">
-    <div class="card-header">
-        <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Schedules</h6>
-    </div>
-    <div class="card-body">
-        <form method="get" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Client ({{ clients.count }})</label>
-                    <select name="client" id="clientFilter" class="form-select">
-                        <option value="">All Clients</option>
-                        {% for client in clients %}
-                        <option value="{{ client.id }}" {% if filter_client == client.id|stringformat:"i" %}selected{% endif %}>
-                            {{ client.get_full_name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Project ({{ projects.count }})</label>
-                    <select name="project" id="projectFilter" class="form-select">
-                        <option value="">All Projects</option>
-                        {% for project in projects %}
-                        <option value="{{ project.id }}" {% if filter_project == project.id|stringformat:"i" %}selected{% endif %}>
-                            {{ project.name }} ({{ project.code }})
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Unit ({{ units.count }})</label>
-                    <select name="unit" id="unitFilter" class="form-select">
-                        <option value="">All Units</option>
-                        {% for unit in units %}
-                        <option value="{{ unit.id }}" {% if filter_unit == unit.id|stringformat:"i" %}selected{% endif %}>
-                            {{ unit.unit_number }} - {{ unit.project.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-            <div class="col-md-3">
-                <label class="form-label small text-muted mb-1 d-block">Status</label>
-                <select name="status" class="form-select">
-                    <option value="">All Status</option>
-                    {% for value, label in status_choices %}
-                    <option value="{{ value }}" {% if filter_status == value %}selected{% endif %}>
-                        {{ label }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1 d-block">Floor</label>
-                <input type="number" name="floor" class="form-control" placeholder="Floor"
-                       value="{{ filter_floor }}">
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1 d-block">From Date</label>
-                <input type="date" name="date_from" class="form-control" value="{{ filter_date_from }}">
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1 d-block">To Date</label>
-                <input type="date" name="date_to" class="form-control" value="{{ filter_date_to }}">
-            </div>
-
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-golden w-100 h-100 d-flex align-items-center justify-content-center"
-                        style="min-height: 42px;">
-                    <i class="fas fa-search me-2"></i> Filter
-                </button>
-            </div>
-
-            <div class="col-md-1">
-                <a href="{% url 'paymentschedule_list' %}"
-                   class="btn btn-outline-secondary w-100 h-100 d-flex align-items-center justify-content-center"
-                   style="min-height: 42px;">
-                    <i class="fas fa-redo"></i>
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Amount</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_amount|floatformat:2|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-dollar-sign"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Paid Amount</h6>
-                        <h3 class="stats-value mb-0">ETB {{ paid_amount|floatformat:2|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-check-circle"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Pending Amount</h6>
-                        <h3 class="stats-value mb-0">ETB {{ pending_amount|floatformat:2|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-clock"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card red h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Overdue</h6>
-                        <h3 class="stats-value mb-0">{{ overdue_count|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
-                        <i class="fas fa-exclamation-triangle"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Schedules Table -->
-<div class="card">
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Schedule #</th>
-                        <th>Client</th>
-                        <th>Unit</th>
-                        <th>Description</th>
-                        <th>Amount</th>
-                        <th>Due Date</th>
-                        <th>Status</th>
-                        <th>Payment Request</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for schedule in schedules %}
-                    <tr class="{% if schedule.is_overdue %}table-danger{% elif schedule.status == 'due' %}table-warning{% endif %}">
-                        <td>
-                            <strong>#{{ schedule.schedule_number }}</strong>
-                            <br>
-                            <small class="text-muted">{{ schedule.percentage_of_total|floatformat:1 }}%</small>
-                        </td>
-                        <td>
-                            <a href="{% url 'client_detail' schedule.client.pk %}">
-                                {{ schedule.client.get_full_name|truncatechars:20 }}
-                            </a>
-                        </td>
-                        <td>
-                            <a href="{% url 'unit_detail' schedule.unit.pk %}">
-                                {{ schedule.unit.unit_number }}
-                            </a>
-                            <br>
-                            <small class="text-muted">{{ schedule.unit.project.name }}</small>
-                        </td>
-                        <td>{{ schedule.description }}</td>
-                        <td class="text-golden">
-                            <strong>ETB {{ schedule.amount|floatformat:2|add_commas }}</strong>
-                        </td>
-                        <td>
-                            {{ schedule.due_date|date:"M d, Y" }}
-                            {% if schedule.is_overdue %}
-                            <br>
-                            <small class="text-danger">
-                                <i class="fas fa-exclamation-circle"></i> Overdue
-                            </small>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <span class="badge bg-{% if schedule.status == 'paid' %}success{% elif schedule.status == 'overdue' %}danger{% elif schedule.status == 'due' %}warning{% else %}secondary{% endif %}">
-                                {{ schedule.get_status_display }}
-                            </span>
-                        </td>
-                        <td>
-                            {% if schedule.payment_request %}
-                            <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
-                               class="badge bg-info text-decoration-none">
-                                {{ schedule.payment_request.reference_number }}
-                            </a>
-                            {% else %}
-                            <span class="text-muted">-</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <div class="btn-group" role="group">
-                                <!-- Create Payment Request Button -->
-                                {% if schedule.can_create_payment_request and perms.estate.can_send_payment_requests %}
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-success create-payment-request-btn"
-                                        data-schedule-id="{{ schedule.pk }}"
-                                        data-schedule-number="{{ schedule.schedule_number }}"
-                                        data-client-name="{{ schedule.client.get_full_name }}"
-                                        data-unit-number="{{ schedule.unit.unit_number }}"
-                                        data-amount="{{ schedule.amount|floatformat:2 }}"
-                                        data-due-date="{{ schedule.due_date|date:'M d, Y' }}"
-                                        data-bs-toggle="tooltip"
-                                        title="Create Payment Request">
-                                    <i class="fas fa-file-invoice-dollar"></i>
-                                </button>
-                                {% endif %}
-
-                                <!-- Edit Button - Only show if schedule can be edited -->
-                                {% if schedule.can_be_edited and perms.estate.can_edit_payment_schedules %}
-                                <a href="{% url 'paymentschedule_edit' schedule.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
-                                   data-bs-toggle="tooltip"
-                                   title="Edit Schedule">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                {% endif %}
-
-                                <!-- View/Detail Button - Always show if user has view permission -->
-                                {% if perms.estate.can_view_payment_schedules %}
-                                <a href="{% url 'paymentschedule_detail' schedule.pk %}"
-                                   class="btn btn-sm btn-outline-info"
-                                   data-bs-toggle="tooltip"
-                                   title="View Details">
-                                    <i class="fas fa-eye"></i>
-                                </a>
-                                {% endif %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="9" class="text-center py-4">
-                            <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
-                            <h5>No payment schedules found</h5>
-                            <p class="text-muted">Try adjusting your filters or create a new schedule</p>
-                            <a href="{% url 'paymentschedule_create' %}" class="btn btn-golden">
-                                <i class="fas fa-plus me-1"></i> Create Schedule
-                            </a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Pagination -->
-        {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Previous
-                    </a>
-                </li>
-                {% endif %}
-
-                {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                <li class="page-item active">
-                    <span class="page-link bg-golden border-golden">{{ num }}</span>
-                </li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        {{ num }}
-                    </a>
-                </li>
-                {% endif %}
-                {% endfor %}
-
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Next
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
-        {% endif %}
-    </div>
-</div>
-
-<!-- Confirmation Modal - MOVE THIS OUTSIDE THE TABLE AND BEFORE CLOSING CONTENT BLOCK -->
-<div class="modal fade" id="confirmPaymentRequestModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-golden text-white">
-                <h5 class="modal-title">
-                    <i class="fas fa-file-invoice-dollar me-2"></i>Create Payment Request
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p>Are you sure you want to create a payment request for this schedule?</p>
-                <div class="alert alert-info">
-                    <small>
-                        <i class="fas fa-info-circle me-1"></i>
-                        This will create a payment request that can be sent to the client.
-                    </small>
-                </div>
-                <div id="scheduleDetails" class="mt-3"></div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                    <i class="fas fa-times me-1"></i> Cancel
-                </button>
-                <form id="confirmPaymentRequestForm" method="post" action="" style="display: inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-golden">
-                        <i class="fas fa-check me-1"></i> Yes, Create Payment Request
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
+{% block extra_css %}
 <style>
-    .stats-card.red {
-        background: linear-gradient(135deg, #e74a3b 0%, #be2617 100%);
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--red-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Collapse Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    .filter-col-small {
+        flex: 0 0 150px;
+    }
+
+    .filter-col-action {
+        flex: 0 0 100px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col, .filter-col-small, .filter-col-action {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h5, .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(78, 115, 223, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    .table-modern tbody tr.overdue-row {
+        background: rgba(231, 74, 59, 0.05);
+    }
+
+    .table-modern tbody tr.overdue-row:hover {
+        background: rgba(231, 74, 59, 0.1);
+    }
+
+    .table-modern tbody tr.due-row {
+        background: rgba(246, 194, 62, 0.05);
+    }
+
+    .table-modern tbody tr.due-row:hover {
+        background: rgba(246, 194, 62, 0.1);
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.paid {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.pending {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.overdue {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.due {
+        background: rgba(253, 126, 20, 0.1);
+        color: #fd7e14;
+    }
+
+    .badge-modern.partial {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
         color: white;
     }
-</style>
-<style>
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    .btn-icon-modern.golden:hover {
+        background: var(--golden-gradient);
+        border-color: #daa520;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Modal Modern Styles */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-header-modern.primary {
+        background: var(--blue-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.success {
+        background: var(--green-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .schedule-detail-card {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .schedule-detail-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .schedule-detail-label {
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .schedule-detail-value {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    /* Amount Styling */
+    .amount-positive {
+        color: #1cc88a;
+        font-weight: 600;
+    }
+
+    .amount-warning {
+        color: #f6c23e;
+        font-weight: 600;
+    }
+
+    .amount-danger {
+        color: #e74a3b;
+        font-weight: 600;
+    }
+
+    .amount-golden {
+        color: #daa520;
+        font-weight: 600;
+    }
+
+    /* Due Date Indicators */
+    .due-date-normal {
+        color: #1cc88a;
+    }
+
+    .due-date-warning {
+        color: #f6c23e;
+        font-weight: 600;
+    }
+
+    .due-date-danger {
+        color: #e74a3b;
+        font-weight: 600;
+    }
+
+    .overdue-badge-small {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+        font-size: 0.65rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 10px;
+        font-weight: 600;
+        display: inline-block;
+        margin-top: 0.25rem;
+    }
+
+    /* Percentage Badge */
+    .percentage-badge {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+        font-size: 0.65rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
     /* Loading indicator for dependent filters */
     .select-loading {
         position: relative;
@@ -388,7 +703,7 @@
         width: 16px;
         height: 16px;
         border: 2px solid #f3f3f3;
-        border-top: 2px solid var(--golden-primary);
+        border-top: 2px solid #daa520;
         border-radius: 50%;
         animation: spin 1s linear infinite;
     }
@@ -398,101 +713,524 @@
         100% { transform: translateY(-50%) rotate(360deg); }
     }
 
-    /* Hover effects for table rows */
-    .table-hover tbody tr:hover {
-        background-color: rgba(255, 215, 0, 0.05);
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
     }
 
-    /* Status badges */
-    .badge.bg-secondary { background-color: #6c757d !important; }
-    .badge.bg-warning { background-color: #ffc107 !important; color: #000 !important; }
-    .badge.bg-danger { background-color: #dc3545 !important; }
-    .badge.bg-success { background-color: #28a745 !important; }
-
-    /* Tooltip styling */
-    .tooltip-inner {
-        background-color: var(--golden-primary);
-        color: #000;
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
-    .tooltip-arrow::before {
-        border-top-color: var(--golden-primary) !important;
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+        
+        .table-responsive {
+            border-radius: 20px;
+        }
     }
 </style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Statistics Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ total_amount|format_currency_etb }}</div>
+                    <div class="stat-label-modern">Total Amount</div>
+                    <div class="stat-change positive">Across all schedules</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ paid_amount|format_currency_etb }}</div>
+                    <div class="stat-label-modern">Paid Amount</div>
+                    <div class="stat-change positive">{{ paid_percentage|default:0|floatformat:1 }}% collected</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ pending_amount|format_currency_etb }}</div>
+                    <div class="stat-label-modern">Pending Amount</div>
+                    <div class="stat-change warning">{{ pending_count }} schedules pending</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern danger">
+                <div class="stat-content">
+                    <div class="stat-icon-modern danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ overdue_count|intcomma }}</div>
+                    <div class="stat-label-modern">Overdue</div>
+                    <div class="stat-change danger">Requires attention</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if filter_client or filter_project or filter_unit or filter_status or filter_floor or filter_date_from or filter_date_to %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if filter_client or filter_project or filter_unit or filter_status or filter_floor or filter_date_from or filter_date_to %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Schedules
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Client ({{ clients.count }})</div>
+                            <select name="client" id="clientFilter" class="filter-select-modern">
+                                <option value="">All Clients</option>
+                                {% for client in clients %}
+                                <option value="{{ client.id }}" {% if filter_client == client.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ client.get_full_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Project ({{ projects.count }})</div>
+                            <select name="project" id="projectFilter" class="filter-select-modern">
+                                <option value="">All Projects</option>
+                                {% for project in projects %}
+                                <option value="{{ project.id }}" {% if filter_project == project.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ project.name }} ({{ project.code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Unit ({{ units.count }})</div>
+                            <select name="unit" id="unitFilter" class="filter-select-modern">
+                                <option value="">All Units</option>
+                                {% for unit in units %}
+                                <option value="{{ unit.id }}" {% if filter_unit == unit.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ unit.unit_number }} - {{ unit.project.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col-small">
+                            <div class="filter-label">Status</div>
+                            <select name="status" class="filter-select-modern">
+                                <option value="">All Status</option>
+                                {% for value, label in status_choices %}
+                                <option value="{{ value }}" {% if filter_status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col-small">
+                            <div class="filter-label">Floor</div>
+                            <input type="number" name="floor" class="filter-input-modern" 
+                                   placeholder="Floor" value="{{ filter_floor }}">
+                        </div>
+                    </div>
+
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">From Date</div>
+                            <input type="date" name="date_from" class="filter-input-modern" 
+                                   value="{{ filter_date_from }}">
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">To Date</div>
+                            <input type="date" name="date_to" class="filter-input-modern" 
+                                   value="{{ filter_date_to }}">
+                        </div>
+
+                        <div class="filter-col-action">
+                            <div class="filter-label">&nbsp;</div>
+                            <button type="submit" class="btn btn-golden w-100">
+                                <i class="fas fa-search me-1"></i> Filter
+                            </button>
+                        </div>
+
+                        <div class="filter-col-action">
+                            <div class="filter-label">&nbsp;</div>
+                            <a href="{% url 'paymentschedule_list' %}" 
+                               class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-redo me-1"></i> Clear
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedules Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-calendar-alt me-2"></i>
+                Payment Schedules
+                <span class="badge bg-white text-primary ms-2">{{ schedules|length }}</span>
+            </h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table-modern table">
+                <thead>
+                    <tr>
+                        <th>Schedule #</th>
+                        <th>Client</th>
+                        <th>Unit</th>
+                        <th>Description</th>
+                        <th class="text-end">Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Payment Request</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr class="{% if schedule.is_overdue %}overdue-row{% elif schedule.status == 'due' %}due-row{% endif %}">
+                        <td>
+                            <strong class="d-block">#{{ schedule.schedule_number }}</strong>
+                            <span class="percentage-badge">{{ schedule.percentage_of_total|floatformat:1 }}%</span>
+                        </td>
+                        <td>
+                            <a href="{% url 'client_detail' schedule.client.pk %}" class="text-decoration-none">
+                                <strong>{{ schedule.client.get_full_name|truncatechars:20 }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{% url 'unit_detail' schedule.unit.pk %}" class="text-decoration-none">
+                                <strong>{{ schedule.unit.unit_number }}</strong>
+                            </a>
+                            <br>
+                            <small class="text-muted">{{ schedule.unit.project.name|truncatechars:15 }}</small>
+                        </td>
+                        <td>
+                            <small>{{ schedule.description|truncatechars:30 }}</small>
+                        </td>
+                        <td class="text-end">
+                            <strong class="amount-golden">{{ schedule.amount|format_currency_etb }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge-modern {% if schedule.is_overdue %}danger{% else %}info{% endif %} d-block mb-1">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {{ schedule.due_date|date:"M d, Y" }}
+                            </span>
+                            {% if schedule.is_overdue %}
+                            <span class="overdue-badge-small">
+                                <i class="fas fa-exclamation-circle me-1"></i> Overdue
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge-modern 
+                                {% if schedule.status == 'paid' %}paid
+                                {% elif schedule.status == 'overdue' %}overdue
+                                {% elif schedule.status == 'due' %}due
+                                {% elif schedule.status == 'pending' %}pending
+                                {% elif schedule.status == 'partial' %}partial
+                                {% else %}secondary{% endif %} d-block">
+                                <i class="fas fa-{% if schedule.status == 'paid' %}check-circle
+                                                {% elif schedule.status == 'overdue' %}exclamation-circle
+                                                {% elif schedule.status == 'due' %}clock
+                                                {% elif schedule.status == 'pending' %}hourglass
+                                                {% elif schedule.status == 'partial' %}money-bill-wave
+                                                {% else %}circle{% endif %} me-1"></i>
+                                {{ schedule.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if schedule.payment_request %}
+                            <a href="{% url 'manual_payment_request_detail' schedule.payment_request.pk %}"
+                               class="badge-modern info text-decoration-none">
+                                <i class="fas fa-file-invoice-dollar me-1"></i>
+                                {{ schedule.payment_request.reference_number }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons-group">
+                                <!-- Create Payment Request Button -->
+                                {% if schedule.can_create_payment_request and perms.estate.can_send_payment_requests %}
+                                <button type="button"
+                                        class="btn-icon-modern success create-payment-request-btn"
+                                        data-schedule-id="{{ schedule.pk }}"
+                                        data-schedule-number="{{ schedule.schedule_number }}"
+                                        data-client-name="{{ schedule.client.get_full_name }}"
+                                        data-unit-number="{{ schedule.unit.unit_number }}"
+                                        data-amount="{{ schedule.amount|floatformat:2 }}"
+                                        data-due-date="{{ schedule.due_date|date:'M d, Y' }}"
+                                        title="Create Payment Request">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </button>
+                                {% endif %}
+
+                                <!-- Edit Button - Only show if schedule can be edited -->
+                                {% if schedule.can_be_edited and perms.estate.can_edit_payment_schedules %}
+                                <a href="{% url 'paymentschedule_edit' schedule.pk %}"
+                                   class="btn-icon-modern warning"
+                                   title="Edit Schedule">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+
+                                <!-- View/Detail Button - Always show if user has view permission -->
+                                {% if perms.estate.can_view_payment_schedules %}
+                                <a href="{% url 'paymentschedule_detail' schedule.pk %}"
+                                   class="btn-icon-modern info"
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                            <h5>No payment schedules found</h5>
+                            <p class="text-muted">Try adjusting your filters or create a new schedule</p>
+                            <a href="{% url 'paymentschedule_create' %}" class="btn btn-golden">
+                                <i class="fas fa-plus me-1"></i> Create Schedule
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination - Modern Style -->
+        {% if is_paginated %}
+        <div class="pagination-modern">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Confirmation Modal - Modern Style -->
+<div class="modal fade" id="confirmPaymentRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern golden">
+                <h5 class="modal-title">
+                    <i class="fas fa-file-invoice-dollar me-2"></i>
+                    Create Payment Request
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body-modern">
+                <div class="alert alert-warning d-flex align-items-center mb-3">
+                    <i class="fas fa-info-circle me-2 fs-5"></i>
+                    <div>
+                        This will create a payment request that can be sent to the client.
+                    </div>
+                </div>
+
+                <div id="scheduleDetails" class="schedule-detail-card"></div>
+            </div>
+            <div class="modal-footer-modern">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
+                <form id="confirmPaymentRequestForm" method="post" action="" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-golden">
+                        <i class="fas fa-check me-1"></i> Yes, Create Payment Request
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Bootstrap tooltips
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
     });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
 
     // Payment request confirmation modal
     const confirmModal = new bootstrap.Modal(document.getElementById('confirmPaymentRequestModal'));
     const scheduleDetails = document.getElementById('scheduleDetails');
     const confirmForm = document.getElementById('confirmPaymentRequestForm');
 
-    // Store the current schedule ID
-    let currentScheduleId = null;
-
     // Handle create payment request buttons
     document.querySelectorAll('.create-payment-request-btn').forEach(button => {
         button.addEventListener('click', function(e) {
             e.preventDefault();
 
-            currentScheduleId = this.dataset.scheduleId;
+            const scheduleId = this.dataset.scheduleId;
             const scheduleNumber = this.dataset.scheduleNumber;
             const clientName = this.dataset.clientName;
             const unitNumber = this.dataset.unitNumber;
             const amount = this.dataset.amount;
             const dueDate = this.dataset.dueDate;
 
-            // Update modal content - FIXED THE TEMPLATE LITERAL SYNTAX
+            // Format amount for display
+            const formattedAmount = parseFloat(amount).toLocaleString('en-US', {
+                style: 'currency',
+                currency: 'ETB',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).replace('ETB', 'ETB ');
+
+            // Update modal content
             scheduleDetails.innerHTML = `
-                <div class="card">
-                    <div class="card-body">
-                        <h6 class="card-title">Schedule Details</h6>
-                        <div class="row">
-                            <div class="col-6">
-                                <small class="text-muted">Schedule #</small>
-                                <p class="mb-1">${scheduleNumber}</p>
-                            </div>
-                            <div class="col-6">
-                                <small class="text-muted">Amount</small>
-                                <p class="mb-1 text-golden fw-bold">ETB ${amount}</p>
-                            </div>
-                            <div class="col-6">
-                                <small class="text-muted">Client</small>
-                                <p class="mb-1">${clientName}</p>
-                            </div>
-                            <div class="col-6">
-                                <small class="text-muted">Unit</small>
-                                <p class="mb-1">${unitNumber}</p>
-                            </div>
-                            <div class="col-6">
-                                <small class="text-muted">Due Date</small>
-                                <p class="mb-1">${dueDate}</p>
-                            </div>
-                        </div>
-                    </div>
+                <h6 class="mb-3">Schedule Details</h6>
+                <div class="schedule-detail-row">
+                    <span class="schedule-detail-label">Schedule #:</span>
+                    <span class="schedule-detail-value">${scheduleNumber}</span>
+                </div>
+                <div class="schedule-detail-row">
+                    <span class="schedule-detail-label">Client:</span>
+                    <span class="schedule-detail-value">${clientName}</span>
+                </div>
+                <div class="schedule-detail-row">
+                    <span class="schedule-detail-label">Unit:</span>
+                    <span class="schedule-detail-value">${unitNumber}</span>
+                </div>
+                <div class="schedule-detail-row">
+                    <span class="schedule-detail-label">Amount:</span>
+                    <span class="schedule-detail-value amount-golden">${formattedAmount}</span>
+                </div>
+                <div class="schedule-detail-row">
+                    <span class="schedule-detail-label">Due Date:</span>
+                    <span class="schedule-detail-value">${dueDate}</span>
                 </div>
             `;
 
-            // Update form action - FIXED THE URL CONSTRUCTION
-            confirmForm.action = `/payment-schedules/${currentScheduleId}/create-request/`;
+            // Update form action
+            confirmForm.action = `/payment-schedules/${scheduleId}/create-request/`;
 
             // Show modal
             confirmModal.show();
         });
-    })
+    });
 
     // Dependent filters functionality
-    const clientSelect = document.querySelector('select[name="client"]');
-    const projectSelect = document.querySelector('select[name="project"]');
-    const unitSelect = document.querySelector('select[name="unit"]');
+    const clientSelect = document.getElementById('clientFilter');
+    const projectSelect = document.getElementById('projectFilter');
+    const unitSelect = document.getElementById('unitFilter');
 
     // Initialize with current values
-    updateDependentFilters();
+    if (clientSelect || projectSelect) {
+        updateDependentFilters();
+    }
 
     // Add event listeners for dependent filters
     if (clientSelect) {
@@ -515,30 +1253,37 @@ document.addEventListener('DOMContentLoaded', function() {
         // Update projects based on selected client
         if (clientId && projectSelect) {
             try {
+                projectSelect.classList.add('select-loading');
                 const response = await fetch(`/ajax/get-client-projects/${clientId}/`);
                 if (response.ok) {
                     const data = await response.json();
-                    updateSelectOptions(projectSelect, data.projects, 'Select Project', projectId);
+                    updateSelectOptions(projectSelect, data.projects, 'All Projects', projectId);
                 }
             } catch (error) {
                 console.error('Error fetching client projects:', error);
+            } finally {
+                projectSelect.classList.remove('select-loading');
             }
         } else if (projectSelect) {
             // If no client selected, show all active projects
             try {
+                projectSelect.classList.add('select-loading');
                 const response = await fetch('/ajax/get-all-projects/');
                 if (response.ok) {
                     const data = await response.json();
-                    updateSelectOptions(projectSelect, data.projects, 'Select Project', projectId);
+                    updateSelectOptions(projectSelect, data.projects, 'All Projects', projectId);
                 }
             } catch (error) {
                 console.error('Error fetching all projects:', error);
+            } finally {
+                projectSelect.classList.remove('select-loading');
             }
         }
 
         // Update units based on selected client and/or project
         if (unitSelect) {
             try {
+                unitSelect.classList.add('select-loading');
                 let url = '/ajax/get-units/';
                 const params = new URLSearchParams();
 
@@ -552,10 +1297,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 const response = await fetch(url);
                 if (response.ok) {
                     const data = await response.json();
-                    updateSelectOptions(unitSelect, data.units, 'Select Unit', '{{ filter_unit }}');
+                    updateSelectOptions(unitSelect, data.units, 'All Units', '{{ filter_unit }}');
                 }
             } catch (error) {
                 console.error('Error fetching units:', error);
+            } finally {
+                unitSelect.classList.remove('select-loading');
             }
         }
     }
@@ -572,7 +1319,7 @@ document.addEventListener('DOMContentLoaded', function() {
         options.forEach(option => {
             const optionElement = document.createElement('option');
             optionElement.value = option.id;
-            optionElement.textContent = option.name || option.text;
+            optionElement.textContent = option.name || option.text || `${option.unit_number || ''} ${option.project || ''}`.trim();
             if (option.id == selectedValue) {
                 optionElement.selected = true;
             }
@@ -585,8 +1332,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Initialize tooltips
-    ETB ('[data-bs-toggle="tooltip"]').tooltip();
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="status"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add animation to status badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 });
 </script>
 {% endblock %}

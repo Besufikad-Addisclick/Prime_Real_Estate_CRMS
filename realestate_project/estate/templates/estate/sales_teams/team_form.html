@@ -2,27 +2,623 @@
 {% extends 'estate/base.html' %}
 {% load estate_tags %}
 
-{% block title %}{{ action }} Sales Team{% endblock %}
-{% block page_title %}<i class="fas fa-users me-2"></i>{{ action }} Sales Team{% endblock %}
-{% block page_subtitle %}{% if action == 'Create' %}Create a new sales team{% else %}Edit team details{% endif %}{% endblock %}
+{% block title %}{{ action }} Sales Team - Real Estate Management System{% endblock %}
+{% block header_title %}Sales Teams{% endblock %}
+{% block content_title %}<i class="fas fa-users me-2"></i>{{ action }} Sales Team{% endblock %}
 
 {% block page_actions %}
-<a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
-    <i class="fas fa-arrow-left me-1"></i> Back to List
-</a>
-<button type="submit" form="teamForm" class="btn btn-golden">
-    <i class="fas fa-save me-1"></i> {% if action == 'Create' %}Create{% else %}Update{% endif %}
-</button>
+<div class="btn-group" role="group">
+    <a href="{% url 'sales_team_list' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+    <button type="submit" form="teamForm" class="btn btn-golden">
+        <i class="fas fa-save me-1"></i> {% if action == 'Create' %}Create{% else %}Update{% endif %}
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Form Cards - Modern Style */
+    .form-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .form-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .form-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-card-header h5, .form-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Form Elements - Modern Style */
+    .form-label-modern {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .form-label-modern .required {
+        color: #e74a3b;
+        margin-left: 0.25rem;
+        animation: pulse 2s infinite;
+    }
+
+    .form-control-modern, .form-select-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .form-control-modern:focus, .form-select-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .form-control-modern:disabled, .form-control-modern[readonly] {
+        background-color: #f8f9fa;
+        border-color: #e9ecef;
+        color: #6c757d;
+    }
+
+    .form-help-text {
+        font-size: 0.7rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+        display: block;
+    }
+
+    .error-text {
+        font-size: 0.7rem;
+        color: #e74a3b;
+        margin-top: 0.25rem;
+        display: block;
+    }
+
+    /* Member Summary Alert */
+    .member-summary-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 16px;
+        padding: 1rem;
+        border-left: 4px solid #daa520;
+    }
+
+    .member-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .member-stats-item {
+        text-align: center;
+    }
+
+    .member-stats-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .member-stats-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .members-list-modern {
+        background: white;
+        border-radius: 12px;
+        padding: 0.75rem;
+        max-height: 150px;
+        overflow-y: auto;
+    }
+
+    .member-item {
+        padding: 0.5rem;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .member-item:last-child {
+        border-bottom: none;
+    }
+
+    .member-item i {
+        color: #daa520;
+        width: 20px;
+    }
+
+    /* Switch Toggle Modern */
+    .switch-modern {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 30px;
+    }
+
+    .switch-modern input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider-modern {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #e9ecef;
+        transition: .4s;
+        border-radius: 30px;
+    }
+
+    .slider-modern:before {
+        position: absolute;
+        content: "";
+        height: 22px;
+        width: 22px;
+        left: 4px;
+        bottom: 4px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+
+    input:checked + .slider-modern {
+        background: var(--golden-gradient);
+    }
+
+    input:checked + .slider-modern:before {
+        transform: translateX(30px);
+    }
+
+    .switch-label {
+        margin-left: 70px;
+        font-size: 0.9rem;
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    /* Performance Progress */
+    .performance-progress-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 16px;
+        padding: 1rem;
+    }
+
+    .progress-modern {
+        height: 10px;
+        background: #e9ecef;
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 0.5rem 0;
+    }
+
+    .progress-bar-modern {
+        height: 100%;
+        border-radius: 5px;
+        transition: width 0.3s ease;
+    }
+
+    .progress-bar-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .progress-bar-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .progress-bar-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .progress-bar-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    /* Summary Card */
+    .summary-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        margin-bottom: 1.5rem;
+    }
+
+    .summary-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+    }
+
+    .summary-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .summary-item:last-child {
+        border-bottom: none;
+    }
+
+    .summary-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .summary-value {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .summary-value.positive {
+        color: #1cc88a;
+    }
+
+    /* Stats Card */
+    .stats-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        margin-bottom: 1.5rem;
+    }
+
+    .stats-card-body {
+        padding: 1.5rem;
+        text-align: center;
+    }
+
+    .stats-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        transition: all 0.3s ease;
+    }
+
+    .stats-number:hover {
+        transform: scale(1.1);
+        color: #daa520;
+    }
+
+    .stats-label {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stats-row {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .stats-col {
+        text-align: center;
+    }
+
+    .stats-col-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .stats-col-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+    }
+
+    /* Alert Styles */
+    .alert-modern {
+        border-radius: 16px;
+        border: none;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        animation: slideDown 0.3s ease;
+    }
+
+    .alert-modern.alert-info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+        border-left: 4px solid #36b9cc;
+    }
+
+    .alert-modern.alert-warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+        border-left: 4px solid #f6c23e;
+    }
+
+    .alert-modern.alert-success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+        border-left: 4px solid #1cc88a;
+    }
+
+    .alert-modern.alert-danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+        border-left: 4px solid #e74a3b;
+    }
+
+    .alert-modern i {
+        font-size: 1.1rem;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Validation Styles */
+    .is-invalid {
+        border-color: #e74a3b !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23e74a3b'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23e74a3b' stroke='none'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right calc(0.375em + 0.1875rem) center;
+        background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    }
+
+    .is-valid {
+        border-color: #1cc88a !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%231cc88a' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right calc(0.375em + 0.1875rem) center;
+        background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    }
+
+    .is-invalid:focus {
+        border-color: #e74a3b !important;
+        box-shadow: 0 0 0 0.2rem rgba(231, 74, 59, 0.25) !important;
+    }
+
+    .is-valid:focus {
+        border-color: #1cc88a !important;
+        box-shadow: 0 0 0 0.2rem rgba(28, 200, 138, 0.25) !important;
+    }
+
+    .invalid-feedback {
+        display: block;
+        width: 100%;
+        margin-top: 0.25rem;
+        font-size: 0.875em;
+        color: #e74a3b;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .form-card-body {
+            padding: 1rem;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid px-0">
+<div class="dashboard-container">
     {% if messages %}
-    <div class="container mt-3">
+    <div class="fade-in-up">
         {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        <div class="alert-modern alert-{{ message.tags }}">
+            <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
         {% endfor %}
     </div>
@@ -35,83 +631,98 @@
             <!-- Left Column - Main Form -->
             <div class="col-lg-8">
                 <!-- Team Information -->
-                <div class="card mb-4">
-                    <div class="card-header bg-golden text-white">
+                <div class="form-card-modern fade-in-up">
+                    <div class="form-card-header">
                         <h5 class="mb-0">
                             <i class="fas fa-info-circle me-2"></i>Team Information
                         </h5>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
+                    <div class="form-card-body">
+                        <div class="row g-4">
                             <!-- Team Name -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Team Name *</label>
+                                <label class="form-label-modern">
+                                    Team Name <span class="required">*</span>
+                                </label>
                                 {{ form.name }}
                                 {% if form.name.errors %}
-                                <div class="text-danger small">{{ form.name.errors }}</div>
+                                <span class="error-text">{{ form.name.errors.0 }}</span>
                                 {% endif %}
+                                <span class="form-help-text">
+                                    <i class="fas fa-tag me-1"></i>Enter a unique team name
+                                </span>
                             </div>
 
                             <!-- Team Code (Display only) -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Team Code</label>
-                                <input type="text" class="form-control" value="{{ form.instance.code|default:'Auto-generated' }}" disabled>
-                                <small class="text-muted">Automatically generated</small>
+                                <label class="form-label-modern">Team Code</label>
+                                <input type="text" class="form-control-modern" value="{{ form.instance.code|default:'Auto-generated' }}" disabled>
+                                <span class="form-help-text">
+                                    <i class="fas fa-barcode me-1"></i>Automatically generated
+                                </span>
                             </div>
 
                             <!-- Description -->
                             <div class="col-md-12">
-                                <label class="form-label fw-bold">Description</label>
+                                <label class="form-label-modern">Description</label>
                                 {{ form.description }}
-                                <small class="text-muted">Brief description of the team's role and responsibilities</small>
+                                <span class="form-help-text">
+                                    <i class="fas fa-align-left me-1"></i>Brief description of the team's role and responsibilities
+                                </span>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Team Leadership -->
-                <div class="card mb-4">
-                    <div class="card-header bg-golden text-white">
+                <div class="form-card-modern fade-in-up">
+                    <div class="form-card-header">
                         <h5 class="mb-0">
                             <i class="fas fa-crown me-2"></i>Team Leadership
                         </h5>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
+                    <div class="form-card-body">
+                        <div class="row g-4">
                             <!-- Team Leader -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Team Leader</label>
+                                <label class="form-label-modern">Team Leader</label>
                                 {{ form.team_leader }}
-                                <small class="text-muted">Select the team leader from sales employees</small>
+                                <span class="form-help-text">
+                                    <i class="fas fa-user-tie me-1"></i>Select the team leader from sales employees
+                                </span>
                                 {% if form.team_leader.errors %}
-                                <div class="text-danger small">{{ form.team_leader.errors }}</div>
+                                <span class="error-text">{{ form.team_leader.errors.0 }}</span>
                                 {% endif %}
                             </div>
 
                             <!-- Team Members -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Team Members</label>
+                                <label class="form-label-modern">Team Members</label>
                                 {{ form.members }}
-                                <small class="text-muted">Select team members (excluding team leader)</small>
+                                <span class="form-help-text">
+                                    <i class="fas fa-users me-1"></i>Select team members (excluding team leader)
+                                </span>
                                 {% if form.members.errors %}
-                                <div class="text-danger small">{{ form.members.errors }}</div>
+                                <span class="error-text">{{ form.members.errors.0 }}</span>
                                 {% endif %}
                             </div>
 
                             <!-- Member Summary -->
                             <div class="col-md-12">
-                                <div class="alert alert-info mt-3">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <strong>Selected Members:</strong>
-                                            <span id="memberCount">0</span>
+                                <div class="member-summary-modern mt-3">
+                                    <div class="member-stats">
+                                        <div class="member-stats-item">
+                                            <div class="member-stats-label">Selected Members</div>
+                                            <div class="member-stats-value" id="memberCount">0</div>
                                         </div>
-                                        <div>
-                                            <strong>Total Team Size:</strong>
-                                            <span id="totalTeamSize">1</span> (Leader + Members)
+                                        <div class="member-stats-item">
+                                            <div class="member-stats-label">Total Team Size</div>
+                                            <div class="member-stats-value" id="totalTeamSize">1</div>
                                         </div>
                                     </div>
-                                    <div id="selectedMembersList" class="mt-2 small"></div>
+                                    <div class="members-list-modern" id="selectedMembersList">
+                                        <em class="text-muted">No members selected</em>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -119,49 +730,53 @@
                 </div>
 
                 <!-- Performance Targets -->
-                <div class="card mb-4">
-                    <div class="card-header bg-golden text-white">
+                <div class="form-card-modern fade-in-up">
+                    <div class="form-card-header">
                         <h5 class="mb-0">
                             <i class="fas fa-bullseye me-2"></i>Performance Targets
                         </h5>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
+                    <div class="form-card-body">
+                        <div class="row g-4">
                             <!-- Target Sales -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Target Sales *</label>
+                                <label class="form-label-modern">
+                                    Target Sales <span class="required">*</span>
+                                </label>
                                 {{ form.target_sales_units }}
                                 {% if form.target_sales_units.errors %}
-                                <div class="text-danger small">{{ form.target_sales_units.errors }}</div>
+                                <span class="error-text">{{ form.target_sales_units.errors.0 }}</span>
                                 {% endif %}
-                                <small class="text-muted">Target number of units to sell</small>
+                                <span class="form-help-text">
+                                    <i class="fas fa-bullseye me-1"></i>Target number of units to sell
+                                </span>
                             </div>
 
                             <!-- Achieved Sales -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Achieved Sales</label>
+                                <label class="form-label-modern">Achieved Sales</label>
                                 {{ form.achieved_sales_units }}
                                 {% if form.achieved_sales_units.errors %}
-                                <div class="text-danger small">{{ form.achieved_sales_units.errors }}</div>
+                                <span class="error-text">{{ form.achieved_sales_units.errors.0 }}</span>
                                 {% endif %}
-                                <small class="text-muted">Number of units actually sold</small>
+                                <span class="form-help-text">
+                                    <i class="fas fa-check-circle me-1"></i>Number of units actually sold
+                                </span>
                             </div>
 
                             <!-- Success Rate Display -->
                             <div class="col-md-12">
-                                <div class="alert alert-secondary mt-2">
-                                    <div class="d-flex justify-content-between align-items-center">
+                                <div class="performance-progress-modern">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
                                         <div>
-                                            <strong>Success Rate:</strong>
-                                            <span id="successRateDisplay">0%</span>
+                                            <span class="badge-modern" id="performanceStatus">Not Set</span>
                                         </div>
                                         <div>
-                                            <strong>Status:</strong>
-                                            <span id="performanceStatus" class="badge">Not Set</span>
+                                            <strong id="successRateDisplay">0%</strong>
                                         </div>
                                     </div>
-                                    <div class="progress mt-2" style="height: 10px;">
-                                        <div class="progress-bar" id="successRateBar" style="width: 0%"></div>
+                                    <div class="progress-modern">
+                                        <div class="progress-bar-modern" id="successRateBar" style="width: 0%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -170,23 +785,27 @@
                 </div>
 
                 <!-- Status -->
-                <div class="card mb-4">
-                    <div class="card-header bg-golden text-white">
+                <div class="form-card-modern fade-in-up">
+                    <div class="form-card-header">
                         <h5 class="mb-0">
                             <i class="fas fa-toggle-on me-2"></i>Status
                         </h5>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
+                    <div class="form-card-body">
+                        <div class="row g-4">
                             <!-- Active Status -->
                             <div class="col-md-12">
-                                <div class="form-check form-switch">
-                                    {{ form.is_active }}
-                                    <label class="form-check-label fw-bold" for="id_is_active">
-                                        Active Team
+                                <div class="d-flex align-items-center">
+                                    <label class="switch-modern">
+                                        {{ form.is_active }}
+                                        <span class="slider-modern"></span>
                                     </label>
+                                    <span class="switch-label">Active Team</span>
                                 </div>
-                                <small class="text-muted">Inactive teams won't appear in assignment lists</small>
+                                <span class="form-help-text mt-2">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Inactive teams won't appear in assignment lists
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -196,110 +815,88 @@
             <!-- Right Column - Summary & Actions -->
             <div class="col-lg-4">
                 <!-- Summary Card -->
-                <div class="card mb-4">
-                    <div class="card-header bg-golden text-dark">
+                <div class="summary-card-modern fade-in-up">
+                    <div class="summary-card-header">
                         <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Team Summary</h5>
                     </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <small class="text-muted">Team Details</small>
-                            <div class="d-flex justify-content-between">
-                                <span>Name:</span>
-                                <strong id="summaryTeamName">Not set</strong>
-                            </div>
+                    <div class="form-card-body">
+                        <div class="summary-item">
+                            <span class="summary-label">Team Name:</span>
+                            <span class="summary-value" id="summaryTeamName">Not set</span>
                         </div>
-
-                        <div class="mb-3">
-                            <small class="text-muted">Leadership</small>
-                            <div class="d-flex justify-content-between">
-                                <span>Leader:</span>
-                                <strong id="summaryTeamLeader">Not set</strong>
-                            </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Team Leader:</span>
+                            <span class="summary-value" id="summaryTeamLeader">Not set</span>
                         </div>
-
-                        <div class="mb-3">
-                            <small class="text-muted">Team Composition</small>
-                            <div class="d-flex justify-content-between">
-                                <span>Members:</span>
-                                <strong id="summaryMemberCount">0</strong>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span>Total Size:</span>
-                                <strong id="summaryTotalSize">1</strong>
-                            </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Team Members:</span>
+                            <span class="summary-value" id="summaryMemberCount">0</span>
                         </div>
-
+                        <div class="summary-item">
+                            <span class="summary-label">Total Size:</span>
+                            <span class="summary-value" id="summaryTotalSize">1</span>
+                        </div>
                         <hr>
-
-                        <div class="mb-3">
-                            <small class="text-muted">Performance</small>
-                            <div class="d-flex justify-content-between">
-                                <span>Target:</span>
-                                <strong id="summaryTarget">ETB 0.00</strong>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span>Achieved:</span>
-                                <strong id="summaryAchieved">ETB 0.00</strong>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span>Success Rate:</span>
-                                <strong id="summarySuccessRate" class="text-info">0%</strong>
-                            </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Target Sales:</span>
+                            <span class="summary-value" id="summaryTarget">0 units</span>
                         </div>
-
-                        <div class="mb-3">
-                            <small class="text-muted">Status</small>
-                            <div>
-                                <span class="badge" id="summaryStatus">Inactive</span>
-                            </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Achieved:</span>
+                            <span class="summary-value" id="summaryAchieved">0 units</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Success Rate:</span>
+                            <span class="summary-value positive" id="summarySuccessRate">0%</span>
+                        </div>
+                        <hr>
+                        <div class="summary-item">
+                            <span class="summary-label">Status:</span>
+                            <span class="badge-modern secondary" id="summaryStatus">Inactive</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Quick Stats -->
-                <div class="card mb-4">
-                    <div class="card-header bg-light">
-                        <h6 class="mb-0"><i class="fas fa-chart-bar me-2 text-golden"></i>Quick Stats</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="text-center mb-3">
-                            <div class="display-4 text-golden" id="statsSuccessRate">0%</div>
-                            <small class="text-muted">Success Rate</small>
-                        </div>
-                        <div class="row text-center">
-                            <div class="col-6">
-                                <div class="h5 mb-1" id="statsTarget">ETB 0</div>
-                                <small class="text-muted">Target</small>
+                <div class="stats-card-modern fade-in-up">
+                    <div class="stats-card-body">
+                        <div class="stats-number" id="statsSuccessRate">0%</div>
+                        <div class="stats-label">Success Rate</div>
+                        
+                        <div class="stats-row">
+                            <div class="stats-col">
+                                <div class="stats-col-value" id="statsTarget">0</div>
+                                <div class="stats-col-label">Target</div>
                             </div>
-                            <div class="col-6">
-                                <div class="h5 mb-1" id="statsAchieved">ETB 0</div>
-                                <small class="text-muted">Achieved</small>
+                            <div class="stats-col">
+                                <div class="stats-col-value" id="statsAchieved">0</div>
+                                <div class="stats-col-label">Achieved</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Help Card -->
-                <div class="card">
-                    <div class="card-header bg-light">
-                        <h6 class="mb-0"><i class="fas fa-question-circle me-2 text-golden"></i>Quick Tips</h6>
+                <div class="stats-card-modern fade-in-up">
+                    <div class="summary-card-header">
+                        <h6 class="mb-0"><i class="fas fa-question-circle me-2"></i>Quick Tips</h6>
                     </div>
-                    <div class="card-body">
-                        <div class="alert alert-info mb-3 py-2">
+                    <div class="form-card-body">
+                        <div class="alert-modern alert-info mb-3">
+                            <i class="fas fa-info-circle"></i>
                             <small>
-                                <i class="fas fa-info-circle me-1"></i>
                                 <strong>Team Leader:</strong> The leader cannot be selected as a regular member.
                             </small>
                         </div>
-                        <div class="alert alert-warning mb-3 py-2">
+                        <div class="alert-modern alert-warning mb-3">
+                            <i class="fas fa-exclamation-triangle"></i>
                             <small>
-                                <i class="fas fa-exclamation-triangle me-1"></i>
                                 <strong>Targets:</strong> Set realistic targets based on market conditions.
                             </small>
                         </div>
-                        <div class="alert alert-success py-2">
+                        <div class="alert-modern alert-success">
+                            <i class="fas fa-lightbulb"></i>
                             <small>
-                                <i class="fas fa-lightbulb me-1"></i>
                                 <strong>Team Size:</strong> Optimal team size is 4-8 members for effective collaboration.
                             </small>
                         </div>
@@ -310,35 +907,32 @@
 
         <!-- Form Errors -->
         {% if form.errors %}
-        <div class="card border-danger mb-4">
-            <div class="card-header bg-danger text-white">
-                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Form Errors</h6>
-            </div>
-            <div class="card-body">
-                {% for field in form %}
-                    {% for error in field.errors %}
-                    <div class="alert alert-danger">
-                        <strong>{{ field.label }}:</strong> {{ error }}
-                    </div>
+        <div class="alert-modern alert-danger fade-in-up">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong>Form Errors:</strong>
+                <ul class="mb-0 mt-2">
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                        {% endfor %}
                     {% endfor %}
-                {% endfor %}
-                {% for error in form.non_field_errors %}
-                <div class="alert alert-danger">
-                    {{ error }}
-                </div>
-                {% endfor %}
+                    {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
             </div>
         </div>
         {% endif %}
 
         <!-- Submit Button -->
-        <div class="card">
-            <div class="card-body">
+        <div class="form-card-modern fade-in-up">
+            <div class="form-card-body">
                 <div class="d-flex justify-content-between">
-                    <a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
+                    <a href="{% url 'sales_team_list' %}" class="btn-outline-secondary">
                         <i class="fas fa-times me-1"></i> Cancel
                     </a>
-                    <button type="submit" class="btn btn-golden">
+                    <button type="submit" class="btn-golden">
                         <i class="fas fa-save me-1"></i>
                         {% if action == 'Create' %}Create Sales Team{% else %}Update Sales Team{% endif %}
                     </button>
@@ -350,14 +944,37 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Apply modern classes to form elements
+    const formInputs = document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]), select, textarea');
+    formInputs.forEach(input => {
+        if (!input.classList.contains('btn') && !input.closest('.btn-group')) {
+            input.classList.add('form-control-modern');
+            if (input.tagName === 'SELECT') {
+                input.classList.add('form-select-modern');
+            }
+        }
+    });
+
     // Get form elements
-    const teamNameSelect = document.getElementById('id_name');
-    const teamLeaderSelect = document.getElementById('teamLeaderSelect');
-    const teamMembersSelect = document.getElementById('teamMembersSelect');
+    const teamNameInput = document.getElementById('id_name');
+    const teamLeaderSelect = document.getElementById('id_team_leader');
+    const teamMembersSelect = document.getElementById('id_members');
     const targetSalesInput = document.getElementById('id_target_sales_units');
     const achievedSalesInput = document.getElementById('id_achieved_sales_units');
     const isActiveCheckbox = document.getElementById('id_is_active');
-    const descriptionTextarea = document.getElementById('id_description');
 
     // Summary elements
     const summaryTeamName = document.getElementById('summaryTeamName');
@@ -385,9 +1002,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Update summary when inputs change
     function updateSummary() {
         // Team name
-        if (teamNameSelect && teamNameSelect.value) {
-            const selectedOption = teamNameSelect.options[teamNameSelect.selectedIndex];
-            summaryTeamName.textContent = selectedOption.text;
+        if (teamNameInput && teamNameInput.value) {
+            summaryTeamName.textContent = teamNameInput.value;
         } else {
             summaryTeamName.textContent = 'Not set';
         }
@@ -419,9 +1035,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Update selected members list
         if (membersList.length > 0) {
-            selectedMembersList.innerHTML = '<ul class="mb-0">' +
-                membersList.map(member => `<li>${member}</li>`).join('') +
-                '</ul>';
+            selectedMembersList.innerHTML = membersList.map(member => 
+                `<div class="member-item"><i class="fas fa-user"></i>${member}</div>`
+            ).join('');
         } else {
             selectedMembersList.innerHTML = '<em class="text-muted">No members selected</em>';
         }
@@ -440,57 +1056,56 @@ document.addEventListener('DOMContentLoaded', function() {
             return amount.toLocaleString('en-US', {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 0
-            });
+            }) + ' units';
         };
 
-        summaryTarget.textContent = formatUnits(targetSales) + ' units';
-        summaryAchieved.textContent = formatUnits(achievedSales) + ' units';
-        summarySuccessRate.textContent = successRate.toFixed(2) + '%';
+        summaryTarget.textContent = formatUnits(targetSales);
+        summaryAchieved.textContent = formatUnits(achievedSales);
+        summarySuccessRate.textContent = successRate.toFixed(1) + '%';
 
-        statsTarget.textContent = formatUnits(targetSales);
-        statsAchieved.textContent = formatUnits(achievedSales);
-
+        statsTarget.textContent = targetSales.toLocaleString();
+        statsAchieved.textContent = achievedSales.toLocaleString();
         statsSuccessRate.textContent = successRate.toFixed(1) + '%';
 
         // Success rate display
-        successRateDisplay.textContent = successRate.toFixed(2) + '%';
+        successRateDisplay.textContent = successRate.toFixed(1) + '%';
 
         if (successRateBar) {
             successRateBar.style.width = Math.min(successRate, 100) + '%';
 
             // Update progress bar color
             if (successRate >= 100) {
-                successRateBar.className = 'progress-bar bg-success';
+                successRateBar.className = 'progress-bar-modern success';
                 performanceStatus.textContent = 'Excellent';
-                performanceStatus.className = 'badge bg-success';
+                performanceStatus.className = 'badge-modern success';
             } else if (successRate >= 80) {
-                successRateBar.className = 'progress-bar bg-info';
+                successRateBar.className = 'progress-bar-modern info';
                 performanceStatus.textContent = 'Good';
-                performanceStatus.className = 'badge bg-info';
+                performanceStatus.className = 'badge-modern info';
             } else if (successRate >= 60) {
-                successRateBar.className = 'progress-bar bg-warning';
+                successRateBar.className = 'progress-bar-modern warning';
                 performanceStatus.textContent = 'Average';
-                performanceStatus.className = 'badge bg-warning';
+                performanceStatus.className = 'badge-modern warning';
             } else {
-                successRateBar.className = 'progress-bar bg-danger';
+                successRateBar.className = 'progress-bar-modern danger';
                 performanceStatus.textContent = 'Poor';
-                performanceStatus.className = 'badge bg-danger';
+                performanceStatus.className = 'badge-modern danger';
             }
         }
 
         // Status
         if (isActiveCheckbox && isActiveCheckbox.checked) {
             summaryStatus.textContent = 'Active';
-            summaryStatus.className = 'badge bg-success';
+            summaryStatus.className = 'badge-modern success';
         } else {
             summaryStatus.textContent = 'Inactive';
-            summaryStatus.className = 'badge bg-secondary';
+            summaryStatus.className = 'badge-modern secondary';
         }
     }
 
     // Add event listeners
     const formElements = [
-        teamNameSelect, teamLeaderSelect, teamMembersSelect,
+        teamNameInput, teamLeaderSelect, teamMembersSelect,
         targetSalesInput, achievedSalesInput, isActiveCheckbox
     ];
 
@@ -530,13 +1145,44 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (achievedSales > targetSales) {
                 achievedSalesInput.setCustomValidity('Achieved sales cannot exceed target sales');
+                achievedSalesInput.classList.add('is-invalid');
+                
+                // Add error message if not exists
+                const container = achievedSalesInput.closest('.col-md-6');
+                if (container && !container.querySelector('.invalid-feedback')) {
+                    const feedback = document.createElement('div');
+                    feedback.className = 'invalid-feedback';
+                    feedback.textContent = 'Achieved sales cannot exceed target sales';
+                    container.appendChild(feedback);
+                }
             } else {
                 achievedSalesInput.setCustomValidity('');
+                achievedSalesInput.classList.remove('is-invalid');
+                
+                // Remove error message
+                const container = achievedSalesInput.closest('.col-md-6');
+                const existingFeedback = container?.querySelector('.invalid-feedback');
+                if (existingFeedback) {
+                    existingFeedback.remove();
+                }
             }
         }
 
         targetSalesInput.addEventListener('input', validateSalesAmounts);
         achievedSalesInput.addEventListener('input', validateSalesAmounts);
+    }
+
+    // Add animation to stats number
+    const statsNumber = document.querySelector('.stats-number');
+    if (statsNumber) {
+        statsNumber.addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.1)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        statsNumber.addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1)';
+        });
     }
 
     // Initialize summary

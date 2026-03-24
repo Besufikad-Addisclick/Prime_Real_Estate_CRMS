@@ -1,4 +1,4 @@
-                <!-- estate/templates/estate/units/unittype_form.html -->
+          <!-- estate/templates/estate/units/unittype_form.html -->
 {% extends 'estate/base.html' %}
 
 {% block title %}{% if form.instance.pk %}Edit Unit Type{% else %}Create Unit Type{% endif %}{% endblock %}
@@ -75,12 +75,61 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Room Configuration Card (MOVED FROM UNIT FORM) -->
+                <div class="card mb-4">
+                    <div class="card-header bg-golden text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-bed me-2"></i>Default Room Configuration
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-3">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                These room configurations will be used as defaults when creating units of this type.
+                                Individual units can override these values.
+                            </small>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Bedrooms</label>
+                                {{ form.bedrooms }}
+                                <small class="text-muted">Number of bedrooms</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Bathrooms</label>
+                                {{ form.bathrooms }}
+                                <small class="text-muted">Number of bathrooms</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Living Rooms</label>
+                                {{ form.living_rooms }}
+                                <small class="text-muted">Number of living rooms</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Kitchens</label>
+                                {{ form.kitchens }}
+                                <small class="text-muted">Number of kitchens</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Stores</label>
+                                {{ form.stores }}
+                                <small class="text-muted">Number of stores/storage rooms</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Right Column - Help -->
             <div class="col-lg-4">
                 <!-- Help Card -->
-                <div class="card">
+                <div class="card mb-4">
                     <div class="card-header bg-golden text-dark">
                         <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>About Unit Types</h5>
                     </div>
@@ -104,6 +153,17 @@
                             </small>
                         </div>
 
+                        <!-- Room Configuration Tips -->
+                        <div class="mt-4">
+                            <h6 class="mb-2">Room Configuration Tips:</h6>
+                            <div class="alert alert-info py-2">
+                                <small>
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    <strong>Defaults:</strong> Set typical room counts for this unit type. These will pre-fill when creating new units.
+                                </small>
+                            </div>
+                        </div>
+
                         <!-- Unit Type Examples -->
                         <div class="mt-4">
                             <h6 class="mb-2">Common Examples:</h6>
@@ -113,24 +173,34 @@
                                         <tr>
                                             <th>Name</th>
                                             <th>Code</th>
+                                            <th>Configuration</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr>
                                             <td>Studio Apartment</td>
                                             <td><code>STUDIO</code></td>
+                                            <td>1BR, 1BA, 1LR, 1KT</td>
                                         </tr>
                                         <tr>
                                             <td>1 Bedroom Hall Kitchen</td>
                                             <td><code>1BHK</code></td>
+                                            <td>1BR, 1BA, 1LR, 1KT</td>
                                         </tr>
                                         <tr>
                                             <td>2 Bedroom Hall Kitchen</td>
                                             <td><code>2BHK</code></td>
+                                            <td>2BR, 2BA, 1LR, 1KT</td>
                                         </tr>
                                         <tr>
-                                            <td>Type A (Premium)</td>
-                                            <td><code>TYPE-A</code></td>
+                                            <td>3 Bedroom Hall Kitchen</td>
+                                            <td><code>3BHK</code></td>
+                                            <td>3BR, 2BA, 1LR, 1KT</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Penthouse</td>
+                                            <td><code>PENT</code></td>
+                                            <td>4BR, 3BA, 2LR, 2KT</td>
                                         </tr>
                                     </tbody>
                                 </table>

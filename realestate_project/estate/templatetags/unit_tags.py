@@ -21,8 +21,8 @@ def get_reserved_units_count(project):
 @register.simple_tag
 def get_total_units_value(project):
     """Get total value of all units in a project"""
-    from django.db.models import Sum
-    total = project.units.aggregate(total=Sum('base_price'))['total']
+    from django.db.models import Sum, F
+    total = project.units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total']
     return total or 0
 
 @register.filter

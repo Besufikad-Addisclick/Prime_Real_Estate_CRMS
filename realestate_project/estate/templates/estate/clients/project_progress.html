@@ -1,0 +1,1383 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+{% load humanize %}
+{% load custom_filters %}
+
+{% block title %}Project Progress - {{ project.name }}{% endblock %}
+{% block page_title %}Project Progress{% endblock %}
+{% block page_subtitle %}Track progress, view gallery, and completed tasks{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_dashboard' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Dashboard
+    </a>
+    <a href="{% url 'client_units' %}" class="btn btn-outline-golden">
+        <i class="fas fa-building me-1"></i> My Units
+    </a>
+    <!-- {% if project.main_image %}
+    <button type="button" class="btn btn-outline-golden" onclick="window.print()">
+        <i class="fas fa-print me-1"></i> Print Progress
+    </button>
+    {% endif %} -->
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Matching Commission Records */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching exactly the example template */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--red-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    .stat-change.info {
+        color: #4facfe;
+    }
+
+    /* Progress Section */
+    .progress-section-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: none;
+    }
+
+    .progress-header-modern {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .progress-title-modern {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .progress-title-modern i {
+        color: #daa520;
+        margin-right: 0.75rem;
+        font-size: 1.75rem;
+    }
+
+    .progress-bar-container {
+        flex: 1;
+        margin: 0 1rem;
+    }
+
+    .progress-bar-modern {
+        height: 30px;
+        background: #e9ecef;
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: var(--golden-gradient);
+        border-radius: 15px;
+        transition: width 1s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .progress-percentage {
+        position: absolute;
+        right: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: white;
+        color: #2c3e50;
+        padding: 0.5rem 1rem;
+        border-radius: 10px;
+        font-weight: 700;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Gallery Section */
+    .gallery-section-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        margin-bottom: 2rem;
+        border: none;
+    }
+
+    .gallery-header-modern {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.5rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .gallery-title-modern {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .gallery-title-modern i {
+        margin-right: 0.75rem;
+        font-size: 1.75rem;
+    }
+
+    .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        padding: 2rem;
+    }
+
+    .gallery-item {
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        background: #f8f9fa;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        aspect-ratio: 4/3;
+    }
+
+    .gallery-item:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .gallery-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .gallery-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.9));
+        color: white;
+        padding: 1rem;
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+    }
+
+    .gallery-item:hover .gallery-overlay {
+        transform: translateY(0);
+    }
+
+    .gallery-title {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .gallery-date {
+        font-size: 0.8rem;
+        opacity: 0.8;
+    }
+
+    /* Tasks Section */
+    .tasks-section-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 2rem;
+        border: none;
+    }
+
+    .tasks-header-modern {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .tasks-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .task-card-modern {
+        background: white;
+        border: 1px solid #e9ecef;
+        border-radius: 15px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .task-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .task-card-modern.priority-critical::before {
+        background: var(--red-gradient);
+    }
+
+    .task-card-modern.priority-high::before {
+        background: var(--orange-gradient);
+    }
+
+    .task-card-modern.priority-medium::before {
+        background: var(--yellow-gradient);
+    }
+
+    .task-card-modern.priority-low::before {
+        background: var(--blue-gradient);
+    }
+
+    .task-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+
+    .task-title {
+        font-weight: 600;
+        color: #2c3e50;
+        margin: 0;
+        flex: 1;
+    }
+
+    .task-priority {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-left: 0.5rem;
+    }
+
+    .task-priority.critical {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .task-priority.high {
+        background: rgba(253, 126, 20, 0.1);
+        color: #fd7e14;
+    }
+
+    .task-priority.medium {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .task-priority.low {
+        background: rgba(79, 172, 254, 0.1);
+        color: #36b9cc;
+    }
+
+    .task-status {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .task-status.completed {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .task-status.in-progress {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+
+    .task-status.on-hold {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .task-status.not-started {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .task-description {
+        color: #6c757d;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+    }
+
+    .task-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .task-dates {
+        text-align: right;
+    }
+
+    /* Budget Section */
+    .budget-section-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 2rem;
+        border: none;
+    }
+
+    .budget-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .budget-item-modern {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+        border: 1px solid #e9ecef;
+    }
+
+    .budget-item-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-color: #daa520;
+    }
+
+    .budget-label-modern {
+        font-size: 0.7rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+
+    .budget-value-modern {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .budget-value-modern.positive {
+        color: #1cc88a;
+    }
+
+    .budget-value-modern.warning {
+        color: #f6c23e;
+    }
+
+    .budget-value-modern.danger {
+        color: #e74a3b;
+    }
+
+    .budget-value-modern.golden {
+        property: color: #daa520;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .gallery-grid {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .tasks-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .budget-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+    }
+
+    /* Completed Tasks Styles */
+    .completed-tasks-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .completed-task-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: var(--card-shadow);
+        border-left: 4px solid #28a745;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .completed-task-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .task-completion-header {
+        display: flex;
+        align-items: flex-start;
+        padding: 1.5rem;
+        gap: 1rem;
+    }
+
+    .task-completion-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .task-completion-info {
+        flex: 1;
+    }
+
+    .task-completion-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .task-completion-meta {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .completion-date {
+        font-size: 0.875rem;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+    }
+
+    .task-priority-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .task-priority-badge.critical {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .task-priority-badge.high {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .task-priority-badge.medium {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .task-priority-badge.low {
+        background: rgba(40, 167, 69, 0.1);
+        color: #28a745;
+    }
+
+    .task-completion-description {
+        padding: 0 1.5rem 1rem;
+        color: #6c757d;
+        font-size: 0.9rem;
+        line-height: 1.6;
+    }
+
+    .task-completion-details {
+        padding: 1rem 1.5rem 1.5rem;
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .completion-stats {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+    }
+
+    .completion-stats .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .completion-stats .stat-label {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .completion-stats .stat-value {
+        font-size: 0.875rem;
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    /* Enhanced Image Modal Styles */
+    .modal-dialog.modal-fullscreen {
+        max-width: 95vw;
+        max-height: 95vh;
+        margin: 1rem auto;
+    }
+
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(10px);
+    }
+
+    .modal-header-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+        border: none;
+        padding: 1rem 2rem;
+    }
+
+    .modal-body-modern {
+        padding: 2rem;
+        min-height: 400px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.02);
+    }
+
+    .modal-footer-modern {
+        border-top: 1px solid #e9ecef;
+        padding: 1rem 2rem;
+        background: white;
+    }
+
+    #modalImage {
+        max-width: 100%;
+        max-height: 70vh;
+        object-fit: contain;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease;
+    }
+
+    #modalImage:hover {
+        transform: scale(1.02);
+    }
+
+    .image-info {
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+
+    .image-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+
+    .image-meta {
+        font-size: 0.9rem;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+    }
+
+    .image-counter {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 0.25rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .nav-button {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: white;
+        border: none;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        color: #daa520;
+        font-size: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1000;
+        cursor: pointer;
+        opacity: 0.8;
+    }
+
+    .nav-button:hover {
+        transform: translateY(-50%) scale(1.1);
+        opacity: 1;
+        box-shadow: 0 8px 25px rgba(218, 165, 32, 0.4);
+        color: #b8860b;
+    }
+
+    .nav-button.prev {
+        left: 1rem;
+    }
+
+    .nav-button.next {
+        right: 1rem;
+    }
+
+    .nav-button i {
+        font-size: 1.5rem;
+    }
+
+    .modal-close-button {
+        background: transparent;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        margin-right: 0.5rem;
+    }
+
+    .modal-close-button:hover {
+        background: white;
+        color: #daa520;
+        border-color: white;
+        transform: rotate(90deg);
+    }
+
+    .zoom-controls {
+        position: absolute;
+        bottom: 1rem;
+        right: 1rem;
+        display: flex;
+        gap: 0.5rem;
+        z-index: 1000;
+    }
+
+    .zoom-button {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: white;
+        border: none;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        color: #daa520;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        opacity: 0.8;
+    }
+
+    .zoom-button:hover {
+        transform: scale(1.1);
+        opacity: 1;
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Loading spinner */
+    .image-loader {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 50px;
+        height: 50px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #daa520;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    /* Fullscreen mode */
+    .modal-body-modern.fullscreen #modalImage {
+        max-height: 90vh;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert-modern {{ message.tags }} fade-in-up" role="alert">
+            <div class="alert-icon {{ message.tags }}">
+                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'warning' %}exclamation-triangle{% elif message.tags == 'error' %}times-circle{% else %}info-circle{% endif %}"></i>
+            </div>
+            <div class="flex-grow-1">
+                {{ message }}
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Project Header -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-12">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
+                        <i class="fas fa-hard-hat"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ project.name }}</div>
+                    <div class="stat-label-modern">Project Progress</div>
+                    <div class="stat-change info">{{ project.get_status_display|title }} - {{ project.get_project_type_display }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overall Progress Bar -->
+    <div class="progress-section-modern fade-in-up">
+        <div class="progress-header-modern">
+            <div class="progress-title-modern">
+                <i class="fas fa-chart-line"></i>
+                Overall Project Progress
+            </div>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar-modern">
+                <div class="progress-bar-fill" style="width: {{ overall_progress }}%">
+                    {{ overall_progress|floatformat:1 }}% Complete
+                </div>
+            </div>
+            <div class="progress-percentage">
+                {{ overall_progress|floatformat:1 }}%
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Gallery -->
+    {% if photos %}
+    <div class="gallery-section-modern fade-in-up">
+        <div class="gallery-header-modern">
+            <div class="gallery-title-modern">
+                <i class="fas fa-images"></i>
+                Project Gallery
+                <span class="badge bg-blue text-golden ms-2">{{ photos.count }} Photos</span>
+            </div>
+        </div>
+        <div class="gallery-grid">
+            {% for photo in photos %}
+            <div class="gallery-item" onclick="openImageViewer('{{ forloop.counter0 }}')">
+                <img src="{{ photo.image.url }}" alt="{{ photo.title|default:'Project Photo' }}" class="gallery-image" loading="lazy">
+                <div class="gallery-overlay">
+                    <div class="gallery-title">{{ photo.title|default:"Project Photo"|truncatechars:30 }}</div>
+                    <div class="gallery-date">{{ photo.taken_at|date:"M d, Y"|default:"No date" }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Completed Tasks Section -->
+    <div class="tasks-section-modern fade-in-up">
+        <div class="tasks-header-modern">
+            <div class="progress-title-modern">
+                <i class="fas fa-check-circle"></i>
+                Completed Tasks
+                <span class="badge bg-white text-success ms-2">{{ completed_tasks }} Completed</span>
+            </div>
+        </div>
+        
+        <div class="completed-tasks-list">
+            {% if tasks %}
+                {% for task in tasks %}
+                    {% if task.is_completed %}
+                    <div class="completed-task-card">
+                        <div class="task-completion-header">
+                            <div class="task-completion-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="task-completion-info">
+                                <h5 class="task-completion-title">{{ task.name }}</h5>
+                                <div class="task-completion-meta">
+                                    <span class="completion-date">
+                                        <i class="fas fa-calendar-check me-1"></i>
+                                        Completed: {% if task.actual_completion_date %}{{ task.actual_completion_date|date:"M d, Y" }}{% else %}Recently{% endif %}
+                                    </span>
+                                    <span class="task-priority-badge {{ task.priority }}">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <span class="task-status {{ task.status }}">
+                                        {{ task.get_status_display }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% if task.description %}
+                        <div class="task-completion-description">
+                            {{ task.description|truncatechars:200 }}
+                        </div>
+                        {% endif %}
+                        <div class="task-completion-details">
+                            <div class="completion-stats">
+                                <div class="stat-item">
+                                    <span class="stat-label">Start Date:</span>
+                                    <span class="stat-value">{{ task.start_date|date:"M d, Y" }}</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Duration:</span>
+                                    <span class="stat-value">
+                                        {% if task.start_date and task.actual_completion_date %}
+                                            {{ task.actual_completion_date|timeuntil:task.start_date }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Hours:</span>
+                                    <span class="stat-value">{{ task.completed_hours|floatformat:1 }}h / {{ task.planned_man_hours|floatformat:1 }}h</span>
+                                </div>
+                                {% if task.assigned_to %}
+                                <div class="stat-item">
+                                    <span class="stat-label">Assigned to:</span>
+                                    <span class="stat-value">{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% empty %}
+                <div class="text-center py-5">
+                    <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                    <h4>No Tasks Found</h4>
+                    <p class="text-muted">There are no tasks available for this project.</p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                    <h4>No Tasks Available</h4>
+                    <p class="text-muted">This project doesn't have any tasks defined yet.</p>
+                </div>
+            {% endif %}
+            
+            {% if tasks and completed_tasks == 0 %}
+            <div class="text-center py-5">
+                <i class="fas fa-hourglass-half fa-3x text-muted mb-3"></i>
+                <h4>No Completed Tasks</h4>
+                <p class="text-muted">Tasks are in progress but none have been completed yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Image Viewer Modal -->
+<div class="modal fade" id="imageViewerModal" tabindex="-1" aria-labelledby="imageViewerModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-fullscreen modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern golden">
+                <h5 class="modal-title" id="imageViewerModalLabel">
+                    <i class="fas fa-images me-2"></i>
+                    Project Gallery Viewer
+                </h5>
+                <div class="d-flex align-items-center">
+                    <button type="button" class="modal-close-button me-2" onclick="toggleFullscreen()" title="Toggle Fullscreen">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button type="button" class="modal-close-button" data-bs-dismiss="modal" aria-label="Close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="modal-body-modern position-relative" id="modalBody">
+                <!-- Navigation Buttons -->
+                <button class="nav-button prev" onclick="navigateImage(-1)" id="prevButton">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="nav-button next" onclick="navigateImage(1)" id="nextButton">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                
+                <!-- Zoom Controls -->
+                <div class="zoom-controls">
+                    <button class="zoom-button" onclick="zoomImage(-0.1)" title="Zoom Out">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button class="zoom-button" onclick="resetZoom()" title="Reset Zoom">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="zoom-button" onclick="zoomImage(0.1)" title="Zoom In">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                </div>
+                
+                <!-- Loading Spinner -->
+                <div class="image-loader" id="imageLoader" style="display: none;"></div>
+                
+                <!-- Main Image -->
+                <img id="viewerImage" src="" alt="" class="img-fluid" style="transition: transform 0.3s ease;">
+            </div>
+            
+            <div class="modal-footer-modern">
+                <div class="image-info w-100">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="image-title" id="viewerTitle"></h6>
+                            <div class="image-meta">
+                                <span id="viewerDate"></span>
+                                <span class="image-counter" id="imageCounter"></span>
+                            </div>
+                        </div>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-golden" onclick="downloadCurrentImage()" title="Download Image">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-golden" onclick="shareImage()" title="Share">
+                                <i class="fas fa-share-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Image Viewer Data
+let galleryImages = [];
+let currentImageIndex = 0;
+let currentZoom = 1;
+let isFullscreen = false;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to cards
+    const cards = document.querySelectorAll('.stat-card-modern, .task-card-modern, .budget-item-modern');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.transition = 'transform 0.3s ease';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Animate progress bar on page load
+    const progressFill = document.querySelector('.progress-bar-fill');
+    if (progressFill) {
+        setTimeout(() => {
+            progressFill.style.width = '{{ overall_progress }}%';
+        }, 500);
+    }
+
+    // Initialize gallery data from Django template
+    {% if photos %}
+        galleryImages = [
+            {% for photo in photos %}
+            {
+                url: "{{ photo.image.url }}",
+                title: "{{ photo.title|default:'Project Photo'|escapejs }}",
+                date: "{{ photo.taken_at|date:'M d, Y'|default:'No date'|escapejs }}",
+                description: "{{ photo.description|default:''|escapejs }}"
+            },
+            {% endfor %}
+        ];
+    {% endif %}
+
+    // Keyboard navigation for modal
+    document.addEventListener('keydown', function(e) {
+        if (document.getElementById('imageViewerModal').classList.contains('show')) {
+            if (e.key === 'ArrowLeft') {
+                navigateImage(-1);
+            } else if (e.key === 'ArrowRight') {
+                navigateImage(1);
+            } else if (e.key === 'Escape') {
+                closeImageViewer();
+            } else if (e.key === '+' || e.key === '=') {
+                zoomImage(0.1);
+            } else if (e.key === '-' || e.key === '_') {
+                zoomImage(-0.1);
+            } else if (e.key === '0') {
+                resetZoom();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        }
+    });
+});
+
+function openImageViewer(index) {
+    currentImageIndex = parseInt(index);
+    currentZoom = 1;
+    
+    const modal = new bootstrap.Modal(document.getElementById('imageViewerModal'));
+    
+    // Show loading spinner
+    document.getElementById('imageLoader').style.display = 'block';
+    document.getElementById('viewerImage').style.display = 'none';
+    
+    // Load the image
+    updateViewerImage();
+    
+    modal.show();
+    
+    // Preload adjacent images
+    preloadAdjacentImages();
+}
+
+function updateViewerImage() {
+    const image = galleryImages[currentImageIndex];
+    if (!image) return;
+    
+    const imgElement = document.getElementById('viewerImage');
+    const loader = document.getElementById('imageLoader');
+    
+    // Create new image to preload
+    const tempImg = new Image();
+    tempImg.onload = function() {
+        imgElement.src = image.url;
+        imgElement.style.display = 'block';
+        loader.style.display = 'none';
+        imgElement.style.transform = `scale(${currentZoom})`;
+    };
+    tempImg.src = image.url;
+    
+    // Update metadata
+    document.getElementById('viewerTitle').textContent = image.title;
+    document.getElementById('viewerDate').textContent = image.date;
+    document.getElementById('imageCounter').textContent = 
+        `Image ${currentImageIndex + 1} of ${galleryImages.length}`;
+    
+    // Update navigation buttons
+    updateNavButtons();
+}
+
+function updateNavButtons() {
+    document.getElementById('prevButton').style.display = 
+        currentImageIndex > 0 ? 'flex' : 'none';
+    document.getElementById('nextButton').style.display = 
+        currentImageIndex < galleryImages.length - 1 ? 'flex' : 'none';
+}
+
+function navigateImage(direction) {
+    const newIndex = currentImageIndex + direction;
+    if (newIndex >= 0 && newIndex < galleryImages.length) {
+        currentImageIndex = newIndex;
+        currentZoom = 1;
+        
+        // Show loading spinner
+        document.getElementById('imageLoader').style.display = 'block';
+        document.getElementById('viewerImage').style.display = 'none';
+        
+        updateViewerImage();
+        preloadAdjacentImages();
+    }
+}
+
+function preloadAdjacentImages() {
+    // Preload next image
+    if (currentImageIndex < galleryImages.length - 1) {
+        const nextImg = new Image();
+        nextImg.src = galleryImages[currentImageIndex + 1].url;
+    }
+    
+    // Preload previous image
+    if (currentImageIndex > 0) {
+        const prevImg = new Image();
+        prevImg.src = galleryImages[currentImageIndex - 1].url;
+    }
+}
+
+function zoomImage(delta) {
+    currentZoom = Math.max(0.5, Math.min(3, currentZoom + delta));
+    document.getElementById('viewerImage').style.transform = `scale(${currentZoom})`;
+}
+
+function resetZoom() {
+    currentZoom = 1;
+    document.getElementById('viewerImage').style.transform = 'scale(1)';
+}
+
+function toggleFullscreen() {
+    const modalBody = document.getElementById('modalBody');
+    modalBody.classList.toggle('fullscreen');
+    
+    const icon = document.querySelector('.modal-close-button i');
+    if (modalBody.classList.contains('fullscreen')) {
+        icon.className = 'fas fa-compress';
+    } else {
+        icon.className = 'fas fa-expand';
+    }
+}
+
+function downloadCurrentImage() {
+    const image = galleryImages[currentImageIndex];
+    if (!image) return;
+    
+    const link = document.createElement('a');
+    link.href = image.url;
+    link.download = image.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.jpg';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function shareImage() {
+    const image = galleryImages[currentImageIndex];
+    if (!image) return;
+    
+    // Check if Web Share API is available
+    if (navigator.share) {
+        navigator.share({
+            title: image.title,
+            text: image.description || `Project photo from {{ project.name }}`,
+            url: window.location.origin + image.url
+        }).catch(console.error);
+    } else {
+        // Fallback - copy to clipboard
+        navigator.clipboard.writeText(window.location.origin + image.url).then(() => {
+            alert('Image URL copied to clipboard!');
+        }).catch(() => {
+            alert('Share this image URL: ' + window.location.origin + image.url);
+        });
+    }
+}
+
+function closeImageViewer() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('imageViewerModal'));
+    if (modal) {
+        modal.hide();
+    }
+}
+</script>
+{% endblock %}

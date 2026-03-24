@@ -1,164 +1,81 @@
-<!-- estate/templates/estate/clients/explore_projects.html -->
 {% extends 'estate/base.html' %}
-{% load custom_filters %}
 {% load humanize %}
 
 {% block title %}Explore Projects{% endblock %}
 
-{% block page_title %}<i class="fas fa-search me-2"></i>Explore Projects{% endblock %}
-{% block page_subtitle %}Browse available properties and find your perfect unit{% endblock %}
+{% block page_title %}<i class="fas fa-search me-2"></i>Discover Your Dream Property{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
     <a href="{% url 'client_dashboard' %}" class="btn btn-outline-secondary">
-        <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+        <i class="fas fa-arrow-left me-1"></i> Back
     </a>
     {% if can_view_own_units %}
     <a href="{% url 'client_units' %}" class="btn btn-outline-info">
-        <i class="fas fa-home me-1"></i> My Units
+        <i class="fas fa-home me-1"></i> My Properties
     </a>
     {% endif %}
 </div>
 {% endblock %}
 
 {% block content %}
-<!-- Add a loading animation container -->
-<div class="page-loading-animation">
-    <div class="loader"></div>
-</div>
-
-<div class="container-fluid px-0 animate-on-load">
-    <!-- Filter Section -->
-    <div class="card mb-4 animated-card filter-card">
-        <div class="card-header bg-light">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Projects</h6>
+<div class="projects-explore-container">
+    <!-- Enhanced Header Section - Thin Card -->
+    <div class="explore-header-enhanced">
+        <!-- Animated Background Elements -->
+        <div class="header-bg-animation">
+            <!-- Moving Real Estate Icons -->
+            <div class="moving-icon house-icon-1">
+                <i class="fas fa-home"></i>
+            </div>
+            <div class="moving-icon house-icon-2">
+                <i class="fas fa-building"></i>
+            </div>
+            <div class="moving-icon house-icon-3">
+                <i class="fas fa-city"></i>
+            </div>
+            <div class="moving-icon house-icon-4">
+                <i class="fas fa-key"></i>
+            </div>
+            <div class="moving-icon house-icon-5">
+                <i class="fas fa-warehouse"></i>
+            </div>
+            <div class="moving-icon house-icon-6">
+                <i class="fas fa-hotel"></i>
+            </div>
+            
+            <!-- Original floating elements -->
+            <div class="floating-element floating-1"></div>
+            <div class="floating-element floating-2"></div>
+            <div class="floating-element floating-3"></div>
         </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1">Project Type</label>
-                    <select name="project_type" class="form-select form-select-sm">
-                        <option value="all">All Types</option>
-                        {% for type_code, type_name in project_types %}
-                        <option value="{{ type_code }}" {% if current_filters.project_type == type_code %}selected{% endif %}>
-                            {{ type_name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1">Location</label>
-                    <select name="location" class="form-select form-select-sm">
-                        <option value="">All Locations</option>
-                        {% for city in cities %}
-                        <option value="{{ city.id }}" {% if current_filters.location == city.id|stringformat:"i" %}selected{% endif %}>
-                            {{ city.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1">Min Price (ETB)</label>
-                    <input type="number" name="min_price" class="form-control form-control-sm"
-                           value="{{ current_filters.min_price }}" placeholder="Minimum price">
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1">Max Price (ETB)</label>
-                    <input type="number" name="max_price" class="form-control form-control-sm"
-                           value="{{ current_filters.max_price }}" placeholder="Maximum price">
-                </div>
-
-                <div class="col-12">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <button type="submit" class="btn btn-golden btn-sm animated-button">
-                                <i class="fas fa-search me-1"></i> Search Projects
-                            </button>
-                            <a href="{% url 'client_explore_projects' %}" class="btn btn-outline-secondary btn-sm ms-2 animated-button">
-                                <i class="fas fa-times me-1"></i> Clear Filters
+        
+        <!-- Gradient Overlay -->
+        <div class="header-gradient-overlay"></div>
+        
+        <!-- Main Content - Thin Card -->
+        <div class="container position-relative">
+            <div class="row justify-content-center align-items-center">
+                <div class="col-lg-8 text-center">
+                    <!-- Animated Title -->
+                    <div class="title-wrapper">
+                        <h1 class="main-title animate-title">
+                            <span class="title-word">Discover</span>
+                            <span class="title-word title-word-accent">Premium</span>
+                            <span class="title-word">Properties</span>
+                        </h1>
+                        
+                        <!-- Call to Action Buttons -->
+                        <div class="cta-buttons animate-slide-up" style="animation-delay: 0.4s;">
+                            <a href="#projects" class="btn-explore-primary">
+                                <i class="fas fa-search me-2"></i>
+                                Explore Projects
+                                <span class="btn-shine"></span>
                             </a>
-                        </div>
-                        <div class="text-muted small">
-                            <span class="badge bg-info animated-badge">{{ total_projects }} Projects</span>
-                            <span class="badge bg-success ms-2 animated-badge">{{ total_available_units }} Units Available</span>
-                        </div>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Quick Stats -->
-    <div class="row mb-4">
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card border-start border-golden border-3 h-100 stats-card-animated card-slide-in" style="animation-delay: 0.1s;">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="flex-grow-1">
-                            <h6 class="text-muted mb-1">Available Projects</h6>
-                            <h3 class="mb-0">{{ total_projects }}</h3>
-                        </div>
-                        <div class="icon-circle bg-golden bg-opacity-10">
-                            <i class="fas fa-building text-golden"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card border-start border-success border-3 h-100 stats-card-animated card-slide-in" style="animation-delay: 0.2s;">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="flex-grow-1">
-                            <h6 class="text-muted mb-1">Total Units</h6>
-                            <h3 class="mb-0">{{ total_available_units }}</h3>
-                        </div>
-                        <div class="icon-circle bg-success bg-opacity-10">
-                            <i class="fas fa-home text-success"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card border-start border-primary border-3 h-100 stats-card-animated card-slide-in" style="animation-delay: 0.3s;">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="flex-grow-1">
-                            <h6 class="text-muted mb-1">Avg. Price</h6>
-                            <h3 class="mb-0">
-                                {% with avg=projects|dictsort:"avg_price" %}
-                                {% if avg %}
-                                ETB {{ avg.0.avg_price|floatformat:0|add_commas }}
-                                {% else %}
-                                N/A
-                                {% endif %}
-                                {% endwith %}
-                            </h3>
-                        </div>
-                        <div class="icon-circle bg-primary bg-opacity-10">
-                            <i class="fas fa-dollar-sign text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card border-start border-warning border-3 h-100 stats-card-animated card-slide-in" style="animation-delay: 0.4s;">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="flex-grow-1">
-                            <h6 class="text-muted mb-1">Active Cities</h6>
-                            <h3 class="mb-0">{{ cities|length }}</h3>
-                        </div>
-                        <div class="icon-circle bg-warning bg-opacity-10">
-                            <i class="fas fa-map-marker-alt text-warning"></i>
+                            <a href="{% url 'client_dashboard' %}" class="btn-explore-secondary">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                My Dashboard
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -168,166 +85,162 @@
 
     <!-- Projects Grid -->
     {% if projects %}
-    <div class="row" id="projectsGrid">
-        {% for project in projects %}
-        <div class="col-xl-4 col-lg-6 mb-4">
-            <div class="card h-100 project-card slide-in-card" data-delay="{{ forloop.counter|add:"-1" }}">
-                <!-- Project Image -->
-                <div class="position-relative image-container" style="height: 200px; overflow: hidden;">
-                    {% if project.main_image %}
-                    <img src="{{ project.main_image.url }}" class="card-img-top h-100 w-100 project-image"
-                         alt="{{ project.name }}" style="object-fit: cover;">
-                    {% else %}
-                    <div class="h-100 w-100 d-flex align-items-center justify-content-center bg-light">
-                        <i class="fas fa-building fa-4x text-muted"></i>
+    <div id="projects" class="projects-grid">
+        <div class="row g-4">
+            {% for project in projects %}
+            <div class="col-lg-6 col-xl-4">
+                <div class="project-card-wrapper">
+                    <!-- Moving Bubbles Around Card -->
+                    <div class="card-bubbles">
+                        <div class="bubble bubble-1"></div>
+                        <div class="bubble bubble-2"></div>
+                        <div class="bubble bubble-3"></div>
+                        <div class="bubble bubble-4"></div>
+                        <div class="bubble bubble-5"></div>
                     </div>
-                    {% endif %}
-
-                    <!-- Image Overlay -->
-                    <div class="image-overlay"></div>
-
-                    <!-- Status Badge -->
-                    <div class="position-absolute top-0 end-0 m-2">
-                        <span class="badge {% if project.status == 'active' %}bg-success{% elif project.status == 'completed' %}bg-info{% else %}bg-warning{% endif %} status-badge">
-                            {{ project.get_status_display }}
-                        </span>
-                    </div>
-
-                    <!-- Overlay with quick info -->
-                    <div class="position-absolute bottom-0 start-0 w-100 p-3 text-white overlay-content"
-                         style="background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);">
-                        <h5 class="mb-1">{{ project.name }}</h5>
-                        <small class="d-block">
-                            <i class="fas fa-map-marker-alt me-1"></i>
-                            {{ project.city.name|default:"Location not specified" }}
-                        </small>
-                    </div>
-                </div>
-
-                <div class="card-body">
-                    <!-- Project Description -->
-                    <p class="card-text small text-muted mb-3">
-                        {{ project.description|truncatechars:100|default:"No description available" }}
-                    </p>
-
-                    <!-- Progress Bars -->
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <small class="text-muted">Construction</small>
-                            <small class="fw-bold">{{ project.overall_progress|default:0 }}%</small>
+                    
+                    <!-- Floating Icons Around Card -->
+                    <div class="card-floating-icons">
+                        <div class="floating-card-icon icon-1">
+                            <i class="fas fa-home"></i>
                         </div>
-                        <div class="progress" style="height: 6px;">
-                            <div class="progress-bar progress-animation" role="progressbar"
-                                 style="width: {{ project.overall_progress|default:0 }}%; background-color: var(--golden-primary);"></div>
+                        <div class="floating-card-icon icon-2">
+                            <i class="fas fa-key"></i>
+                        </div>
+                        <div class="floating-card-icon icon-3">
+                            <i class="fas fa-star"></i>
                         </div>
                     </div>
-
-                    <!-- Unit Statistics - KEEPING THE ORIGINAL BOX LAYOUT -->
-                    {% with units=project.units.all %}
-                    {% if units %}
-                    <div class="row g-2 mb-3">
-                        <div class="col-3">
-                            <div class="border rounded p-2 text-center stat-box">
-                                <h6 class="mb-0 text-dark">{{ units|length }}</h6>
-                                <small class="text-muted">Units</small>
-                            </div>
+                    
+                    <div class="project-card-modern">
+                    <!-- Project Image -->
+                    <div class="project-image-container">
+                        {% if project.main_image %}
+                        <img src="{{ project.main_image.url }}" class="project-image" alt="{{ project.name }}">
+                        {% else %}
+                        <div class="project-image-placeholder">
+                            <i class="fas fa-building fa-3x text-muted"></i>
                         </div>
-                        <div class="col-3">
-                            <div class="border rounded p-2 text-center stat-box">
-                                <h6 class="mb-0 text-success">
-                                    {{ units|dictsort:"status"|filter_status:"available"|length }}
-                                </h6>
-                                <small class="text-muted">Available</small>
-                            </div>
-                        </div>
-                        <div class="col-3">
-                            <div class="border rounded p-2 text-center stat-box">
-                                <h6 class="mb-0 text-danger">
-                                    {{ units|dictsort:"status"|filter_status:"sold"|length }}
-                                </h6>
-                                <small class="text-muted">Sold</small>
-                            </div>
-                        </div>
-                        <div class="col-3">
-                            <div class="border rounded p-2 text-center stat-box">
-                                <h6 class="mb-0 text-warning">
-                                    {{ units|dictsort:"status"|filter_status:"reserved"|length }}
-                                </h6>
-                                <small class="text-muted">Reserved</small>
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
-                    {% endwith %}
-
-                    <!-- Price Range -->
-                    {% if project.get_price_range %}
-                    <div class="mb-3">
-                        <small class="text-muted d-block mb-1">Price Range</small>
-                        <div class="d-flex justify-content-between">
-                            <span class="fw-bold text-golden price-animate">
-                                ETB {{ project.get_price_range.min_price|floatformat:0|add_commas|default:"N/A" }}
-                            </span>
-                            <span class="text-muted">to</span>
-                            <span class="fw-bold text-golden price-animate">
-                                ETB {{ project.get_price_range.max_price|floatformat:0|add_commas|default:"N/A" }}
+                        {% endif %}
+                        
+                        <!-- Status Badge -->
+                        <div class="project-status">
+                            <span class="status-badge {% if project.status == 'active' %}status-active{% elif project.status == 'completed' %}status-completed{% else %}status-planning{% endif %}">
+                                {{ project.get_status_display }}
                             </span>
                         </div>
-                    </div>
-                    {% endif %}
-
-                    <!-- Project Details -->
-                    <div class="small text-muted">
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <i class="fas fa-layer-group me-1"></i>
-                                {{ project.total_blocks|default:"1" }} Block{{ project.total_blocks|pluralize }}
-                            </div>
-                            <div class="col-6">
-                                <i class="fas fa-building me-1"></i>
-                                {{ project.number_of_floors|default:"N/A" }} Floors
-                            </div>
-                            <div class="col-6">
-                                <i class="fas fa-calendar-alt me-1"></i>
-                                {{ project.start_date|date:"M Y"|default:"N/A" }}
-                            </div>
-                            <div class="col-6">
-                                <i class="fas fa-user-tie me-1"></i>
-                                {{ project.developer_name|truncatechars:12|default:"N/A" }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card Footer -->
-                <div class="card-footer bg-transparent border-top">
-                    <div class="row g-2">
-                        <div class="col-6">
-                            <a href="{% url 'client_project_units' project.pk %}"
-                               class="btn btn-outline-primary btn-sm w-100 animated-button">
-                                <i class="fas fa-eye me-1"></i> View Units
+                        
+                        <!-- Quick Actions -->
+                        <div class="project-actions">
+                            <a href="{% url 'client_project_units' project.pk %}" class="action-btn action-primary">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'client_project_progress' project.pk %}" class="action-btn action-secondary">
+                                <i class="fas fa-chart-line"></i>
                             </a>
                         </div>
-                        <div class="col-6">
-                            <a href="{% url 'client_project_units' project.pk %}"
-                               class="btn btn-golden btn-sm w-100 animated-button">
-                                <i class="fas fa-search me-1"></i> Explore
+                    </div>
+
+                    <!-- Project Content -->
+                    <div class="project-content">
+                        <div class="project-header">
+                            <h3 class="project-title">{{ project.name }}</h3>
+                            <div class="project-location">
+                                <i class="fas fa-map-marker-alt me-2"></i>
+                                {% if project.city and project.country %}
+                                    {{ project.city.name }}, {{ project.country.name }}
+                                {% elif project.city %}
+                                    {{ project.city.name }}
+                                {% else %}
+                                    Location not specified
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Project Description -->
+                        <div class="project-description">
+                            <p>{{ project.description|truncatechars:120|default:"Experience luxury living in this exceptional property development." }}</p>
+                        </div>
+
+                        <!-- Project Details Grid -->
+                        <div class="project-details">
+                            <div class="detail-item">
+                                <i class="fas fa-building"></i>
+                                <span>{{ project.project_type|title }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-layer-group"></i>
+                                <span>{{ project.total_blocks|default:"1" }} Block{{ project.total_blocks|pluralize }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-home"></i>
+                                <span>{{ project.number_of_units|default:"Multiple" }} Units</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-chart-line"></i>
+                                <span>{{ project.overall_progress|default:0 }}% Complete</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-check-circle text-success"></i>
+                                <span>{{ project.available_units|default:"0" }} Available</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-hand-holding-usd text-danger"></i>
+                                <span>{{ project.sold_units|default:"0" }} Sold</span>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="progress-section">
+                            <div class="progress-label">
+                                <span>Construction Progress</span>
+                                <span class="progress-value">{{ project.overall_progress|default:0 }}%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     style="width: {{ project.overall_progress|default:0 }}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Address Information -->
+                        {% if project.address %}
+                        <div class="project-address">
+                            <div class="address-item">
+                                <i class="fas fa-map-pin me-2"></i>
+                                <span>{{ project.address|truncatechars:80 }}</span>
+                            </div>
+                            {% if project.area %}
+                            <div class="address-item">
+                                <i class="fas fa-map me-2"></i>
+                                <span>{{ project.area.name }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        
+                        <!-- Action Button -->
+                        <div class="project-footer">
+                            <a href="{% url 'client_project_units' project.pk %}" class="btn btn-explore">
+                                <i class="fas fa-search me-2"></i>
+                                Explore Project
                             </a>
                         </div>
                     </div>
                 </div>
             </div>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
 
     <!-- Pagination -->
     {% if is_paginated %}
-    <nav aria-label="Page navigation" class="mt-4">
+    <nav aria-label="Project pagination" class="mt-5">
         <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
             <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
                     <i class="fas fa-chevron-left"></i> Previous
                 </a>
             </li>
@@ -340,16 +253,14 @@
             </li>
             {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
             <li class="page-item">
-                <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                    {{ num }}
-                </a>
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
             </li>
             {% endif %}
             {% endfor %}
 
             {% if page_obj.has_next %}
             <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
                     Next <i class="fas fa-chevron-right"></i>
                 </a>
             </li>
@@ -360,540 +271,945 @@
 
     {% else %}
     <!-- Empty State -->
-    <div class="card animated-card">
-        <div class="card-body text-center py-5">
-            <i class="fas fa-building fa-4x text-muted mb-3 pulse-animation"></i>
-            <h4 class="fade-in-text">No Projects Found</h4>
-            <p class="text-muted mb-4 fade-in-text">
-                There are no projects available matching your search criteria.
-            </p>
-            <a href="{% url 'client_explore_projects' %}" class="btn btn-golden animated-button">
-                <i class="fas fa-times me-1"></i> Clear Filters
-            </a>
-            <a href="{% url 'client_dashboard' %}" class="btn btn-outline-secondary ms-2 animated-button">
-                <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
-            </a>
+    <div class="empty-state text-center py-5">
+        <div class="empty-icon mb-4">
+            <i class="fas fa-building fa-4x text-muted"></i>
         </div>
+        <h2 class="mb-3">No Projects Available</h2>
+        <p class="text-muted mb-4">There are currently no projects available. Please check back later.</p>
+        <a href="{% url 'client_dashboard' %}" class="btn btn-primary">
+            <i class="fas fa-arrow-left me-2"></i> Back
+        </a>
     </div>
     {% endif %}
 </div>
 
 <style>
-/* Loading Animation */
-.page-loading-animation {
-    position: fixed;
+/* Modern Projects Explore Styles */
+.projects-explore-container {
+    padding: 2rem 0;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    min-height: 100vh;
+}
+
+/* Enhanced Header Section - Thin Card */
+.explore-header-enhanced {
+    position: relative;
+    min-height: 25vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    overflow: hidden;
+    margin: -2rem -15px 2rem -15px;
+    border-bottom: 3px solid #ffd700;
+    border-radius: 0 0 15px 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* Moving Real Estate Icons - Adjusted for thin header */
+.moving-icon {
+    position: absolute;
+    font-size: 1.5rem;
+    color: rgba(255, 255, 255, 0.6);
+    z-index: 1;
+}
+
+.house-icon-1 {
+    top: 20%;
+    left: 10%;
+    animation: moveHouse1 15s linear infinite;
+}
+
+.house-icon-2 {
+    top: 30%;
+    right: 15%;
+    animation: moveHouse2 12s linear infinite;
+}
+
+.house-icon-3 {
+    top: 40%;
+    left: 20%;
+    animation: moveHouse3 18s linear infinite;
+}
+
+.house-icon-4 {
+    top: 25%;
+    right: 10%;
+    animation: moveHouse4 14s linear infinite;
+}
+
+.house-icon-5 {
+    top: 60%;
+    left: 50%;
+    animation: moveHouse5 16s linear infinite;
+}
+
+.house-icon-6 {
+    top: 15%;
+    left: 70%;
+    animation: moveHouse6 13s linear infinite;
+}
+
+@keyframes moveHouse1 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(80px, -20px) rotate(90deg); }
+    50% { transform: translate(120px, 30px) rotate(180deg); }
+    75% { transform: translate(40px, 60px) rotate(270deg); }
+    100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+@keyframes moveHouse2 {
+    0% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(-60px, 40px) scale(1.2); }
+    66% { transform: translate(40px, -60px) scale(0.8); }
+    100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes moveHouse3 {
+    0% { transform: translate(0, 0); }
+    50% { transform: translate(-80px, -80px); }
+    100% { transform: translate(0, 0); }
+}
+
+@keyframes moveHouse4 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-40px, -40px) rotate(90deg); }
+    50% { transform: translate(60px, 60px) rotate(180deg); }
+    75% { transform: translate(40px, -40px) rotate(270deg); }
+    100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+@keyframes moveHouse5 {
+    0% { transform: translate(0, 0) scale(1); opacity: 0.4; }
+    50% { transform: translate(80px, -80px) scale(1.3); opacity: 0.8; }
+    100% { transform: translate(0, 0) scale(1); opacity: 0.4; }
+}
+
+@keyframes moveHouse6 {
+    0% { transform: translate(0, 0); }
+    33% { transform: translate(0, -60px); }
+    66% { transform: translate(-60px, 0); }
+    100% { transform: translate(0, 0); }
+}
+
+/* Animated Background Elements - Adjusted for thin header */
+.header-bg-animation {
+    position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: var(--white);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    opacity: 1;
-    transition: opacity 0.5s ease;
-}
-
-.page-loading-animation.hidden {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.loader {
-    width: 60px;
-    height: 60px;
-    border: 5px solid var(--golden-light);
-    border-radius: 50%;
-    border-top-color: var(--golden-primary);
-    animation: spin 1s ease-in-out infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-/* Page Animation */
-.animate-on-load {
-    opacity: 0;
-    transform: translateY(20px);
-    animation: fadeInUp 0.8s ease forwards;
-}
-
-@keyframes fadeInUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Enhanced Card Effects */
-.animated-card {
-    opacity: 0;
-    transform: translateY(30px);
-    animation: cardAppear 0.6s ease forwards;
-    animation-delay: 0.3s;
-}
-
-.filter-card {
-    animation-delay: 0.2s;
-}
-
-@keyframes cardAppear {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.stats-card-animated {
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
     overflow: hidden;
 }
 
-.stats-card-animated::before {
+.floating-element {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(5px);
+}
+
+.floating-1 {
+    width: 40px;
+    height: 40px;
+    top: 15%;
+    left: 5%;
+    animation: float1 6s ease-in-out infinite;
+}
+
+.floating-2 {
+    width: 50px;
+    height: 50px;
+    top: 20%;
+    right: 10%;
+    animation: float2 8s ease-in-out infinite;
+}
+
+.floating-3 {
+    width: 30px;
+    height: 30px;
+    bottom: 25%;
+    left: 15%;
+    animation: float3 7s ease-in-out infinite;
+}
+
+/* Title Animations - Adjusted for thin header */
+.title-wrapper {
+    position: relative;
+    z-index: 10;
+    padding: 2rem 0;
+}
+
+.main-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 1.5rem;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    line-height: 1.2;
+}
+
+.title-word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(50px);
+    animation: wordSlideUp 0.8s ease-out forwards;
+}
+
+.title-word:nth-child(1) { animation-delay: 0.2s; }
+.title-word:nth-child(2) { animation-delay: 0.4s; }
+.title-word:nth-child(3) { animation-delay: 0.6s; }
+
+.title-word-accent {
+    background: linear-gradient(45deg, #ffd700, #ffed4e);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+}
+
+.title-word-accent::after {
     content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, #ffd700, #ffed4e);
+    border-radius: 2px;
+    animation: lineGrow 1s ease-out 0.8s forwards;
+    opacity: 0;
+}
+
+@keyframes wordSlideUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lineGrow {
+    to {
+        opacity: 1;
+        width: 80px;
+    }
+}
+
+/* CTA Buttons - Adjusted for thin header */
+.cta-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.btn-explore-primary {
+    background: linear-gradient(45deg, #ffd700, #ffed4e);
+    color: #333;
+    padding: 0.6rem 1.5rem;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 6px 20px rgba(255, 215, 0, 0.3);
+    border: 2px solid rgba(255, 215, 0, 0.2);
+}
+
+.btn-explore-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.4);
+    color: #333;
+}
+
+.btn-shine {
     position: absolute;
     top: 0;
     left: -100%;
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-    transition: left 0.7s ease;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.5s ease;
 }
 
-.stats-card-animated:hover::before {
+.btn-explore-primary:hover .btn-shine {
     left: 100%;
 }
 
-.card-slide-in {
-    animation: slideInFromLeft 0.6s ease forwards;
-}
-
-@keyframes slideInFromLeft {
-    from {
-        opacity: 0;
-        transform: translateX(-30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-/* Project Card Sliding Effect - Enhanced */
-.slide-in-card {
-    opacity: 0;
-    transform: translateY(50px) scale(0.95);
-    animation: slideInCard 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes slideInCard {
-    0% {
-        opacity: 0;
-        transform: translateY(50px) scale(0.95);
-    }
-    70% {
-        opacity: 0.7;
-        transform: translateY(-5px) scale(1.02);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-.project-card {
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid #e9ecef;
-    border-radius: 12px;
-    overflow: hidden;
-    position: relative;
-}
-
-.project-card:hover {
-    transform: translateY(-10px) scale(1.02);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15), 0 0 20px rgba(255, 215, 0, 0.1);
-    border-color: var(--golden-primary);
-}
-
-/* Image Effects */
-.image-container {
-    position: relative;
-    overflow: hidden;
-}
-
-.project-image {
-    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.project-card:hover .project-image {
-    transform: scale(1.1);
-}
-
-.image-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.3) 100%);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    z-index: 1;
-}
-
-.project-card:hover .image-overlay {
-    opacity: 1;
-}
-
-.overlay-content {
-    z-index: 2;
-}
-
-/* Status Badge Animation */
-.status-badge {
-    transition: all 0.3s ease;
-    z-index: 3;
-}
-
-.project-card:hover .status-badge {
-    transform: scale(1.1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-/* Progress Bar Animation */
-.progress-animation {
-    animation: progressGrow 1.5s ease-out forwards;
-    transform-origin: left;
-    transform: scaleX(0);
-}
-
-@keyframes progressGrow {
-    to {
-        transform: scaleX(1);
-    }
-}
-
-/* Unit Stat Boxes - Keeping original style but adding subtle animation */
-.stat-box {
-    transition: all 0.3s ease;
-    background: white;
-    border: 1px solid #dee2e6 !important;
-}
-
-.stat-box:hover {
-    transform: translateY(-3px);
-    border-color: var(--golden-primary) !important;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-}
-
-/* Price Animation */
-.price-animate {
-    display: inline-block;
+.btn-explore-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    padding: 0.6rem 1.5rem;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(10px);
     transition: all 0.3s ease;
 }
 
-.project-card:hover .price-animate {
+.btn-explore-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: white;
     transform: translateY(-2px);
 }
 
-/* Button Effects */
-.animated-button {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
-}
-
-.animated-button::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0;
-    height: 0;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    transition: width 0.6s, height 0.6s;
-}
-
-.animated-button:hover::before {
-    width: 300px;
-    height: 300px;
-}
-
-.animated-button:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-}
-
-/* Badge Animation */
-.animated-badge {
-    transition: all 0.3s ease;
-}
-
-.animated-badge:hover {
-    transform: scale(1.1);
-}
-
-/* Pulse Animation for Empty State */
-.pulse-animation {
-    animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.1); }
-    100% { transform: scale(1); }
-}
-
-/* Fade In Text */
-.fade-in-text {
+/* Animation Classes */
+.animate-fade-in {
     opacity: 0;
-    animation: fadeIn 1s ease forwards;
-    animation-delay: 0.5s;
+    animation: fadeIn 1s ease-out forwards;
+}
+
+.animate-slide-up {
+    opacity: 0;
+    transform: translateY(30px);
+    animation: slideUp 1s ease-out forwards;
+}
+
+.animate-bounce {
+    animation: bounce 2s infinite;
 }
 
 @keyframes fadeIn {
     to { opacity: 1; }
 }
 
-/* Hover effect for all cards */
-.card:hover {
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+@keyframes slideUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.text-golden {
-    color: var(--golden-primary) !important;
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-10px); }
+    60% { transform: translateY(-5px); }
 }
 
-.border-golden {
-    border-color: var(--golden-primary) !important;
+/* Responsive Design */
+@media (max-width: 768px) {
+    .explore-header-enhanced {
+        min-height: 80vh;
+    }
+    
+    .main-title {
+        font-size: 2.5rem;
+    }
+    
+    .main-subtitle {
+        font-size: 1rem;
+        white-space: normal;
+        border-right: none;
+        animation: none;
+    }
+    
+    .stats-row {
+        gap: 2rem;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+    }
+    
+    .cta-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .btn-explore-primary,
+    .btn-explore-secondary {
+        width: 250px;
+        justify-content: center;
+    }
 }
 
-.btn-golden {
-    background-color: var(--golden-primary);
-    border-color: var(--golden-primary);
-    color: var(--dark-bg);
+/* Project Card Modern */
+.project-card-wrapper {
+    position: relative;
+    margin-bottom: 2rem;
+}
+
+.project-card-modern {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 2;
+}
+
+/* Moving Bubbles Around Cards */
+.card-bubbles {
+    position: absolute;
+    top: -20px;
+    left: -20px;
+    right: -20px;
+    bottom: -20px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    backdrop-filter: blur(2px);
+    animation: floatBubble 8s ease-in-out infinite;
+}
+
+.bubble-1 {
+    width: 20px;
+    height: 20px;
+    top: 10%;
+    left: 5%;
+    animation-delay: 0s;
+}
+
+.bubble-2 {
+    width: 15px;
+    height: 15px;
+    top: 20%;
+    right: 10%;
+    animation-delay: 1s;
+}
+
+.bubble-3 {
+    width: 25px;
+    height: 25px;
+    bottom: 15%;
+    left: 8%;
+    animation-delay: 2s;
+}
+
+.bubble-4 {
+    width: 18px;
+    height: 18px;
+    bottom: 25%;
+    right: 5%;
+    animation-delay: 3s;
+}
+
+.bubble-5 {
+    width: 12px;
+    height: 12px;
+    top: 50%;
+    left: 50%;
+    animation-delay: 4s;
+}
+
+@keyframes floatBubble {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+        opacity: 0.6;
+    }
+    50% {
+        transform: translateY(-15px) scale(1.1);
+        opacity: 0.8;
+    }
+}
+
+/* Floating Icons Around Cards */
+.card-floating-icons {
+    position: absolute;
+    top: -30px;
+    left: -30px;
+    right: -30px;
+    bottom: -30px;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.floating-card-icon {
+    position: absolute;
+    font-size: 1rem;
+    color: rgba(255, 215, 0, 0.7);
+    animation: floatIcon 10s linear infinite;
+}
+
+.icon-1 {
+    top: 5%;
+    left: 10%;
+    animation-delay: 0s;
+}
+
+.icon-2 {
+    top: 15%;
+    right: 8%;
+    animation-delay: 2s;
+}
+
+.icon-3 {
+    bottom: 10%;
+    left: 15%;
+    animation-delay: 4s;
+}
+
+@keyframes floatIcon {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 0.4;
+    }
+    25% {
+        transform: translate(20px, -15px) rotate(90deg);
+        opacity: 0.7;
+    }
+    50% {
+        transform: translate(-15px, -25px) rotate(180deg);
+        opacity: 0.5;
+    }
+    75% {
+        transform: translate(-25px, 15px) rotate(270deg);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate(0, 0) rotate(360deg);
+        opacity: 0.4;
+    }
+}
+
+/* Enhanced Card Hover Effects */
+.project-card-wrapper:hover .project-card-modern {
+    transform: translateY(-15px) scale(1.02);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+}
+
+.project-card-wrapper:hover .bubble {
+    animation-duration: 4s;
+}
+
+.project-card-wrapper:hover .floating-card-icon {
+    animation-duration: 5s;
+    color: rgba(255, 215, 0, 1);
+}
+
+.project-card-modern:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* Project Image Container */
+.project-image-container {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.project-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+}
+
+.project-card-modern:hover .project-image {
+    transform: scale(1.1);
+}
+
+.project-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+/* Status Badge */
+.project-status {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2;
+}
+
+.status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 30px;
+    font-size: 0.8rem;
     font-weight: 600;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    backdrop-filter: blur(10px);
 }
 
-.btn-golden:hover {
-    background-color: var(--golden-dark);
-    border-color: var(--golden-dark);
-    color: var(--dark-bg);
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px rgba(218, 165, 32, 0.4);
+.status-active {
+    background: rgba(28, 200, 138, 0.9);
+    color: white;
 }
 
-.icon-circle {
-    width: 45px;
-    height: 45px;
+.status-completed {
+    background: rgba(78, 115, 223, 0.9);
+    color: white;
+}
+
+.status-planning {
+    background: rgba(246, 194, 62, 0.9);
+    color: white;
+}
+
+/* Quick Actions */
+.project-actions {
+    position: absolute;
+    bottom: 1rem;
+    right: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.project-card-modern:hover .project-actions {
+    opacity: 1;
+}
+
+.action-btn {
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    color: white;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.action-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.action-secondary {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.action-btn:hover {
+    transform: scale(1.1);
+    color: white;
+}
+
+/* Project Content */
+.project-content {
+    padding: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.project-header {
+    margin-bottom: 1rem;
+}
+
+.project-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+}
+
+.project-location {
+    color: #6c757d;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+}
+
+.project-location i {
+    color: #daa520;
+}
+
+/* Project Description */
+.project-description {
+    margin-bottom: 1rem;
+}
+
+.project-description p {
+    color: #6c757d;
+    line-height: 1.4;
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+/* Project Details Grid */
+.project-details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: #f8f9fa;
+    border-radius: 8px;
     transition: all 0.3s ease;
 }
 
-.stats-card-animated:hover .icon-circle {
-    transform: scale(1.1);
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+.detail-item:hover {
+    background: linear-gradient(135deg, rgba(218, 165, 32, 0.1) 0%, rgba(184, 134, 11, 0.1) 100%);
+    transform: translateY(-2px);
 }
 
-.bg-golden {
-    background-color: var(--golden-primary) !important;
+.detail-item i {
+    color: #daa520;
+    width: 16px;
 }
 
-.bg-golden-bg-opacity-10 {
-    background-color: rgba(218, 165, 32, 0.1) !important;
+.detail-item span {
+    font-size: 0.75rem;
+    color: #495057;
+    font-weight: 500;
 }
 
-/* Custom filter for template tags (if not available, use JavaScript) */
-.filter-status {
-    display: none;
+/* Progress Section */
+.progress-section {
+    margin-bottom: 1rem;
 }
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.progress-label span {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #495057;
+}
+
+.progress-value {
+    color: #daa520;
+    font-weight: 600;
+}
+
+.progress {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    transition: width 0.6s ease;
+}
+
+/* Address Information */
+.project-address {
+    margin-bottom: 0.75rem;
+}
+
+.address-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+.address-item i {
+    color: #daa520;
+    width: 16px;
+}
+
+/* Developer Info */
+.developer-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem;
+    background: rgba(78, 115, 223, 0.1);
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: #4e73df;
+}
+
+.developer-info i {
+    color: #4e73df;
+}
+
+/* Project Footer */
+.project-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+}
+
+.btn-explore {
+    width: 100%;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.btn-explore:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    color: white;
+}
+
+/* Empty State */
+.empty-state {
+    padding: 4rem 2rem;
+}
+
+.empty-icon i {
+    color: #dee2e6;
+}
+
+/* Pagination */
+.pagination .page-link {
+    color: #667eea;
+    border-color: #dee2e6;
+    padding: 0.75rem 1rem;
+}
+
+.pagination .page-link:hover {
+    color: #764ba2;
+    background: rgba(102, 126, 234, 0.1);
+    border-color: #667eea;
+}
+
+.pagination .page-item.active .page-link {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .explore-header {
+        margin: -1rem -15px 1rem -15px;
+        padding: 2rem 0;
+    }
+    
+    .explore-header h1 {
+        font-size: 2rem;
+    }
+    
+    .project-content {
+        padding: 1.5rem;
+    }
+    
+    .project-title {
+        font-size: 1.25rem;
+    }
+    
+    .project-details {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+    
+    .project-image-container {
+        height: 200px;
+    }
+}
+
+/* Animations */
+.project-card-modern {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Stagger animation for cards */
+.project-card-modern:nth-child(1) { animation-delay: 0.1s; }
+.project-card-modern:nth-child(2) { animation-delay: 0.2s; }
+.project-card-modern:nth-child(3) { animation-delay: 0.3s; }
+.project-card-modern:nth-child(4) { animation-delay: 0.4s; }
+.project-card-modern:nth-child(5) { animation-delay: 0.5s; }
+.project-card-modern:nth-child(6) { animation-delay: 0.6s; }
 </style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Hide loading animation
-    const loadingAnimation = document.querySelector('.page-loading-animation');
-    if (loadingAnimation) {
-        setTimeout(() => {
-            loadingAnimation.classList.add('hidden');
-        }, 800);
-    }
+    // Add smooth scroll behavior
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
 
-    // Initialize project cards with staggered animation
-    const projectCards = document.querySelectorAll('.slide-in-card');
-    projectCards.forEach((card, index) => {
-        const delay = parseInt(card.dataset.delay) * 100;
-        card.style.animationDelay = `${delay}ms`;
-
-        // Add hover effect
+    // Add hover effect for project cards
+    const projectCards = document.querySelectorAll('.project-card-modern');
+    projectCards.forEach(card => {
         card.addEventListener('mouseenter', function() {
-            this.style.zIndex = '10';
+            this.style.transform = 'translateY(-10px) scale(1.02)';
         });
 
         card.addEventListener('mouseleave', function() {
-            this.style.zIndex = '1';
+            this.style.transform = 'translateY(0) scale(1)';
         });
     });
 
-    // Add ripple effect to buttons
-    const buttons = document.querySelectorAll('.animated-button');
-    buttons.forEach(button => {
-        button.addEventListener('click', function(e) {
-            const x = e.clientX - e.target.getBoundingClientRect().left;
-            const y = e.clientY - e.target.getBoundingClientRect().top;
+    // Animate progress bars on scroll
+    const observerOptions = {
+        threshold: 0.5,
+        rootMargin: '0px'
+    };
 
-            const ripple = document.createElement('span');
-            ripple.style.position = 'absolute';
-            ripple.style.borderRadius = '50%';
-            ripple.style.background = 'rgba(255, 255, 255, 0.6)';
-            ripple.style.transform = 'scale(0)';
-            ripple.style.animation = 'ripple 0.6s linear';
-            ripple.style.left = x + 'px';
-            ripple.style.top = y + 'px';
-
-            this.appendChild(ripple);
-
-            setTimeout(() => ripple.remove(), 600);
-        });
-    });
-
-    // Add CSS for ripple animation
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes ripple {
-            to {
-                transform: scale(4);
-                opacity: 0;
-            }
-        }
-    `;
-    document.head.appendChild(style);
-
-    // Enhanced filter form
-    const filterForm = document.querySelector('form[method="get"]');
-    if (filterForm) {
-        const inputs = filterForm.querySelectorAll('input, select');
-        inputs.forEach(input => {
-            input.addEventListener('focus', function() {
-                this.parentElement.style.transform = 'translateY(-2px)';
-                this.parentElement.style.transition = 'transform 0.3s ease';
-            });
-
-            input.addEventListener('blur', function() {
-                this.parentElement.style.transform = 'translateY(0)';
-            });
-        });
-    }
-
-    // Price range validation with animation
-    const minPrice = document.querySelector('input[name="min_price"]');
-    const maxPrice = document.querySelector('input[name="max_price"]');
-
-    if (minPrice && maxPrice) {
-        function validatePriceRange() {
-            const min = parseFloat(minPrice.value);
-            const max = parseFloat(maxPrice.value);
-
-            if (min && max && min > max) {
-                minPrice.classList.add('is-invalid');
-                maxPrice.classList.add('is-invalid');
-
-                // Shake animation for invalid input
-                [minPrice, maxPrice].forEach(input => {
-                    input.style.animation = 'shake 0.5s ease';
+    const progressObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const progressBar = entry.target.querySelector('.progress-bar');
+                if (progressBar) {
+                    const width = progressBar.style.width;
+                    progressBar.style.width = '0%';
                     setTimeout(() => {
-                        input.style.animation = '';
-                    }, 500);
-                });
-
-                return false;
-            } else {
-                minPrice.classList.remove('is-invalid');
-                maxPrice.classList.remove('is-invalid');
-                return true;
-            }
-        }
-
-        minPrice.addEventListener('blur', validatePriceRange);
-        maxPrice.addEventListener('blur', validatePriceRange);
-
-        filterForm.addEventListener('submit', function(e) {
-            if (!validatePriceRange()) {
-                e.preventDefault();
-
-                // Show animated error message
-                const errorDiv = document.createElement('div');
-                errorDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
-                errorDiv.innerHTML = `
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    Minimum price cannot be greater than maximum price.
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                `;
-
-                const submitButton = this.querySelector('button[type="submit"]');
-                submitButton.parentElement.parentElement.before(errorDiv);
-
-                // Auto-remove error after 5 seconds
-                setTimeout(() => {
-                    if (errorDiv.parentElement) {
-                        errorDiv.remove();
-                    }
-                }, 5000);
+                        progressBar.style.width = width;
+                    }, 100);
+                }
             }
         });
-    }
+    }, observerOptions);
 
-    // Add shake animation CSS
-    const shakeStyle = document.createElement('style');
-    shakeStyle.textContent = `
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-
-        .is-invalid {
-            border-color: #dc3545 !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right calc(0.375em + 0.1875rem) center;
-            background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
-        }
-    `;
-    document.head.appendChild(shakeStyle);
-
-    // Smooth scroll to top on filter submit
-    if (filterForm) {
-        filterForm.addEventListener('submit', function() {
-            setTimeout(() => {
-                window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth'
-                });
-            }, 100);
-        });
-    }
-
-    // Add subtle hover effect to stat boxes
-    const statBoxes = document.querySelectorAll('.stat-box');
-    statBoxes.forEach(box => {
-        box.addEventListener('mouseenter', function() {
-            this.style.transform = 'translateY(-3px)';
-        });
-
-        box.addEventListener('mouseleave', function() {
-            this.style.transform = 'translateY(0)';
-        });
+    projectCards.forEach(card => {
+        progressObserver.observe(card);
     });
 });
 </script>

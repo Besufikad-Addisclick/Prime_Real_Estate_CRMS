@@ -781,12 +781,30 @@ def calculate_unit_value(unit):
 @register.filter(name='unit_progress')
 def unit_progress(unit):
     """
-    Calculate unit payment progress
+    Calculate unit payment progress including advance payments from ManualPaymentRequest
     Usage: {{ unit|unit_progress }}
     """
     try:
         if unit.base_price > 0:
-            return (unit.total_paid / unit.base_price) * 100
+            # Get total paid from ManualPaymentRequest records
+            from ..models import ManualPaymentRequest
+            total_collected = ManualPaymentRequest.objects.filter(
+                unit=unit,
+                status__in=['paid', 'partially_paid']
+            ).aggregate(
+                total=Sum('collected_amount')
+            )['total'] or Decimal('0.00')
+            
+            # Use ManualPaymentRequest amounts if they exist, otherwise fall back to unit.total_paid
+            # This prevents double counting when both systems track the same payments
+            if total_collected > 0:
+                total_amount = total_collected
+            else:
+                total_amount = unit.total_paid or Decimal('0.00')
+            
+            # Cap at 100% to avoid showing >100% progress
+            progress = float((total_amount / unit.base_price) * 100)
+            return min(progress, 100.0)  # Cap at 100%
         return 0
     except:
         return 0
@@ -828,13 +846,17 @@ def get_unit_stats(project=None):
     else:
         units = ProjectUnit.objects.all()
 
+    from django.db.models import Sum, F
+    
     return {
         'total': units.count(),
         'available': units.filter(status='available').count(),
         'sold': units.filter(status='sold').count(),
         'reserved': units.filter(status='reserved').count(),
-        'total_value': units.aggregate(total=Sum('base_price'))['total'] or 0,
-        'sold_value': units.filter(status='sold').aggregate(total=Sum('base_price'))['total'] or 0,
+        'total_value': units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0,
+        'sold_value': units.filter(status='sold').aggregate(
+            total=Sum(F('unit_area_sqft') * F('price_per_spft'))
+        )['total'] or 0,  # This is potential value, not collected amount
     }
 
 

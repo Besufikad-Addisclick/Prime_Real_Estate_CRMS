@@ -1,0 +1,785 @@
+{% extends 'estate/base.html' %}
+{% load static %}
+
+{% block title %}Sales Agents - Real Estate Management System{% endblock %}
+{% block header_title %}Sales Agents{% endblock %}
+{% block content_title %}
+<i class="fas fa-user-tie me-2"></i>
+Sales Agents
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'sales_agent_register' %}" class="btn btn-golden">
+        <i class="fas fa-plus-circle me-1"></i> Add
+    </a>
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET.search %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
+        <i class="fas fa-filter me-1"></i> Filters
+       
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Filter Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-card-header .header-badge {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+    }
+
+    .table-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Table Modern */
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Avatar Styles */
+    .agent-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--golden-gradient);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+        text-transform: uppercase;
+        box-shadow: 0 3px 10px rgba(218, 165, 32, 0.3);
+    }
+
+    .agent-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .agent-name {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .agent-username {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.secondary:hover {
+        background: #6c757d;
+        border-color: #6c757d;
+        color: white;
+    }
+
+    /* Contact Details */
+    .contact-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .contact-detail i {
+        width: 16px;
+        color: #daa520;
+    }
+
+    .contact-detail:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Company Info */
+    .company-name {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+
+    .company-website {
+        font-size: 0.75rem;
+        color: #daa520;
+        text-decoration: none;
+    }
+
+    .company-website:hover {
+        text-decoration: underline;
+    }
+
+    /* Location Info */
+    .location-city {
+        font-size: 0.9rem;
+        color: #2c3e50;
+    }
+
+    .location-detail {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+
+    /* Date Info */
+    .date-joined {
+        font-size: 0.9rem;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+
+    .date-ago {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+        padding: 1rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        text-align: center;
+        padding: 3rem;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    .empty-state-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state-text {
+        color: #6c757d;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .table-card-body {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Filter Card - Modern Style -->
+    <div class="collapse {% if request.GET.search %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET.search %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Sales Agents
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-label">Search by name, email, or company</div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <input type="text" name="search" class="filter-input-modern" 
+                                   placeholder="Search agents..." value="{{ request.GET.search }}">
+                        </div>
+                        <div class="col-md-4">
+                            <div class="filter-actions">
+                                <button type="submit" class="btn btn-golden">
+                                    <i class="fas fa-search me-1"></i> Search
+                                </button>
+                                <a href="{% url 'sales_agent_list' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-redo me-1"></i> Clear
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Agents Table Card -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-user-tie me-2"></i>
+                Sales Agents List
+                <span class="badge bg-white text-dark ms-2">{{ total_agents }}</span>
+            </h6>
+        </div>
+        <div class="table-card-body">
+            {% if sales_agents %}
+                <div class="table-responsive">
+                    <table class="table-modern table">
+                        <thead>
+                            <tr>
+                                <th>Agent</th>
+                                <th>Contact</th>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Joined</th>
+                                <th>Status</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for agent in sales_agents %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="agent-avatar me-3">
+                                                {% if agent.first_name %}
+                                                    {{ agent.first_name.0|upper }}{{ agent.last_name.0|upper }}
+                                                {% else %}
+                                                    {{ agent.username.0|upper }}
+                                                {% endif %}
+                                            </div>
+                                            <div class="agent-info">
+                                                <span class="agent-name">{{ agent.get_full_name|default:agent.username }}</span>
+                                                <span class="agent-username">@{{ agent.username }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="contact-detail">
+                                            <i class="fas fa-envelope"></i>
+                                            <span>{{ agent.email }}</span>
+                                        </div>
+                                        <div class="contact-detail">
+                                            <i class="fas fa-phone"></i>
+                                            <span>{{ agent.contact|default:'Not provided' }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="company-name">{{ agent.company_name|default:'Not specified' }}</div>
+                                        {% if agent.company_website %}
+                                            <a href="{{ agent.company_website }}" target="_blank" class="company-website">
+                                                <i class="fas fa-external-link-alt me-1"></i>Website
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="location-city">{{ agent.city|default:'-' }}</div>
+                                        <div class="location-detail">{{ agent.state|default:'' }} {{ agent.country|default:'' }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="date-joined">{{ agent.date_joined|date:"M d, Y" }}</div>
+                                        <div class="date-ago">{{ agent.date_joined|timesince }} ago</div>
+                                    </td>
+                                    <td>
+                                        {% if agent.is_active %}
+                                            <span class="badge-modern success">
+                                                <i class="fas fa-check-circle me-1"></i>Active
+                                            </span>
+                                        {% else %}
+                                            <span class="badge-modern secondary">
+                                                <i class="fas fa-times-circle me-1"></i>Inactive
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons-group">
+                                            <a href="{% url 'sales_agent_detail' agent.pk %}" 
+                                               class="btn-icon-modern primary" 
+                                               title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% if perms.auth.change_user %}
+                                                <a href="{% url 'sales_agent_edit' agent.pk %}" 
+                                                   class="btn-icon-modern secondary" 
+                                                   title="Edit Agent">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination - Modern Style -->
+                {% if is_paginated %}
+                    <div class="pagination-modern">
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination justify-content-center">
+                                {% if page_obj.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page=1{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="First">
+                                            <i class="fas fa-angle-double-left"></i>
+                                        </a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Previous">
+                                            <i class="fas fa-angle-left"></i>
+                                        </a>
+                                    </li>
+                                {% endif %}
+
+                                {% for num in page_obj.paginator.page_range %}
+                                    {% if page_obj.number == num %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ num }}</span>
+                                        </li>
+                                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ num }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">{{ num }}</a>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if page_obj.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Next">
+                                            <i class="fas fa-angle-right"></i>
+                                        </a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Last">
+                                            <i class="fas fa-angle-double-right"></i>
+                                        </a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state-modern">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-user-tie"></i>
+                    </div>
+                    <div class="empty-state-title">No Sales Agents Found</div>
+                    <div class="empty-state-text">
+                        {% if request.GET.search %}
+                            No agents found matching your search criteria.
+                        {% else %}
+                            No sales agents have been registered yet.
+                        {% endif %}
+                    </div>
+                    <a href="{% url 'sales_agent_register' %}" class="btn-golden">
+                        <i class="fas fa-plus-circle me-2"></i>
+                        Register First Agent
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to table rows
+    const tableRows = document.querySelectorAll('.table-modern tbody tr');
+    tableRows.forEach((row, index) => {
+        row.style.animation = `fadeInUp 0.6s ease-out ${index * 0.05}s both`;
+    });
+});
+</script>
+{% endblock %}

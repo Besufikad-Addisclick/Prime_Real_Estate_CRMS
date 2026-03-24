@@ -284,13 +284,14 @@ def system_stats(request):
             context['pending_payment_requests'] = PaymentRequest.objects.filter(status='pending').count()
             context['overdue_payment_requests'] = PaymentRequest.objects.filter(status='overdue').count()
 
-            # Financial summary
+            # Financial summary using m² calculations
+            from django.db.models import Sum, F
             total_sales_value = ProjectUnit.objects.filter(status='sold').aggregate(
-                total=Sum('base_price'))['total'] or 0
+                total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
             context['total_sales_value'] = total_sales_value
 
             available_sales_value = ProjectUnit.objects.filter(status='available').aggregate(
-                total=Sum('base_price'))['total'] or 0
+                total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
             context['available_sales_value'] = available_sales_value
 
         except Exception as e:

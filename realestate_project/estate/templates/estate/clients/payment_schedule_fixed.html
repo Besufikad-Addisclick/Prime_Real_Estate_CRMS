@@ -1,0 +1,551 @@
+<!-- estate/templates/estate/clients/payment_schedule.html -->
+{% extends 'estate/base.html' %}
+{% load humanize %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Payment Schedule - EstatePro{% endblock %}
+{% block page_title %}Payment Schedule{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_payment_history' %}" class="btn btn-outline-success">
+        <i class="fas fa-history me-2"></i>History
+    </a>
+    <a href="{% url 'client_upcoming_payments' %}" class="btn btn-outline-warning">
+        <i class="fas fa-clock me-2"></i>Upcoming
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Modern Dashboard Styles - Matching Previous Templates */
+:root {
+    --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+    --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+    --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+    --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+    --sales-gradient: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+    --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+}
+
+body {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+}
+
+.dashboard-container {
+    padding: 2rem;
+}
+
+/* Modern Stat Cards */
+.stat-card-modern {
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+    position: relative;
+    height: 100%;
+    border: none;
+}
+
+.stat-card-modern:hover {
+    transform: translateY(-10px);
+    box-shadow: var(--card-hover-shadow);
+}
+
+.stat-card-modern::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+}
+
+.stat-card-modern.warning::before {
+    background: var(--orange-gradient);
+}
+
+.stat-card-modern.danger::before {
+    background: var(--red-gradient);
+}
+
+.stat-card-modern.info::before {
+    background: var(--info-gradient);
+}
+
+.stat-card-modern.primary::before {
+    background: var(--blue-gradient);
+}
+
+.stat-content {
+    padding: 1.5rem;
+    position: relative;
+    z-index: 1;
+}
+
+.stat-icon-modern {
+    width: 60px;
+    height: 60px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+    color: white;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.stat-icon-modern.golden {
+    background: var(--golden-gradient);
+}
+
+.stat-icon-modern.green {
+    background: var(--green-gradient);
+}
+
+.stat-icon-modern.blue {
+    background: var(--blue-gradient);
+}
+
+.stat-icon-modern.purple {
+    background: var(--purple-gradient);
+}
+
+.stat-icon-modern.orange {
+    background: var(--orange-gradient);
+}
+
+.stat-value-modern {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.25rem;
+    line-height: 1.2;
+}
+
+.stat-label-modern {
+    font-size: 0.75rem;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+.stat-change {
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-top: 0.5rem;
+}
+
+.stat-change.positive {
+    color: #11998e;
+}
+
+.stat-change.warning {
+    color: #f6c23e;
+}
+
+.stat-change.danger {
+    color: #e74a3b;
+}
+
+/* Filter Card - Modern Style */
+.filter-card-modern {
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 1.5rem;
+    border: none;
+}
+
+.filter-card-modern:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--card-hover-shadow);
+}
+
+.filter-card-header {
+    background: var(--golden-gradient);
+    color: white;
+    padding: 1rem 1.5rem;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.filter-card-header.collapsed i {
+    transform: rotate(-90deg);
+}
+
+.filter-card-body {
+    padding: 1.5rem;
+}
+
+.filter-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #6c757d;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.filter-select-modern, .filter-input-modern {
+    border-radius: 12px;
+    border: 2px solid #e9ecef;
+    padding: 0.6rem 1rem;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+    width: 100%;
+    background-color: white;
+}
+
+.filter-select-modern:focus, .filter-input-modern:focus {
+    border-color: #daa520;
+    box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+    outline: none;
+}
+
+.filter-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.filter-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-col-action {
+    display: flex;
+    align-items: flex-end;
+}
+
+/* Timeline Card - Modern Style */
+.timeline-card-modern {
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 1.5rem;
+    border: none;
+}
+
+.timeline-card-modern:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--card-hover-shadow);
+}
+
+.timeline-header {
+    background: var(--golden-gradient);
+    color: white;
+    padding: 1rem 1.5rem;
+    border: none;
+}
+
+.timeline-header h6 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.timeline-body {
+    padding: 1.5rem;
+}
+
+.payment-timeline-modern {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.payment-timeline-item-modern {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #f8f9fa !important;
+    border: 1px solid #dee2e6 !important;
+    margin-bottom: 1rem;
+    border-radius: 15px;
+    transition: all 0.3s ease;
+}
+
+.payment-timeline-item-modern.current {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%) !important;
+    border-color: #ffc107 !important;
+    box-shadow: 0 5px 15px rgba(255, 193, 7, 0.2);
+}
+
+.payment-timeline-item-modern.completed {
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%) !important;
+    border-color: #28a745 !important;
+}
+
+.payment-timeline-item-modern.upcoming {
+    background: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+}
+
+.payment-timeline-item-modern.overdue {
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%) !important;
+    border-color: #dc3545 !important;
+    box-shadow: 0 5px 15px rgba(220, 53, 69, 0.2);
+}
+
+.timeline-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1rem;
+    gap: 1rem;
+}
+
+.timeline-info {
+    flex: 1;
+}
+
+.timeline-info h6 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    color: #2c3e50;
+}
+
+.timeline-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.timeline-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.timeline-meta-item i {
+    color: #daa520;
+    font-size: 0.7rem;
+}
+
+.timeline-amount {
+    text-align: right;
+    flex: 1;
+}
+
+.amount-large {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.amount-large.success {
+    color: #1cc88a;
+}
+
+.amount-large.warning {
+    color: #f6c23e;
+}
+
+.amount-large.info {
+    color: #36b9cc;
+}
+
+.amount-large.danger {
+    color: #e74a3b;
+}
+
+.percentage-badge {
+    display: inline-block;
+    background: rgba(78, 115, 223, 0.1);
+    color: #4e73df;
+    padding: 0.2rem 0.4rem;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-top: 0.25rem;
+}
+
+.timeline-status {
+    margin-top: 0.5rem;
+}
+
+/* Empty State */
+.empty-state-modern {
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--card-shadow);
+    padding: 3rem;
+    text-align: center;
+}
+
+.empty-state-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    background: var(--golden-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    color: white;
+    font-size: 2rem;
+}
+
+/* Animations */
+.fade-in-up {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Print Styles */
+@media print {
+    .navbar, .page-actions, .btn-group, 
+    .btn, footer {
+        display: none !important;
+    }
+    
+    .timeline-card-modern {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+        break-inside: avoid;
+    }
+    
+    .payment-timeline-item-modern {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        background: #f8f9fa !important;
+        border: 1px solid #dee2e6 !important;
+        margin-bottom: 1rem;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Payment Schedule Timeline -->
+    <div class="timeline-card-modern fade-in-up">
+        <div class="timeline-header">
+            <h6>
+                <i class="fas fa-calendar-alt me-2"></i>
+                Payment Schedule Timeline
+            </h6>
+        </div>
+        <div class="timeline-body">
+            {% for schedule in payment_schedules %}
+                <div class="payment-timeline-item-modern 
+                    {% if schedule == current_schedule %}current{% endif %}
+                    {% if schedule.status == 'paid' or schedule.status == 'completed' %}completed{% endif %}
+                    {% if schedule.status == 'pending' or schedule.status == 'upcoming' %}upcoming{% endif %}
+                    {% if schedule.status == 'overdue' %}overdue{% endif %}">
+                    <div class="timeline-content">
+                        <div class="timeline-info">
+                            <h6>{{ schedule.description }}</h6>
+                            <div class="timeline-meta">
+                                <span class="timeline-meta-item">
+                                    <i class="fas fa-door-open"></i>
+                                    Unit {{ schedule.unit.unit_number }}
+                                </span>
+                                <span class="timeline-meta-item">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    Due {{ schedule.due_date|date:"M d, Y" }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="timeline-amount">
+                            <div class="amount-large {% if schedule.status == 'paid' or schedule.status == 'completed' %}success{% elif schedule == current_schedule %}warning{% else %}info{% endif %}">
+                                ETB {{ schedule.amount|floatformat:0|intcomma }}
+                                <div class="percentage-badge">
+                                    {{ schedule.percentage|floatformat:1 }}%
+                                </div>
+                            </div>
+                            <div class="timeline-status">
+                                {% if schedule.status == 'paid' or schedule.status == 'completed' %}
+                                    <span class="badge-modern success">
+                                        <i class="fas fa-check-circle me-1"></i>
+                                        Paid
+                                    </span>
+                                {% elif schedule == current_schedule %}
+                                    <span class="badge-modern warning">
+                                        <i class="fas fa-clock me-1"></i>
+                                        Current
+                                    </span>
+                                {% elif schedule.status == 'overdue' %}
+                                    <span class="badge-modern danger">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                        Overdue
+                                    </span>
+                                {% else %}
+                                    <span class="badge-modern info">
+                                        <i class="fas fa-hourglass-half me-1"></i>
+                                        Upcoming
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                <div class="text-center py-5">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-calendar-times"></i>
+                    </div>
+                    <h5>No Payment Schedule</h5>
+                    <p class="text-muted">No payment schedules have been set up for your units yet.</p>
+                </div>
+                {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add animation to timeline items
+    const timelineItems = document.querySelectorAll('.payment-timeline-item-modern');
+    timelineItems.forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(5px)';
+            this.style.backgroundColor = 'white';
+        });
+
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0)';
+            this.style.backgroundColor = '#f8f9fa';
+        });
+    });
+});
+</script>
+{% endblock %}

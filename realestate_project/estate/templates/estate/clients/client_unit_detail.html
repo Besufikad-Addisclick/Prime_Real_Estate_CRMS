@@ -16,13 +16,13 @@
 {% block page_actions %}
 <div class="btn-group" role="group">
     <a href="{% url 'client_units' %}" class="btn btn-outline-secondary animated-button">
-        <i class="fas fa-arrow-left me-1"></i> Back to My Units
+        <i class="fas fa-arrow-left me-1"></i> Back
     </a>
     <a href="{% url 'client_payment_history' %}?unit={{ unit.id }}" class="btn btn-info animated-button">
         <i class="fas fa-money-bill-wave me-1"></i> Payment History
     </a>
     <button type="button" class="btn btn-golden animated-button" onclick="printUnitDetails()">
-        <i class="fas fa-print me-1"></i> Print Details
+        <i class="fas fa-print me-1"></i> Print
     </button>
 </div>
 {% endblock %}
@@ -248,100 +248,120 @@
             </div>
 
             <!-- Financial Information -->
-            <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.4s;">
-                <div class="card-header bg-light">
-                    <h6 class="mb-0"><i class="fas fa-chart-line me-2 text-golden"></i>Financial Information</h6>
+<!-- Financial Information -->
+<div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.4s;">
+    <div class="card-header bg-light">
+        <h6 class="mb-0"><i class="fas fa-chart-line me-2 text-golden"></i>Financial Information</h6>
+    </div>
+    <div class="card-body">
+        <!-- Price Display -->
+        <div class="text-center mb-4">
+            <h3 class="text-golden mb-2 price-display">ETB {{ unit.base_price|floatformat:0|add_commas }}</h3>
+            <div class="text-muted">
+                <small>
+                    ETB {{ price_per_m2|floatformat:2|add_commas }}/m² •
+                    {{ unit_area_m2|floatformat:0 }} m²
+                </small>
+            </div>
+        </div>
+
+        <!-- Payment Progress -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between mb-2">
+                <h6 class="text-golden">Payment Progress</h6>
+                <h6 class="text-golden">{{ payment_progress|floatformat:1 }}%</h6>
+            </div>
+            <div class="progress" style="height: 20px; border-radius: 10px;">
+                <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar"
+                     style="width: {{ payment_progress }}%; border-radius: 10px;">
+                    {{ payment_progress|floatformat:1 }}%
                 </div>
-                <div class="card-body">
-                    <!-- Price Display -->
-                    <div class="text-center mb-4">
-                        <h3 class="text-golden mb-2 price-display">ETB {{ unit.base_price|floatformat:0|add_commas }}</h3>
-                        <p class="text-muted small mb-4">Total Unit Price</p>
+            </div>
+            <div class="row mt-3 text-center">
+                <div class="col-4">
+                    <div class="p-3">
+                        <div class="text-primary mb-1">
+                            <i class="fas fa-tag fa-2x"></i>
+                        </div>
+                        <h5 class="mb-1">ETB {{ unit.base_price|floatformat:0|add_commas }}</h5>
+                        <small class="text-muted">Total Price</small>
                     </div>
-
-                    <!-- Payment Progress -->
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between mb-2">
-                            <h6 class="text-golden">Payment Progress</h6>
-                            <h6 class="text-golden">{{ payment_progress|floatformat:1 }}%</h6>
+                </div>
+                <div class="col-4">
+                    <div class="p-3">
+                        <div class="text-success mb-1">
+                            <i class="fas fa-money-bill-wave fa-2x"></i>
                         </div>
-                        <div class="progress" style="height: 20px; border-radius: 10px;">
-                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar"
-                                 style="width: {{ payment_progress }}%; border-radius: 10px;">
-                                {{ payment_progress|floatformat:1 }}%
-                            </div>
-                        </div>
-                        <div class="row mt-3 text-center">
-                            <div class="col-4">
-                                <div class="p-3">
-                                    <div class="text-primary mb-1">
-                                        <i class="fas fa-tag fa-2x"></i>
-                                    </div>
-                                    <h5 class="mb-1">ETB {{ unit.base_price|floatformat:0|add_commas }}</h5>
-                                    <small class="text-muted">Total Price</small>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="p-3">
-                                    <div class="text-success mb-1">
-                                        <i class="fas fa-money-bill-wave fa-2x"></i>
-                                    </div>
-                                    <h5 class="mb-1">ETB {{ unit.total_paid|floatformat:0|add_commas }}</h5>
-                                    <small class="text-muted">Total Paid</small>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="p-3">
-                                    <div class="text-warning mb-1">
-                                        <i class="fas fa-balance-scale fa-2x"></i>
-                                    </div>
-                                    <h5 class="mb-1">ETB {{ unit.balance_due|floatformat:0|add_commas }}</h5>
-                                    <small class="text-muted">Balance Due</small>
-                                </div>
-                            </div>
-                        </div>
+                        <h5 class="mb-1">ETB {{ unit.total_paid|floatformat:0|add_commas }}</h5>
+                        <small class="text-muted">Total Paid</small>
                     </div>
-
-                    <!-- Price Breakdown -->
-                    <div class="mb-4">
-                        <h6 class="border-bottom pb-2 mb-3">Price Breakdown</h6>
-                        <table class="table table-sm table-borderless price-table">
-                            <tr>
-                                <td>Price per m²:</td>
-                                <td class="text-end">ETB {{ price_per_sqm|floatformat:2|add_commas }}</td>
-                            </tr>
-                            <tr>
-                                <td>Unit Area:</td>
-                                <td class="text-end">{{ unit.unit_area_sqft|floatformat:0 }} m² ({{ unit_area_sqm|floatformat:0 }} m²)</td>
-                            </tr>
-                            {% if unit.payment_plan %}
-                            <tr class="border-top">
-                                <td><strong>Payment Plan:</strong></td>
-                                <td class="text-end"><strong>{{ unit.payment_plan.name }} ({{ unit.payment_plan.get_percentage_display }})</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Advance Amount:</td>
-                                <td class="text-end">ETB {{ unit.advance_payment|floatformat:0|add_commas }}</td>
-                            </tr>
-                            <tr>
-                                <td>Advance Status:</td>
-                                <td class="text-end">
-                                    <span class="badge {% if unit.advance_paid %}bg-success{% else %}bg-warning{% endif %}">
-                                        {% if unit.advance_paid %}Paid{% else %}Pending{% endif %}
-                                    </span>
-                                </td>
-                            </tr>
-                            {% if unit.advance_payment_date %}
-                            <tr>
-                                <td>Paid on:</td>
-                                <td class="text-end">{{ unit.advance_payment_date|date:"M d, Y" }}</td>
-                            </tr>
-                            {% endif %}
-                            {% endif %}
-                        </table>
+                </div>
+                <div class="col-4">
+                    <div class="p-3">
+                        <div class="text-warning mb-1">
+                            <i class="fas fa-balance-scale fa-2x"></i>
+                        </div>
+                        <h5 class="mb-1">ETB {{ unit.balance_due|floatformat:0|add_commas }}</h5>
+                        <small class="text-muted">Balance Due</small>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="mb-4">
+            <h6 class="border-bottom pb-2 mb-3">Price Breakdown</h6>
+            <table class="table table-sm table-borderless price-table">
+                <tr>
+                    <td>Price per m²:</td>
+                    <td class="text-end">ETB {{ price_per_m2|floatformat:2|add_commas }}</td>
+                </tr>
+                <tr>
+                    <td>Unit Area:</td>
+                    <td class="text-end">{{ unit_area_m2|floatformat:2 }} m²</td>
+                </tr>
+                <tr class="border-top">
+                    <td><strong>Calculated Total:</strong></td>
+                    <td class="text-end">
+                        <strong class="text-golden">
+                            ETB {{ unit_area_m2|multiply:price_per_m2|floatformat:2|add_commas }}
+                        </strong>
+                    </td>
+                </tr>
+                <tr class="border-top">
+                    <td colspan="2" class="text-muted small pt-2">
+                        <i class="fas fa-info-circle me-1"></i>
+                        {{ unit_area_m2|floatformat:2 }} m² × ETB {{ price_per_m2|floatformat:2 }}/m²
+                    </td>
+                </tr>
+                {% if unit.payment_plan %}
+                <tr class="border-top">
+                    <td><strong>Payment Plan:</strong></td>
+                    <td class="text-end"><strong>{{ unit.payment_plan.name }} ({{ unit.payment_plan.get_percentage_display }})</strong></td>
+                </tr>
+                <tr>
+                    <td>Advance Amount:</td>
+                    <td class="text-end">ETB {{ unit.advance_payment|floatformat:0|add_commas }}</td>
+                </tr>
+                <tr>
+                    <td>Advance Status:</td>
+                    <td class="text-end">
+                        <span class="badge {% if unit.advance_paid %}bg-success{% else %}bg-warning{% endif %}">
+                            {% if unit.advance_paid %}Paid{% else %}Pending{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% if unit.advance_payment_date %}
+                <tr>
+                    <td>Paid on:</td>
+                    <td class="text-end">{{ unit.advance_payment_date|date:"M d, Y" }}</td>
+                </tr>
+                {% endif %}
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
 
             <!-- Room Configuration -->
             <div class="card mb-4 animated-card slide-in-left" style="animation-delay: 0.5s;">
@@ -524,132 +544,146 @@
         <!-- Right Column: Pricing & Actions -->
         <div class="col-lg-4">
             <!-- Summary Card -->
-            <div class="card mb-4 sticky-top animated-card slide-in-right" style="animation-delay: 0.3s; top: 20px;">
-                <div class="card-header bg-golden text-white">
-                    <h5 class="mb-0"><i class="fas fa-tag me-2"></i>Quick Summary</h5>
+<!-- Summary Card -->
+<div class="card mb-4 sticky-top animated-card slide-in-right" style="animation-delay: 0.3s; top: 20px;">
+    <div class="card-header bg-golden text-white">
+        <h5 class="mb-0"><i class="fas fa-tag me-2"></i>Quick Summary</h5>
+    </div>
+    <div class="card-body">
+        <!-- Total Price -->
+        <div class="text-center mb-4 price-header">
+            <h3 class="text-golden mb-1 price-display">ETB {{ unit.base_price|floatformat:0|add_commas }}</h3>
+            <div class="text-muted">
+                <small>
+                    ETB {{ price_per_m2|floatformat:2|add_commas }}/m² •
+                    {{ unit_area_m2|floatformat:0 }} m²
+                </small>
+            </div>
+        </div>
+
+        <!-- Unit Quick Info -->
+        <div class="mb-4">
+            <div class="row text-center">
+                <div class="col-6 mb-3">
+                    <div class="p-2">
+                        <i class="fas fa-arrows-alt h4 text-primary mb-2"></i>
+                        <div class="h5 mb-0">{{ unit_area_m2|floatformat:0 }}</div>
+                        <small class="text-muted">Area (m²)</small>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <!-- Total Price -->
-                    <div class="text-center mb-4 price-header">
-                        <h3 class="text-golden mb-1 price-display">ETB {{ unit.base_price|floatformat:0|add_commas }}</h3>
-                        <p class="text-muted small mb-0">Total Unit Price</p>
+                <div class="col-6 mb-3">
+                    <div class="p-2">
+                        <i class="fas fa-home h4 text-info mb-2"></i>
+                        <div class="h5 mb-0">{{ unit.total_rooms }}</div>
+                        <small class="text-muted">Total Rooms</small>
                     </div>
-
-                    <!-- Unit Quick Info -->
-                    <div class="mb-4">
-                        <div class="row text-center">
-                            <div class="col-6 mb-3">
-                                <div class="p-2">
-                                    <i class="fas fa-arrows-alt h4 text-primary mb-2"></i>
-                                    <div class="h5 mb-0">{{ unit.unit_area_sqft|floatformat:0 }}</div>
-                                    <small class="text-muted">Area (m²)</small>
-                                </div>
-                            </div>
-                            <div class="col-6 mb-3">
-                                <div class="p-2">
-                                    <i class="fas fa-home h4 text-info mb-2"></i>
-                                    <div class="h5 mb-0">{{ unit.total_rooms }}</div>
-                                    <small class="text-muted">Total Rooms</small>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="p-2">
-                                    <i class="fas fa-building h4 text-success mb-2"></i>
-                                    <div class="h5 mb-0">Floor {{ unit.floor_number }}</div>
-                                    <small class="text-muted">Floor Number</small>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="p-2">
-                                    <i class="fas fa-camera h4 text-warning mb-2"></i>
-                                    <div class="h5 mb-0">{{ total_media_count }}</div>
-                                    <small class="text-muted">Media Items</small>
-                                </div>
-                            </div>
-                        </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2">
+                        <i class="fas fa-building h4 text-success mb-2"></i>
+                        <div class="h5 mb-0">Floor {{ unit.floor_number }}</div>
+                        <small class="text-muted">Floor Number</small>
                     </div>
-
-                    <!-- Payment Information -->
-                    <div class="mb-4">
-                        <h6 class="border-bottom pb-2 mb-3">Payment Status</h6>
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>Paid:</span>
-                            <strong class="text-success">ETB {{ unit.total_paid|floatformat:0|add_commas }}</strong>
-                        </div>
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>Balance:</span>
-                            <strong class="text-warning">ETB {{ unit.balance_due|floatformat:0|add_commas }}</strong>
-                        </div>
-                        <div class="d-flex justify-content-between mb-3">
-                            <span>Progress:</span>
-                            <strong class="text-golden">{{ payment_progress|floatformat:1 }}%</strong>
-                        </div>
-                        {% if upcoming_payments %}
-                        <div class="alert alert-info animated-alert">
-                            <div class="d-flex align-items-start">
-                                <i class="fas fa-calendar-alt me-2 mt-1"></i>
-                                <div>
-                                    <strong>Next Payment Due</strong>
-                                    <p class="mb-0 small">
-                                        ETB {{ upcoming_payments.0.amount|floatformat:0|add_commas }} on {{ upcoming_payments.0.due_date|date:"M d, Y" }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- Quick Actions -->
-                    <div class="mb-3 fade-in-element" style="animation-delay: 0.5s;">
-                        <h6 class="border-bottom pb-2 mb-3">Quick Actions</h6>
-                        <div class="d-grid gap-2">
-                            <a href="{% url 'client_payment_history' %}?unit={{ unit.id }}"
-                               class="btn btn-info btn-lg animated-button action-button">
-                                <i class="fas fa-money-bill-wave me-2"></i> Payment History
-                            </a>
-                            <a href="{% url 'client_payment_schedule' %}?unit={{ unit.id }}"
-                               class="btn btn-primary animated-button action-button">
-                                <i class="fas fa-calendar-alt me-2"></i> Payment Schedule
-                            </a>
-                            <button class="btn btn-success animated-button action-button" onclick="downloadUnitCertificate()">
-                                <i class="fas fa-download me-2"></i> Download Certificate
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary animated-button action-button"
-                                    onclick="printUnitDetails()">
-                                <i class="fas fa-print me-2"></i> Print Details
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Contact Information -->
-                    <div class="mt-4 pt-3 border-top fade-in-element" style="animation-delay: 0.7s;">
-                        <h6 class="mb-2">Need Help?</h6>
-                        <p class="small text-muted mb-2">
-                            Contact our support team for assistance with your unit.
-                        </p>
-                        <div class="small contact-info">
-                            <div class="mb-1 contact-item">
-                                <i class="fas fa-phone text-success me-2"></i>
-                                Support: +251 900 000 000
-                            </div>
-                            <div class="mb-1 contact-item">
-                                <i class="fas fa-envelope text-primary me-2"></i>
-                                Email: support@estatepro.com
-                            </div>
-                            {% if unit.manager_email %}
-                            <div class="mb-1 contact-item">
-                                <i class="fas fa-user-tie text-info me-2"></i>
-                                Manager: <a href="mailto:{{ unit.manager_email }}">{{ unit.manager_email }}</a>
-                            </div>
-                            {% endif %}
-                            <div class="contact-item">
-                                <i class="fas fa-clock text-warning me-2"></i>
-                                Hours: Mon-Fri 9:00 AM - 6:00 PM
-                            </div>
-                        </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2">
+                        <i class="fas fa-camera h4 text-warning mb-2"></i>
+                        <div class="h5 mb-0">{{ total_media_count }}</div>
+                        <small class="text-muted">Media Items</small>
                     </div>
                 </div>
             </div>
+            <!-- Price Calculation Summary -->
+            <div class="text-center mt-2 p-2 bg-light rounded">
+                <small class="text-muted">
+                    <i class="fas fa-calculator me-1"></i>
+                    {{ unit_area_m2|floatformat:2 }} m² × ETB {{ price_per_m2|floatformat:2 }} = 
+                    <strong class="text-golden">ETB {{ unit_area_m2|multiply:price_per_m2|floatformat:0|add_commas }}</strong>
+                </small>
+            </div>
+        </div>
+
+        <!-- Payment Information -->
+        <div class="mb-4">
+            <h6 class="border-bottom pb-2 mb-3">Payment Status</h6>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Paid:</span>
+                <strong class="text-success">ETB {{ unit.total_paid|floatformat:0|add_commas }}</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Balance:</span>
+                <strong class="text-warning">ETB {{ unit.balance_due|floatformat:0|add_commas }}</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+                <span>Progress:</span>
+                <strong class="text-golden">{{ payment_progress|floatformat:1 }}%</strong>
+            </div>
+            {% if upcoming_payments %}
+            <div class="alert alert-info animated-alert">
+                <div class="d-flex align-items-start">
+                    <i class="fas fa-calendar-alt me-2 mt-1"></i>
+                    <div>
+                        <strong>Next Payment Due</strong>
+                        <p class="mb-0 small">
+                            ETB {{ upcoming_payments.0.amount|floatformat:0|add_commas }} on {{ upcoming_payments.0.due_date|date:"M d, Y" }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mb-3 fade-in-element" style="animation-delay: 0.5s;">
+            <h6 class="border-bottom pb-2 mb-3">Quick Actions</h6>
+            <div class="d-grid gap-2">
+                <a href="{% url 'client_payment_history' %}?unit={{ unit.id }}"
+                   class="btn btn-info btn-lg animated-button action-button">
+                    <i class="fas fa-money-bill-wave me-2"></i> Payment History
+                </a>
+                <a href="{% url 'client_payment_schedule' %}?unit={{ unit.id }}"
+                   class="btn btn-primary animated-button action-button">
+                    <i class="fas fa-calendar-alt me-2"></i> Payment Schedule
+                </a>
+                <button class="btn btn-success animated-button action-button" onclick="downloadUnitCertificate()">
+                    <i class="fas fa-download me-2"></i> Download Certificate
+                </button>
+                <button type="button" class="btn btn-outline-secondary animated-button action-button"
+                        onclick="printUnitDetails()">
+                    <i class="fas fa-print me-2"></i> Print Details
+                </button>
+            </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="mt-4 pt-3 border-top fade-in-element" style="animation-delay: 0.7s;">
+            <h6 class="mb-2">Need Help?</h6>
+            <p class="small text-muted mb-2">
+                Contact our support team for assistance with your unit.
+            </p>
+            <div class="small contact-info">
+                <div class="mb-1 contact-item">
+                    <i class="fas fa-phone text-success me-2"></i>
+                    Support: +251 900 000 000
+                </div>
+                <div class="mb-1 contact-item">
+                    <i class="fas fa-envelope text-primary me-2"></i>
+                    Email: support@estatepro.com
+                </div>
+                {% if unit.manager_email %}
+                <div class="mb-1 contact-item">
+                    <i class="fas fa-user-tie text-info me-2"></i>
+                    Manager: <a href="mailto:{{ unit.manager_email }}">{{ unit.manager_email }}</a>
+                </div>
+                {% endif %}
+                <div class="contact-item">
+                    <i class="fas fa-clock text-warning me-2"></i>
+                    Hours: Mon-Fri 9:00 AM - 6:00 PM
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
             <!-- Project Information -->
             <div class="card mb-4 animated-card slide-in-right" style="animation-delay: 0.5s;">

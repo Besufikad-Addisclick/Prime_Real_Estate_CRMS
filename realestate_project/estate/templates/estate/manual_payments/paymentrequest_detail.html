@@ -4,40 +4,41 @@
 {% load humanize %}
 
 {% block title %}Payment Request {{ payment_request.reference_number }}{% endblock %}
-{% block page_title %}Payment Request {{ payment_request.reference_number }}{% endblock %}
+{% block header_title %}Payment Requests{% endblock %}
+{% block content_title %}Payment Request {{ payment_request.reference_number }}{% endblock %}
 {% block page_subtitle %}{{ payment_request.title }}{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <a href="{% url 'manual_payment_request_list' %}" class="btn btn-outline-secondary">
-        <i class="fas fa-arrow-left me-1"></i> Back to List
+    <a href="{% url 'manual_payment_request_list' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back
     </a>
 
     {% if perms.estate.can_manage_manual_payments and payment_request.status == 'draft' %}
-    <a href="{% url 'manual_payment_request_update' payment_request.pk %}" class="btn btn-warning">
+    <a href="{% url 'manual_payment_request_update' payment_request.pk %}" class="btn btn-outline-golden">
         <i class="fas fa-edit me-1"></i> Edit
     </a>
     {% endif %}
 
     {% if perms.estate.can_send_payment_requests and payment_request.status == 'draft' %}
-    <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#sendModal">
-        <i class="fas fa-paper-plane me-1"></i> Send to Client
+    <button type="button" class="btn btn-golden" data-bs-toggle="modal" data-bs-target="#sendModal">
+        <i class="fas fa-paper-plane me-1"></i> Send
     </button>
     {% elif perms.estate.can_send_payment_requests and payment_request.status in 'sent,pending' %}
-    <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#resendModal">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="modal" data-bs-target="#resendModal">
         <i class="fas fa-redo me-1"></i> Send Again
     </button>
     {% endif %}
 
     {% if perms.estate.can_mark_payments_collected and payment_request.status in 'sent,pending,partially_paid' %}
-    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#collectModal">
-        <i class="fas fa-money-bill-wave me-1"></i> Mark as Collected
+    <button type="button" class="btn btn-golden" data-bs-toggle="modal" data-bs-target="#collectModal">
+        <i class="fas fa-money-bill-wave me-1"></i> Collect
     </button>
     {% endif %}
 
     {% if perms.estate.can_manage_manual_payments and payment_request.status == 'draft' %}
     <a href="{% url 'manual_payment_request_delete' payment_request.pk %}"
-       class="btn btn-danger"
+       class="btn btn-outline-golden"
        onclick="return confirm('Are you sure you want to delete this payment request?')">
         <i class="fas fa-trash me-1"></i> Delete
     </a>
@@ -45,450 +46,1247 @@
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Section Cards */
+    .section-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .section-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .section-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .section-card-header i {
+        margin-right: 0.5rem;
+    }
+
+    .section-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Info Table */
+    .info-table {
+        width: 100%;
+    }
+
+    .info-table tr {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .info-table tr:last-child {
+        border-bottom: none;
+    }
+
+    .info-table th {
+        width: 40%;
+        padding: 0.75rem 0;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-table td {
+        padding: 0.75rem 0;
+        color: #2c3e50;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Amount Cards */
+    .amount-card-modern {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 1px solid #e9ecef;
+        height: 100%;
+    }
+
+    .amount-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(218, 165, 32, 0.15);
+        border-color: #daa520;
+    }
+
+    .amount-card-modern.golden {
+        background: linear-gradient(135deg, rgba(218, 165, 32, 0.1) 0%, rgba(218, 165, 32, 0.05) 100%);
+    }
+
+    .amount-card-modern.success {
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.1) 0%, rgba(28, 200, 138, 0.05) 100%);
+    }
+
+    .amount-card-modern.danger {
+        background: linear-gradient(135deg, rgba(231, 74, 59, 0.1) 0%, rgba(231, 74, 59, 0.05) 100%);
+    }
+
+    .amount-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .amount-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .amount-value.golden { color: #daa520; }
+    .amount-value.success { color: #1cc88a; }
+    .amount-value.danger { color: #e74a3b; }
+
+    /* Progress Bar Modern */
+    .progress-modern {
+        height: 20px;
+        background: #e9ecef;
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+    }
+
+    .progress-segment {
+        height: 100%;
+        transition: width 0.6s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .progress-segment.success {
+        background: var(--green-gradient);
+    }
+
+    .progress-segment.warning {
+        background: var(--yellow-gradient);
+    }
+
+    /* Percentage Circle */
+    .percentage-circle {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        border: 3px solid #daa520;
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.2);
+    }
+
+    .percentage-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    /* Timeline Modern */
+    .timeline-modern {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .timeline-modern::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, #daa520, #e9ecef);
+    }
+
+    .timeline-item-modern {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .timeline-item-modern:last-child {
+        margin-bottom: 0;
+    }
+
+    .timeline-marker-modern {
+        position: absolute;
+        left: -30px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px #e9ecef;
+    }
+
+    .timeline-marker-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .timeline-marker-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .timeline-marker-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .timeline-marker-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .timeline-marker-modern.secondary {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    }
+
+    .timeline-marker-modern i {
+        font-size: 0.8rem;
+    }
+
+    .timeline-content-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 1rem;
+        transition: all 0.3s ease;
+        margin-left: 0.5rem;
+    }
+
+    .timeline-content-modern:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.1);
+    }
+
+    .timeline-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .timeline-date {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .timeline-user {
+        font-size: 0.75rem;
+        color: #daa520;
+    }
+
+    /* Client/Unit Cards */
+    .info-card-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 16px;
+        padding: 1.25rem;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .info-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(218, 165, 32, 0.15);
+    }
+
+    .info-card-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .info-card-title i {
+        color: #daa520;
+        margin-right: 0.5rem;
+    }
+
+    .info-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .info-detail i {
+        width: 20px;
+        color: #daa520;
+    }
+
+    .info-detail:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Table Modern */
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Quick Actions Card */
+    .quick-actions-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        margin-bottom: 1.5rem;
+    }
+
+    .quick-actions-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+    }
+
+    .quick-actions-body {
+        padding: 1.5rem;
+    }
+
+    .action-button {
+        display: block;
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        text-align: center;
+        margin-bottom: 0.5rem;
+        border: none;
+    }
+
+    .action-button:last-child {
+        margin-bottom: 0;
+    }
+
+    .action-button.warning {
+        background: var(--yellow-gradient);
+        color: white;
+    }
+
+    .action-button.warning:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(246, 194, 62, 0.3);
+    }
+
+    .action-button.info {
+        background: var(--info-gradient);
+        color: white;
+    }
+
+    .action-button.info:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(54, 185, 204, 0.3);
+    }
+
+    .action-button.success {
+        background: var(--green-gradient);
+        color: white;
+    }
+
+    .action-button.success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(28, 200, 138, 0.3);
+    }
+
+    .action-button.danger {
+        background: var(--red-gradient);
+        color: white;
+    }
+
+    .action-button.danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(231, 74, 59, 0.3);
+    }
+
+    .action-button.secondary {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+        color: white;
+    }
+
+    .action-button.secondary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
+    }
+
+    /* Dropdown Button */
+    .dropdown-button {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .dropdown-button:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .dropdown-menu-modern {
+        border: none;
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+        padding: 0.5rem;
+    }
+
+    .dropdown-item-modern {
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        transition: all 0.2s ease;
+    }
+
+    .dropdown-item-modern:hover {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Receipt Card */
+    .receipt-card-modern {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+
+    .receipt-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(218, 165, 32, 0.15);
+    }
+
+    .receipt-image {
+        width: 100%;
+        max-height: 200px;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .receipt-card-modern:hover .receipt-image {
+        transform: scale(1.05);
+    }
+
+    /* Notes Card */
+    .notes-card-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 16px;
+        padding: 1.25rem;
+        transition: all 0.3s ease;
+    }
+
+    .notes-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(218, 165, 32, 0.15);
+    }
+
+    .notes-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .notes-title i {
+        color: #daa520;
+        margin-right: 0.5rem;
+    }
+
+    /* Alert Modern */
+    .alert-modern {
+        border-radius: 16px;
+        border: none;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        animation: slideDown 0.3s ease;
+    }
+
+    .alert-modern.alert-info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+        border-left: 4px solid #36b9cc;
+    }
+
+    .alert-modern.alert-warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+        border-left: 4px solid #f6c23e;
+    }
+
+    .alert-modern.alert-success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+        border-left: 4px solid #1cc88a;
+    }
+
+    .alert-modern.alert-danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+        border-left: 4px solid #e74a3b;
+    }
+
+    .alert-modern i {
+        font-size: 1.1rem;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Modal Styles */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        color: white;
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-header-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .modal-header-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .modal-header-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .modal-header-modern .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Form Elements */
+    .form-label-modern {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .form-label-modern .required {
+        color: #e74a3b;
+    }
+
+    .form-control-modern, .form-select-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .form-control-modern:focus, .form-select-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .amount-value {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Notification Messages -->
-<!-- {% if messages %}
-<div class="row">
-    <div class="col-12">
-        {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-            <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'warning' %}exclamation-triangle{% elif message.tags == 'error' %}times-circle{% else %}info-circle{% endif %} me-2"></i>
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-        {% endfor %}
-    </div>
-</div>
-{% endif %} -->
-
-<!-- Email Notification Status -->
-{% if payment_request.status in 'sent,pending' and payment_request.email_sent %}
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="alert alert-info">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <i class="fas fa-envelope me-2"></i>
-                    <strong>Email Sent:</strong>
-                    {% if payment_request.email_sent_date %}
-                    This payment request was sent to the client on {{ payment_request.email_sent_date|date:"M d, Y H:i" }}
-                    {% else %}
-                    This payment request has been sent to the client.
-                    {% endif %}
-                </div>
-                {% if perms.estate.can_send_payment_requests %}
-                <div>
-                    <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#resendModal">
-                        <i class="fas fa-redo me-1"></i> Resend
-                    </button>
-                </div>
+<div class="dashboard-container">
+    <!-- Email Notification Status -->
+    {% if payment_request.status in 'sent,pending' and payment_request.email_sent %}
+    <div class="alert-modern alert-info fade-in-up">
+        <i class="fas fa-envelope"></i>
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <span>
+                <strong>Email Sent:</strong>
+                {% if payment_request.email_sent_date %}
+                This payment request was sent to the client on {{ payment_request.email_sent_date|date:"M d, Y H:i" }}
+                {% else %}
+                This payment request has been sent to the client.
                 {% endif %}
-            </div>
+            </span>
+            {% if perms.estate.can_send_payment_requests %}
+            <button type="button" class="btn-outline-golden" style="padding: 0.3rem 1rem; font-size: 0.8rem;" data-bs-toggle="modal" data-bs-target="#resendModal">
+                <i class="fas fa-redo me-1"></i> Resend
+            </button>
+            {% endif %}
         </div>
     </div>
-</div>
-{% endif %}
+    {% endif %}
 
-<div class="row">
-    <!-- Left Column - Payment Details -->
-    <div class="col-lg-8">
-        <!-- Payment Header -->
-        <div class="card mb-4">
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-8">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <h4>{{ payment_request.title }}</h4>
-                                <p class="text-muted mb-1">{{ payment_request.description|default:"No description" }}</p>
+    <div class="row">
+        <!-- Left Column - Payment Details -->
+        <div class="col-lg-8">
+            <!-- Payment Header -->
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h4>{{ payment_request.title }}</h4>
+                                    <p class="text-muted mb-1">{{ payment_request.description|default:"No description" }}</p>
 
-                                <div class="mb-2">
-                                    <span class="badge bg-{% if payment_request.status == 'paid' %}success{% elif payment_request.status == 'pending' %}warning{% elif payment_request.status == 'overdue' %}danger{% elif payment_request.status == 'draft' %}secondary{% elif payment_request.status == 'sent' %}info{% else %}light{% endif %} me-2">
-                                        {{ payment_request.get_status_display }}
+                                    <div class="mb-2">
+                                        <span class="badge-modern {% if payment_request.status == 'paid' %}success{% elif payment_request.status == 'pending' %}warning{% elif payment_request.status == 'overdue' %}danger{% elif payment_request.status == 'draft' %}secondary{% elif payment_request.status == 'sent' %}info{% else %}primary{% endif %} me-2">
+                                            <i class="fas fa-{% if payment_request.status == 'paid' %}check-circle{% elif payment_request.status == 'pending' %}clock{% elif payment_request.status == 'overdue' %}exclamation-circle{% elif payment_request.status == 'draft' %}file{% elif payment_request.status == 'sent' %}paper-plane{% else %}circle{% endif %} me-1"></i>
+                                            {{ payment_request.get_status_display }}
+                                        </span>
+                                        <span class="badge-modern primary me-2">
+                                            <i class="fas fa-credit-card me-1"></i>
+                                            {{ payment_request.get_payment_type_display }}
+                                        </span>
+                                        {% if payment_request.is_advance_payment %}
+                                        <span class="badge-modern golden">Advance Payment</span>
+                                        {% endif %}
+                                        {% if payment_request.is_overdue %}
+                                        <span class="badge-modern danger">Overdue</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Reference -->
+                                <div class="text-end">
+                                    <h5 class="text-golden mb-1">{{ payment_request.reference_number }}</h5>
+                                    <small class="text-muted">Reference Number</small>
+                                </div>
+                            </div>
+
+                            <!-- Payment Amount -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <div class="amount-card-modern golden">
+                                        <div class="amount-label">Total Amount</div>
+                                        <div class="amount-value golden">ETB {{ payment_request.amount|floatformat:2|intcomma }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="amount-card-modern success">
+                                        <div class="amount-label">Amount Paid</div>
+                                        <div class="amount-value success">ETB {{ payment_request.amount_paid|floatformat:2|intcomma }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="amount-card-modern danger">
+                                        <div class="amount-label">Outstanding</div>
+                                        <div class="amount-value danger">ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Payment Progress</span>
+                                    <span class="badge-modern {% if payment_request.amount_paid >= payment_request.amount %}success{% else %}warning{% endif %}">
+                                        {% if payment_request.amount > 0 %}
+                                        {{ payment_request.amount_paid|divide:payment_request.amount|multiply:100|floatformat:1 }}%
+                                        {% else %}
+                                        0%
+                                        {% endif %}
                                     </span>
-                                    <span class="badge bg-primary me-2">
-                                        {{ payment_request.get_payment_type_display }}
-                                    </span>
-                                    {% if payment_request.is_advance_payment %}
-                                    <span class="badge bg-golden">Advance Payment</span>
-                                    {% endif %}
-                                    {% if payment_request.is_overdue %}
-                                    <span class="badge bg-danger">Overdue</span>
-                                    {% endif %}
                                 </div>
-                            </div>
-
-                            <!-- Reference -->
-                            <div class="text-end">
-                                <h5 class="text-golden mb-1">{{ payment_request.reference_number }}</h5>
-                                <small class="text-muted">Reference Number</small>
-                            </div>
-                        </div>
-
-                        <!-- Payment Amount -->
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <div class="border rounded p-3 text-center">
-                                    <h6 class="mb-1">Total Amount</h6>
-                                    <h4 class="text-golden">ETB {{ payment_request.amount|floatformat:2|intcomma }}</h4>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="border rounded p-3 text-center">
-                                    <h6 class="mb-1">Amount Paid</h6>
-                                    <h4 class="text-success">ETB {{ payment_request.amount_paid|floatformat:2|intcomma }}</h4>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="border rounded p-3 text-center">
-                                    <h6 class="mb-1">Outstanding</h6>
-                                    <h4 class="{% if payment_request.outstanding_amount > 0 %}text-danger{% else %}text-info{% endif %}">
-                                        ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}
-                                    </h4>
+                                <div class="progress-modern">
+                                    {% with progress=payment_request.amount_paid|divide:payment_request.amount|multiply:100 %}
+                                    <div class="progress-segment success" style="width: {{ progress }}%">
+                                        {% if progress > 15 %}Paid{% endif %}
+                                    </div>
+                                    <div class="progress-segment warning" style="width: {{ 100|subtract:progress }}%">
+                                        {% if progress < 85 %}Due{% endif %}
+                                    </div>
+                                    {% endwith %}
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Progress Bar -->
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span>Payment Progress</span>
-                                <span class="fw-bold">
-                                    {% if payment_request.amount > 0 %}
-                                    {{ payment_request.amount_paid|divide:payment_request.amount|multiply:100|floatformat:1 }}%
-                                    {% else %}
-                                    0%
-                                    {% endif %}
-                                </span>
-                            </div>
-                            <div class="progress" style="height: 20px;">
-                                {% with progress=payment_request.amount_paid|divide:payment_request.amount|multiply:100 %}
-                                <div class="progress-bar bg-success" role="progressbar"
-                                     style="width: {{ progress }}%">
-                                    ETB {{ payment_request.amount_paid|floatformat:2|intcomma }} Paid
+                        <div class="col-md-4">
+                            <!-- Payment Schedule Info -->
+                            {% with schedule_info=payment_request.get_payment_schedule_info %}
+                            {% if schedule_info %}
+                            <div class="text-center mb-4">
+                                <h6 class="text-golden">Payment Schedule</h6>
+                                <div class="percentage-circle">
+                                    <div class="percentage-value">{{ schedule_info.current_stage }}/{{ schedule_info.total_stages }}</div>
                                 </div>
-                                <div class="progress-bar bg-warning" role="progressbar"
-                                     style="width: {{ 100|subtract:progress }}%">
-                                    ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }} Due
+                                <small class="text-muted">Stage {{ schedule_info.current_stage }} of {{ schedule_info.total_stages }}</small>
+                            </div>
+                            {% else %}
+                            <!-- Percentage -->
+                            <div class="text-center mb-4">
+                                <h6 class="text-golden">Percentage of Unit Price</h6>
+                                <div class="percentage-circle">
+                                    <div class="percentage-value">{{ payment_request.percentage|floatformat:1 }}%</div>
                                 </div>
-                                {% endwith %}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-4">
-                        <!-- Payment Schedule Info -->
-                        {% with schedule_info=payment_request.get_payment_schedule_info %}
-                        {% if schedule_info %}
-                        <div class="text-center mb-4">
-                            <h6>Payment Schedule</h6>
-                            <div class="display-4 text-primary">{{ schedule_info.current_stage }}/{{ schedule_info.total_stages }}</div>
-                            <small class="text-muted">Stage {{ schedule_info.current_stage }} of {{ schedule_info.total_stages }}</small>
-                        </div>
-                        {% else %}
-                        <!-- Percentage -->
-                        <div class="text-center mb-4">
-                            <h6>Percentage of Unit Price</h6>
-                            <div class="display-4 text-primary">{{ payment_request.percentage|floatformat:2 }}%</div>
-                        </div>
-                        {% endif %}
-                        {% endwith %}
-
-                        <!-- Due Dates -->
-                        <div class="border rounded p-3">
-                            <h6 class="mb-3">Due Dates</h6>
-                            <div class="mb-2">
-                                <small class="text-muted d-block">Original Due Date</small>
-                                <strong>{{ payment_request.original_due_date|date:"M d, Y" }}</strong>
-                            </div>
-                            {% if payment_request.extended_due_date %}
-                            <div>
-                                <small class="text-muted d-block">Extended Due Date</small>
-                                <strong class="text-info">{{ payment_request.extended_due_date|date:"M d, Y" }}</strong>
                             </div>
                             {% endif %}
+                            {% endwith %}
+
+                            <!-- Due Dates -->
+                            <div class="info-card-modern">
+                                <h6 class="info-card-title">
+                                    <i class="fas fa-calendar-alt"></i>Due Dates
+                                </h6>
+                                <div class="info-detail">
+                                    <i class="fas fa-calendar-day"></i>
+                                    <span>Original: <strong>{{ payment_request.original_due_date|date:"M d, Y" }}</strong></span>
+                                </div>
+                                {% if payment_request.extended_due_date %}
+                                <div class="info-detail">
+                                    <i class="fas fa-calendar-plus"></i>
+                                    <span>Extended: <strong class="text-info">{{ payment_request.extended_due_date|date:"M d, Y" }}</strong></span>
+                                </div>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Client and Unit Information -->
-        <div class="row mb-4">
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-header">
-                        <h6 class="mb-0"><i class="fas fa-user me-2 text-golden"></i>Client Information</h6>
-                    </div>
-                    <div class="card-body">
-                        <h5>{{ payment_request.client.get_full_name }}</h5>
-                        <p class="mb-1">
-                            <i class="fas fa-envelope me-1 text-muted"></i>
-                            {{ payment_request.client.email|default:"No email" }}
-                        </p>
-                        <p class="mb-1">
-                            <i class="fas fa-phone me-1 text-muted"></i>
-                            {{ payment_request.client.contact|default:"No contact"|format_phone }}
-                        </p>
-                        <p class="mb-1">
-                            <i class="fas fa-building me-1 text-muted"></i>
-                            {{ payment_request.client.company_name|default:"Individual" }}
-                        </p>
-                        <p class="mb-0">
-                            <i class="fas fa-calendar me-1 text-muted"></i>
-                            Client since {{ payment_request.client.date_joined|date:"M d, Y" }}
-                        </p>
-                    </div>
-                    <div class="card-footer bg-transparent">
-                        <a href="{% url 'client_detail' payment_request.client.pk %}" class="btn btn-sm btn-outline-primary">
+            <!-- Client and Unit Information -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div class="info-card-modern h-100 fade-in-up">
+                        <h6 class="info-card-title">
+                            <i class="fas fa-user"></i>Client Information
+                        </h6>
+                        <div class="info-detail">
+                            <i class="fas fa-user-circle"></i>
+                            <span class="fw-bold">{{ payment_request.client.get_full_name }}</span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-envelope"></i>
+                            <span>{{ payment_request.client.email|default:"No email" }}</span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-phone"></i>
+                            <span>{{ payment_request.client.contact|default:"No contact"|format_phone }}</span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-building"></i>
+                            <span>{{ payment_request.client.company_name|default:"Individual" }}</span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-calendar"></i>
+                            <span>Client since {{ payment_request.client.date_joined|date:"M d, Y" }}</span>
+                        </div>
+                        <hr class="my-3">
+                        <a href="{% url 'client_detail' payment_request.client.pk %}" class="btn-outline-golden w-100 text-center" style="padding: 0.5rem;">
                             <i class="fas fa-eye me-1"></i> View Client Profile
                         </a>
                     </div>
                 </div>
-            </div>
 
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-header">
-                        <h6 class="mb-0"><i class="fas fa-building me-2 text-golden"></i>Unit Information</h6>
-                    </div>
-                    <div class="card-body">
-                        <h5>Unit {{ payment_request.unit.unit_number }}</h5>
-                        <p class="mb-1">
-                            <i class="fas fa-project-diagram me-1 text-muted"></i>
-                            {{ payment_request.project.name }}
-                        </p>
-                        <p class="mb-1">
-                            <i class="fas fa-dollar-sign me-1 text-muted"></i>
-                            Unit Price: ETB {{ payment_request.unit.base_price|floatformat:2|intcomma }}
-                        </p>
-                        <p class="mb-1">
-                            <i class="fas fa-percentage me-1 text-muted"></i>
-                            Paid: {{ payment_request.unit.total_paid|divide:payment_request.unit.base_price|multiply:100|floatformat:1 }}%
-                        </p>
-                        <p class="mb-0">
-                            <i class="fas fa-expand-arrows-alt me-1 text-muted"></i>
-                            Area: {{ payment_request.unit.unit_area_sqft|floatformat:0|intcomma }} sqft
-                        </p>
-                    </div>
-                    <div class="card-footer bg-transparent">
-                        <a href="{% url 'unit_detail' payment_request.unit.pk %}" class="btn btn-sm btn-outline-primary">
+                <div class="col-md-6">
+                    <div class="info-card-modern h-100 fade-in-up">
+                        <h6 class="info-card-title">
+                            <i class="fas fa-building"></i>Unit Information
+                        </h6>
+                        <div class="info-detail">
+                            <i class="fas fa-hashtag"></i>
+                            <span class="fw-bold">Unit {{ payment_request.unit.unit_number }}</span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-project-diagram"></i>
+                            <span>{{ payment_request.project.name }}</span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-dollar-sign"></i>
+                            <span>Unit Price: <span class="text-golden">ETB {{ payment_request.unit.base_price|floatformat:2|intcomma }}</span></span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-percentage"></i>
+                            <span>Paid: <span class="text-success">{{ payment_request.unit.total_paid|divide:payment_request.unit.base_price|multiply:100|floatformat:1 }}%</span></span>
+                        </div>
+                        <div class="info-detail">
+                            <i class="fas fa-expand-arrows-alt"></i>
+                            <span>Area: {{ payment_request.unit.unit_area_sqft|floatformat:0|intcomma }} sqft</span>
+                        </div>
+                        <hr class="my-3">
+                        <a href="{% url 'unit_detail' payment_request.unit.pk %}" class="btn-outline-golden w-100 text-center" style="padding: 0.5rem;">
                             <i class="fas fa-eye me-1"></i> View Unit Details
                         </a>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Related Payments -->
-        {% if related_payments %}
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h6 class="mb-0"><i class="fas fa-history me-2 text-golden"></i>Related Payments</h6>
-                <span class="badge bg-primary">{{ related_payments.count }} payments</span>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Amount</th>
-                                <th>Method</th>
-                                <th>Type</th>
-                                <th>Reference</th>
-                                <th>Notes</th>
-                                <th>Receipt</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for payment in related_payments %}
-                            <tr>
-                                <td>{{ payment.payment_date|date:"M d, Y" }}</td>
-                                <td class="text-success">ETB {{ payment.amount|floatformat:2|intcomma }}</td>
-                                <td>
-                                    <span class="badge bg-info">{{ payment.get_payment_method_display }}</span>
-                                </td>
-                                <td>{{ payment.get_payment_type_display }}</td>
-                                <td><small>{{ payment.reference_number }}</small></td>
-                                <td><small>{{ payment.notes|truncatechars:30 }}</small></td>
-                                <td>
-                                    {% if payment.receipt_image %}
-                                    <a href="{{ payment.receipt_image.url }}" target="_blank" class="btn btn-sm btn-outline-info">
-                                        <i class="fas fa-receipt"></i>
-                                    </a>
-                                    {% else %}
-                                    <span class="text-muted">-</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+            <!-- Related Payments -->
+            {% if related_payments %}
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-history"></i>Related Payments
+                    </h6>
+                    <span class="badge-modern golden">{{ related_payments.count }} payments</span>
+                </div>
+                <div class="section-card-body">
+                    <div class="table-responsive">
+                        <table class="table-modern table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Type</th>
+                                    <th>Reference</th>
+                                    <th class="text-center">Receipt</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in related_payments %}
+                                <tr>
+                                    <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                    <td class="text-success fw-bold">ETB {{ payment.amount|floatformat:2|intcomma }}</td>
+                                    <td>
+                                        <span class="badge-modern info">{{ payment.get_payment_method_display }}</span>
+                                    </td>
+                                    <td>{{ payment.get_payment_type_display }}</td>
+                                    <td><small class="text-muted">{{ payment.reference_number }}</small></td>
+                                    <td class="text-center">
+                                        {% if payment.receipt_image %}
+                                        <a href="{{ payment.receipt_image.url }}" target="_blank" class="btn-icon-modern info" title="View Receipt">
+                                            <i class="fas fa-receipt"></i>
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
+            {% endif %}
         </div>
-        {% endif %}
-    </div>
 
-    <!-- Right Column - Actions & Timeline -->
-    <div class="col-lg-4">
-        <!-- Quick Actions Card -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-bolt me-2 text-golden"></i>Quick Actions</h6>
-            </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    {% if perms.estate.can_manage_manual_payments and payment_request.status == 'draft' %}
-                    <a href="{% url 'manual_payment_request_update' payment_request.pk %}" class="btn btn-warning">
-                        <i class="fas fa-edit me-1"></i> Edit Payment Request
-                    </a>
-                    {% endif %}
+        <!-- Right Column - Actions & Timeline -->
+        <div class="col-lg-4">
+            <!-- Quick Actions Card -->
+            <div class="quick-actions-modern fade-in-up">
+                <div class="quick-actions-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-bolt"></i>Quick Actions
+                    </h6>
+                </div>
+                <div class="quick-actions-body">
+                    <div class="d-grid gap-2">
+                        {% if perms.estate.can_manage_manual_payments and payment_request.status == 'draft' %}
+                        <a href="{% url 'manual_payment_request_update' payment_request.pk %}" class="action-button warning">
+                            <i class="fas fa-edit me-1"></i> Edit Payment Request
+                        </a>
+                        {% endif %}
 
-                    {% if perms.estate.can_send_payment_requests and payment_request.status == 'draft' %}
-                    <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#sendModal">
-                        <i class="fas fa-paper-plane me-1"></i> Send to Client
-                    </button>
-                    {% elif perms.estate.can_send_payment_requests and payment_request.status in 'sent,pending' %}
-                    <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#resendModal">
-                        <i class="fas fa-redo me-1"></i> Send Again
-                    </button>
-                    {% endif %}
-
-                    {% if perms.estate.can_mark_payments_collected and payment_request.status in 'sent,pending,partially_paid' %}
-                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#collectModal">
-                        <i class="fas fa-money-bill-wave me-1"></i> Mark as Collected
-                    </button>
-                    {% endif %}
-
-                    {% if perms.estate.can_manage_manual_payments and payment_request.status == 'draft' %}
-                    <a href="{% url 'manual_payment_request_delete' payment_request.pk %}"
-                       class="btn btn-danger"
-                       onclick="return confirm('Are you sure you want to delete this payment request?')">
-                        <i class="fas fa-trash me-1"></i> Delete
-                    </a>
-                    {% endif %}
-
-                    <!-- Download/Print Options -->
-                    <div class="dropdown">
-                        <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">
-                            <i class="fas fa-download me-1"></i> Download
+                        {% if perms.estate.can_send_payment_requests and payment_request.status == 'draft' %}
+                        <button type="button" class="action-button info" data-bs-toggle="modal" data-bs-target="#sendModal">
+                            <i class="fas fa-paper-plane me-1"></i> Send to Client
                         </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#" onclick="printPaymentRequest()">
-                                <i class="fas fa-print me-2"></i> Print
-                            </a></li>
-                            <li><a class="dropdown-item" href="#">
-                                <i class="fas fa-file-pdf me-2"></i> PDF
-                            </a></li>
-                            <li><a class="dropdown-item" href="#">
-                                <i class="fas fa-file-excel me-2"></i> Excel
-                            </a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
+                        {% elif perms.estate.can_send_payment_requests and payment_request.status in 'sent,pending' %}
+                        <button type="button" class="action-button warning" data-bs-toggle="modal" data-bs-target="#resendModal">
+                            <i class="fas fa-redo me-1"></i> Send Again
+                        </button>
+                        {% endif %}
 
-        <!-- Timeline Card -->
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h6 class="mb-0"><i class="fas fa-history me-2 text-golden"></i>Activity Timeline</h6>
-                <span class="badge bg-secondary">{{ payment_request.updated_at|timesince }} ago</span>
-            </div>
-            <div class="card-body">
-                <div class="timeline">
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-primary"></div>
-                        <div class="timeline-content">
-                            <h6>Created</h6>
-                            <p class="mb-0">{{ payment_request.created_at|date:"M d, Y H:i" }}</p>
-                            <small class="text-muted">by {{ payment_request.created_by.get_full_name }}</small>
-                        </div>
-                    </div>
+                        {% if perms.estate.can_mark_payments_collected and payment_request.status in 'sent,pending,partially_paid' %}
+                        <button type="button" class="action-button success" data-bs-toggle="modal" data-bs-target="#collectModal">
+                            <i class="fas fa-money-bill-wave me-1"></i> Mark as Collected
+                        </button>
+                        {% endif %}
 
-                    {% if payment_request.sent_at %}
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-info"></div>
-                        <div class="timeline-content">
-                            <h6>Sent to Client</h6>
-                            <p class="mb-0">{{ payment_request.sent_at|date:"M d, Y H:i" }}</p>
-                            {% if payment_request.email_sent %}
-                            <small class="text-muted">Email notification sent to {{ payment_request.client.email }}</small>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% endif %}
+                        {% if perms.estate.can_manage_manual_payments and payment_request.status == 'draft' %}
+                        <a href="{% url 'manual_payment_request_delete' payment_request.pk %}"
+                           class="action-button danger"
+                           onclick="return confirm('Are you sure you want to delete this payment request?')">
+                            <i class="fas fa-trash me-1"></i> Delete
+                        </a>
+                        {% endif %}
 
-                    {% if payment_request.collected_date %}
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-success"></div>
-                        <div class="timeline-content">
-                            <h6>Collected</h6>
-                            <p class="mb-0">{{ payment_request.collected_date|date:"M d, Y" }}</p>
-                            <small class="text-muted">Amount: ETB {{ payment_request.collected_amount|floatformat:2 }}</small>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    {% if payment_request.reminder_sent %}
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-warning"></div>
-                        <div class="timeline-content">
-                            <h6>Reminder Sent</h6>
-                            <p class="mb-0">Reminder email sent</p>
-                            <small class="text-muted">Payment reminder notification</small>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-secondary"></div>
-                        <div class="timeline-content">
-                            <h6>Last Updated</h6>
-                            <p class="mb-0">{{ payment_request.updated_at|date:"M d, Y H:i" }}</p>
+                        <!-- Download/Print Options -->
+                        <div class="dropdown">
+                            <button class="dropdown-button w-100" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-download me-1"></i> Download
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-modern w-100">
+                                <li><a class="dropdown-item-modern" href="#" onclick="printPaymentRequest()">
+                                    <i class="fas fa-print me-2"></i> Print
+                                </a></li>
+                                <li><a class="dropdown-item-modern" href="#">
+                                    <i class="fas fa-file-pdf me-2"></i> PDF
+                                </a></li>
+                                <li><a class="dropdown-item-modern" href="#">
+                                    <i class="fas fa-file-excel me-2"></i> Excel
+                                </a></li>
+                            </ul>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Receipt Card -->
-        {% if payment_request.receipt_image %}
-        <div class="card mb-4">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-receipt me-2 text-golden"></i>Payment Receipt</h6>
+            <!-- Timeline Card -->
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-history"></i>Activity Timeline
+                    </h6>
+                    <span class="badge-modern secondary">{{ payment_request.updated_at|timesince }} ago</span>
+                </div>
+                <div class="section-card-body">
+                    <div class="timeline-modern">
+                        <div class="timeline-item-modern">
+                            <div class="timeline-marker-modern primary">
+                                <i class="fas fa-plus"></i>
+                            </div>
+                            <div class="timeline-content-modern">
+                                <div class="timeline-title">Created</div>
+                                <div class="timeline-date">{{ payment_request.created_at|date:"M d, Y H:i" }}</div>
+                                <div class="timeline-user">by {{ payment_request.created_by.get_full_name }}</div>
+                            </div>
+                        </div>
+
+                        {% if payment_request.sent_at %}
+                        <div class="timeline-item-modern">
+                            <div class="timeline-marker-modern info">
+                                <i class="fas fa-paper-plane"></i>
+                            </div>
+                            <div class="timeline-content-modern">
+                                <div class="timeline-title">Sent to Client</div>
+                                <div class="timeline-date">{{ payment_request.sent_at|date:"M d, Y H:i" }}</div>
+                                {% if payment_request.email_sent %}
+                                <div class="timeline-user">Email sent to {{ payment_request.client.email }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if payment_request.collected_date %}
+                        <div class="timeline-item-modern">
+                            <div class="timeline-marker-modern success">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div class="timeline-content-modern">
+                                <div class="timeline-title">Collected</div>
+                                <div class="timeline-date">{{ payment_request.collected_date|date:"M d, Y" }}</div>
+                                <div class="timeline-user">Amount: <span class="text-success">ETB {{ payment_request.collected_amount|floatformat:2 }}</span></div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if payment_request.reminder_sent %}
+                        <div class="timeline-item-modern">
+                            <div class="timeline-marker-modern warning">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="timeline-content-modern">
+                                <div class="timeline-title">Reminder Sent</div>
+                                <div class="timeline-date">Reminder email sent</div>
+                                <div class="timeline-user">Payment reminder notification</div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="timeline-item-modern">
+                            <div class="timeline-marker-modern secondary">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="timeline-content-modern">
+                                <div class="timeline-title">Last Updated</div>
+                                <div class="timeline-date">{{ payment_request.updated_at|date:"M d, Y H:i" }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body text-center">
-                <a href="{{ payment_request.receipt_image.url }}" target="_blank" class="d-block mb-3">
-                    <img src="{{ payment_request.receipt_image.url }}"
-                         alt="Payment Receipt"
-                         class="img-fluid rounded"
-                         style="max-height: 200px;">
-                </a>
-                <div class="d-grid gap-2">
-                    <a href="{{ payment_request.receipt_image.url }}" download class="btn btn-sm btn-outline-primary">
+
+            <!-- Receipt Card -->
+            {% if payment_request.receipt_image %}
+            <div class="quick-actions-modern fade-in-up">
+                <div class="quick-actions-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-receipt"></i>Payment Receipt
+                    </h6>
+                </div>
+                <div class="quick-actions-body text-center">
+                    <div class="receipt-card-modern mb-3">
+                        <a href="{{ payment_request.receipt_image.url }}" target="_blank">
+                            <img src="{{ payment_request.receipt_image.url }}"
+                                 alt="Payment Receipt"
+                                 class="receipt-image">
+                        </a>
+                    </div>
+                    <a href="{{ payment_request.receipt_image.url }}" download class="btn-outline-golden w-100">
                         <i class="fas fa-download me-1"></i> Download Receipt
                     </a>
                 </div>
             </div>
-        </div>
-        {% endif %}
+            {% endif %}
 
-        <!-- Notes Card -->
-        {% if payment_request.collection_notes %}
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-sticky-note me-2 text-golden"></i>Collection Notes</h6>
-            </div>
-            <div class="card-body">
+            <!-- Notes Card -->
+            {% if payment_request.collection_notes %}
+            <div class="notes-card-modern fade-in-up">
+                <div class="notes-title">
+                    <i class="fas fa-sticky-note"></i>Collection Notes
+                </div>
                 <p>{{ payment_request.collection_notes }}</p>
                 {% if payment_request.collection_difference != 0 %}
-                <div class="alert alert-{% if payment_request.collection_difference > 0 %}warning{% else %}info{% endif %}">
+                <div class="alert-modern {% if payment_request.collection_difference > 0 %}warning{% else %}info{% endif %} mt-3">
+                    <i class="fas fa-info-circle"></i>
                     <small>
-                        <i class="fas fa-info-circle me-1"></i>
-                        Collection difference: ETB {{ payment_request.collection_difference|floatformat:2 }}
+                        Collection difference: <strong>ETB {{ payment_request.collection_difference|floatformat:2 }}</strong>
                         {% if payment_request.collection_difference > 0 %}
                         (overpayment)
                         {% else %}
@@ -498,78 +1296,88 @@
                 </div>
                 {% endif %}
             </div>
+            {% endif %}
         </div>
-        {% endif %}
     </div>
 </div>
 
 <!-- Send Modal (for draft payments) -->
 {% if perms.estate.can_send_payment_requests and payment_request.status == 'draft' %}
 <div class="modal fade" id="sendModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-info text-white">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern info">
                 <h5 class="modal-title">
                     <i class="fas fa-paper-plane me-2"></i>
                     Send Payment Request
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
-                <div class="alert alert-warning mb-3">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
+            <div class="modal-body-modern">
+                <div class="alert-modern alert-warning mb-3">
+                    <i class="fas fa-exclamation-triangle"></i>
                     <strong>Important:</strong> This will send the payment request to the client's email and cannot be undone.
                 </div>
 
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h6 class="card-title mb-3">Payment Request Details</h6>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Reference:</strong></p>
-                                <p>{{ payment_request.reference_number }}</p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Title:</strong></p>
-                                <p>{{ payment_request.title }}</p>
+                <div class="info-card-modern mb-3">
+                    <h6 class="info-card-title mb-3">Payment Request Details</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-hashtag"></i>
+                                <span><strong>Reference:</strong> {{ payment_request.reference_number }}</span>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Client:</strong></p>
-                                <p>{{ payment_request.client.get_full_name }}</p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Email:</strong></p>
-                                <p>{{ payment_request.client.email }}</p>
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-tag"></i>
+                                <span><strong>Title:</strong> {{ payment_request.title }}</span>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Amount:</strong></p>
-                                <p>ETB {{ payment_request.amount|floatformat:2|intcomma }}</p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-user"></i>
+                                <span><strong>Client:</strong> {{ payment_request.client.get_full_name }}</span>
                             </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Due Date:</strong></p>
-                                <p>{{ payment_request.get_due_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-envelope"></i>
+                                <span><strong>Email:</strong> {{ payment_request.client.email }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-dollar-sign"></i>
+                                <span><strong>Amount:</strong> <span class="text-golden">ETB {{ payment_request.amount|floatformat:2|intcomma }}</span></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span><strong>Due Date:</strong> {{ payment_request.get_due_date|date:"M d, Y" }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="form-check mb-3">
+                <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="confirmSend" required>
                     <label class="form-check-label" for="confirmSend">
                         I confirm that I want to send this payment request to {{ payment_request.client.get_full_name }}
                     </label>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <div class="modal-footer-modern">
+                <button type="button" class="btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <form method="post" action="{% url 'manual_payment_request_send' payment_request.pk %}"
                       style="display: inline;" id="sendForm">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-info" id="sendBtn" disabled>
+                    <button type="submit" class="btn-golden" id="sendBtn" disabled>
                         <i class="fas fa-paper-plane me-1"></i> Send to Client
                     </button>
                 </form>
@@ -582,81 +1390,92 @@
 <!-- Resend Modal (for sent payments) -->
 {% if perms.estate.can_send_payment_requests and payment_request.status in 'sent,pending' %}
 <div class="modal fade" id="resendModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-warning text-white">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern warning">
                 <h5 class="modal-title">
                     <i class="fas fa-redo me-2"></i>
                     Resend Payment Request
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
-                <div class="alert alert-info mb-3">
-                    <i class="fas fa-info-circle me-2"></i>
-                    <strong>Note:</strong> This will send another email notification to the client.
-                    {% if payment_request.email_sent_date %}
-                    <br>Last sent: {{ payment_request.email_sent_date|date:"M d, Y H:i" }}
-                    {% endif %}
+            <div class="modal-body-modern">
+                <div class="alert-modern alert-info mb-3">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>Note:</strong> This will send another email notification to the client.
+                        {% if payment_request.email_sent_date %}
+                        <br>Last sent: {{ payment_request.email_sent_date|date:"M d, Y H:i" }}
+                        {% endif %}
+                    </div>
                 </div>
 
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h6 class="card-title mb-3">Payment Request Details</h6>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Reference:</strong></p>
-                                <p>{{ payment_request.reference_number }}</p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Status:</strong></p>
-                                <p>{{ payment_request.get_status_display }}</p>
+                <div class="info-card-modern mb-3">
+                    <h6 class="info-card-title mb-3">Payment Request Details</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-hashtag"></i>
+                                <span><strong>Reference:</strong> {{ payment_request.reference_number }}</span>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Client:</strong></p>
-                                <p>{{ payment_request.client.get_full_name }}</p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Email:</strong></p>
-                                <p>{{ payment_request.client.email }}</p>
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-circle"></i>
+                                <span><strong>Status:</strong> <span class="badge-modern info">{{ payment_request.get_status_display }}</span></span>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Outstanding:</strong></p>
-                                <p>ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-user"></i>
+                                <span><strong>Client:</strong> {{ payment_request.client.get_full_name }}</span>
                             </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Due Date:</strong></p>
-                                <p>{{ payment_request.get_due_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-envelope"></i>
+                                <span><strong>Email:</strong> {{ payment_request.client.email }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-credit-card"></i>
+                                <span><strong>Outstanding:</strong> <span class="text-danger">ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</span></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-detail">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span><strong>Due Date:</strong> {{ payment_request.get_due_date|date:"M d, Y" }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Additional Notes (Optional)</label>
-                    <textarea class="form-control" id="resendNotes" rows="3"
+                    <label class="form-label-modern">Additional Notes (Optional)</label>
+                    <textarea class="form-control-modern" id="resendNotes" rows="3"
                               placeholder="Add any additional notes for the client..."></textarea>
-                    <small class="text-muted">These notes will be included in the email.</small>
                 </div>
 
-                <div class="form-check mb-3">
+                <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="confirmResend" required>
                     <label class="form-check-label" for="confirmResend">
                         I confirm that I want to resend this payment request to {{ payment_request.client.get_full_name }}
                     </label>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <div class="modal-footer-modern">
+                <button type="button" class="btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <form method="post" action="{% url 'manual_payment_request_resend' payment_request.pk %}"
                       style="display: inline;" id="resendForm">
                     {% csrf_token %}
                     <input type="hidden" name="additional_notes" id="additionalNotes">
-                    <button type="submit" class="btn btn-warning" id="resendBtn" disabled>
+                    <button type="submit" class="btn-golden" id="resendBtn" disabled>
                         <i class="fas fa-redo me-1"></i> Resend Email
                     </button>
                 </form>
@@ -669,9 +1488,9 @@
 <!-- Collect Payment Modal -->
 {% if perms.estate.can_mark_payments_collected and payment_request.status in 'sent,pending,partially_paid' %}
 <div class="modal fade" id="collectModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern success">
                 <h5 class="modal-title">
                     <i class="fas fa-money-bill-wave me-2"></i>
                     Collect Payment - {{ payment_request.reference_number }}
@@ -681,59 +1500,56 @@
             <form method="post" action="{% url 'manual_payment_request_collect' payment_request.pk %}"
                   enctype="multipart/form-data">
                 {% csrf_token %}
-                <div class="modal-body">
+                <div class="modal-body-modern">
                     <!-- Payment Summary -->
-                    <div class="row mb-4">
+                    <div class="row g-3 mb-4">
                         <div class="col-md-4">
-                            <div class="card border-primary">
-                                <div class="card-body text-center">
-                                    <h6 class="card-title">Total Amount</h6>
-                                    <h4 class="text-primary">ETB {{ payment_request.amount|floatformat:2|intcomma }}</h4>
-                                </div>
+                            <div class="amount-card-modern golden" style="margin-bottom: 0;">
+                                <div class="amount-label">Total Amount</div>
+                                <div class="amount-value golden">ETB {{ payment_request.amount|floatformat:2|intcomma }}</div>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="card border-success">
-                                <div class="card-body text-center">
-                                    <h6 class="card-title">Paid</h6>
-                                    <h4 class="text-success">ETB {{ payment_request.amount_paid|floatformat:2|intcomma }}</h4>
-                                </div>
+                            <div class="amount-card-modern success" style="margin-bottom: 0;">
+                                <div class="amount-label">Paid</div>
+                                <div class="amount-value success">ETB {{ payment_request.amount_paid|floatformat:2|intcomma }}</div>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="card border-danger">
-                                <div class="card-body text-center">
-                                    <h6 class="card-title">Outstanding</h6>
-                                    <h4 class="text-danger">ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</h4>
-                                </div>
+                            <div class="amount-card-modern danger" style="margin-bottom: 0;">
+                                <div class="amount-label">Outstanding</div>
+                                <div class="amount-value danger">ETB {{ payment_request.outstanding_amount|floatformat:2|intcomma }}</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Collection Form -->
-                    <div class="row g-3">
+                    <div class="row g-4">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Collected Amount *</label>
-                            <input type="number" name="collected_amount"
-                                   class="form-control"
-                                   value="{{ payment_request.outstanding_amount|floatformat:2 }}"
-                                   step="0.01"
-                                   max="{{ payment_request.outstanding_amount|floatformat:2 }}"
-                                   required>
-                            <small class="text-muted">Maximum: ETB {{ payment_request.outstanding_amount|floatformat:2 }}</small>
+                            <label class="form-label-modern">Collected Amount <span class="required">*</span></label>
+                            <div class="input-group-modern">
+                                <span class="input-group-text-modern">ETB</span>
+                                <input type="number" name="collected_amount"
+                                       class="form-control-modern"
+                                       value="{{ payment_request.outstanding_amount|floatformat:2 }}"
+                                       step="0.01"
+                                       max="{{ payment_request.outstanding_amount|floatformat:2 }}"
+                                       required>
+                            </div>
+                            <small class="form-help-text">Maximum: ETB {{ payment_request.outstanding_amount|floatformat:2 }}</small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Collection Date *</label>
+                            <label class="form-label-modern">Collection Date <span class="required">*</span></label>
                             <input type="date" name="collected_date"
-                                   class="form-control"
+                                   class="form-control-modern"
                                    value="{% now 'Y-m-d' %}"
                                    required>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Payment Method *</label>
-                            <select name="payment_method" class="form-select" required>
+                            <label class="form-label-modern">Payment Method <span class="required">*</span></label>
+                            <select name="payment_method" class="form-select-modern" required>
                                 <option value="bank_transfer" selected>Bank Transfer</option>
                                 <option value="cash">Cash</option>
                                 <option value="check">Check</option>
@@ -744,25 +1560,25 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Receipt Image</label>
+                            <label class="form-label-modern">Receipt Image</label>
                             <input type="file" name="receipt_image"
-                                   class="form-control"
+                                   class="form-control-modern"
                                    accept="image/*">
-                            <small class="text-muted">Optional: Upload payment receipt</small>
+                            <small class="form-help-text">Optional: Upload payment receipt</small>
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label fw-bold">Notes</label>
+                            <label class="form-label-modern">Notes</label>
                             <textarea name="collection_notes"
-                                      class="form-control"
+                                      class="form-control-modern"
                                       rows="3"
                                       placeholder="Any notes about this collection..."></textarea>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success">
+                <div class="modal-footer-modern">
+                    <button type="button" class="btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-golden">
                         <i class="fas fa-check me-1"></i> Mark as Collected
                     </button>
                 </div>
@@ -772,60 +1588,21 @@
 </div>
 {% endif %}
 
-<style>
-    .timeline {
-        position: relative;
-        padding-left: 30px;
-    }
-
-    .timeline:before {
-        content: '';
-        position: absolute;
-        left: 15px;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background-color: #e9ecef;
-    }
-
-    .timeline-item {
-        position: relative;
-        margin-bottom: 20px;
-    }
-
-    .timeline-marker {
-        position: absolute;
-        left: -30px;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        border: 3px solid #fff;
-        box-shadow: 0 0 0 3px #e9ecef;
-    }
-
-    .timeline-content {
-        padding-left: 10px;
-    }
-
-    .text-golden {
-        color: var(--golden-primary) !important;
-    }
-
-    .progress-bar.bg-warning {
-        background-color: #ffc107 !important;
-    }
-
-    .progress-bar.bg-success {
-        background-color: #28a745 !important;
-    }
-
-    .bg-golden {
-        background-color: var(--golden-primary) !important;
-    }
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .action-button, .dropdown-button, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
     // Handle send modal
     const sendModal = document.getElementById('sendModal');
     if (sendModal) {
@@ -833,21 +1610,27 @@ document.addEventListener('DOMContentLoaded', function() {
         const sendBtn = document.getElementById('sendBtn');
         const sendForm = document.getElementById('sendForm');
 
-        confirmSend.addEventListener('change', function() {
-            sendBtn.disabled = !this.checked;
-        });
+        if (confirmSend) {
+            confirmSend.addEventListener('change', function() {
+                sendBtn.disabled = !this.checked;
+            });
+        }
 
-        sendForm.addEventListener('submit', function(e) {
-            if (!confirmSend.checked) {
-                e.preventDefault();
-                alert('Please confirm you want to send this payment request');
-                return false;
-            }
+        if (sendForm) {
+            sendForm.addEventListener('submit', function(e) {
+                if (confirmSend && !confirmSend.checked) {
+                    e.preventDefault();
+                    alert('Please confirm you want to send this payment request');
+                    return false;
+                }
 
-            sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
-            sendBtn.disabled = true;
-            return true;
-        });
+                if (sendBtn) {
+                    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+                    sendBtn.disabled = true;
+                }
+                return true;
+            });
+        }
     }
 
     // Handle resend modal
@@ -859,34 +1642,95 @@ document.addEventListener('DOMContentLoaded', function() {
         const resendNotes = document.getElementById('resendNotes');
         const additionalNotes = document.getElementById('additionalNotes');
 
-        confirmResend.addEventListener('change', function() {
-            resendBtn.disabled = !this.checked;
-        });
+        if (confirmResend) {
+            confirmResend.addEventListener('change', function() {
+                if (resendBtn) {
+                    resendBtn.disabled = !this.checked;
+                }
+            });
+        }
 
-        resendNotes.addEventListener('input', function() {
-            additionalNotes.value = this.value;
-        });
+        if (resendNotes && additionalNotes) {
+            resendNotes.addEventListener('input', function() {
+                additionalNotes.value = this.value;
+            });
+        }
 
-        resendForm.addEventListener('submit', function(e) {
-            if (!confirmResend.checked) {
-                e.preventDefault();
-                alert('Please confirm you want to resend this payment request');
-                return false;
-            }
+        if (resendForm) {
+            resendForm.addEventListener('submit', function(e) {
+                if (confirmResend && !confirmResend.checked) {
+                    e.preventDefault();
+                    alert('Please confirm you want to resend this payment request');
+                    return false;
+                }
 
-            resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
-            resendBtn.disabled = true;
-            return true;
-        });
+                if (resendBtn) {
+                    resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+                    resendBtn.disabled = true;
+                }
+                return true;
+            });
+        }
     }
+
+    // Add animation to amount cards
+    const amountCards = document.querySelectorAll('.amount-card-modern');
+    amountCards.forEach((card, index) => {
+        card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to timeline items
+    const timelineItems = document.querySelectorAll('.timeline-item-modern');
+    timelineItems.forEach((item, index) => {
+        item.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to info cards
+    const infoCards = document.querySelectorAll('.info-card-modern');
+    infoCards.forEach((card, index) => {
+        card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 
     // Print function
     window.printPaymentRequest = function() {
+        const paymentRequest = {
+            reference_number: '{{ payment_request.reference_number }}',
+            title: '{{ payment_request.title|escapejs }}',
+            amount: {{ payment_request.amount }},
+            original_due_date: '{{ payment_request.original_due_date|date:"Y-m-d" }}',
+            status_display: '{{ payment_request.get_status_display }}',
+            client: {
+                get_full_name: '{{ payment_request.client.get_full_name|escapejs }}',
+                email: '{{ payment_request.client.email|escapejs }}'
+            },
+            unit: {
+                unit_number: '{{ payment_request.unit.unit_number|escapejs }}',
+                base_price: {{ payment_request.unit.base_price }}
+            },
+            project: {
+                name: '{{ payment_request.project.name|escapejs }}'
+            },
+            percentage: {{ payment_request.percentage }}
+        };
+
         const printWindow = window.open('', '_blank');
         printWindow.document.write(`
             <html>
             <head>
-                <title>Payment Request - ${payment_request.reference_number}</title>
+                <title>Payment Request - ${paymentRequest.reference_number}</title>
                 <style>
                     body { font-family: Arial, sans-serif; padding: 20px; }
                     .header { text-align: center; margin-bottom: 30px; }
@@ -908,7 +1752,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="header">
                     <div class="logo">Prime Real Estate</div>
                     <div class="title">Payment Request</div>
-                    <div>${payment_request.reference_number}</div>
+                    <div>${paymentRequest.reference_number}</div>
                 </div>
 
                 <div class="section">
@@ -916,21 +1760,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="row">
                         <div class="col">
                             <span class="label">Title:</span>
-                            <span class="value">${payment_request.title}</span>
+                            <span class="value">${paymentRequest.title}</span>
                         </div>
                         <div class="col">
                             <span class="label">Status:</span>
-                            <span class="value">${payment_request.get_status_display}</span>
+                            <span class="value">${paymentRequest.status_display}</span>
                         </div>
                     </div>
                     <div class="row">
                         <div class="col">
                             <span class="label">Amount:</span>
-                            <span class="value">$${payment_request.amount.toFixed(2)}</span>
+                            <span class="value">ETB ${paymentRequest.amount.toFixed(2)}</span>
                         </div>
                         <div class="col">
                             <span class="label">Due Date:</span>
-                            <span class="value">${new Date(payment_request.original_due_date).toLocaleDateString()}</span>
+                            <span class="value">${new Date(paymentRequest.original_due_date).toLocaleDateString()}</span>
                         </div>
                     </div>
                 </div>
@@ -940,11 +1784,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="row">
                         <div class="col">
                             <span class="label">Client:</span>
-                            <span class="value">${payment_request.client.get_full_name}</span>
+                            <span class="value">${paymentRequest.client.get_full_name}</span>
                         </div>
                         <div class="col">
                             <span class="label">Email:</span>
-                            <span class="value">${payment_request.client.email}</span>
+                            <span class="value">${paymentRequest.client.email}</span>
                         </div>
                     </div>
                 </div>
@@ -954,21 +1798,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="row">
                         <div class="col">
                             <span class="label">Unit:</span>
-                            <span class="value">${payment_request.unit.unit_number}</span>
+                            <span class="value">${paymentRequest.unit.unit_number}</span>
                         </div>
                         <div class="col">
                             <span class="label">Project:</span>
-                            <span class="value">${payment_request.project.name}</span>
+                            <span class="value">${paymentRequest.project.name}</span>
                         </div>
                     </div>
                     <div class="row">
                         <div class="col">
                             <span class="label">Unit Price:</span>
-                            <span class="value">$${payment_request.unit.base_price.toFixed(2)}</span>
+                            <span class="value">ETB ${paymentRequest.unit.base_price.toFixed(2)}</span>
                         </div>
                         <div class="col">
                             <span class="label">Percentage:</span>
-                            <span class="value">${payment_request.percentage.toFixed(2)}%</span>
+                            <span class="value">${paymentRequest.percentage.toFixed(2)}%</span>
                         </div>
                     </div>
                 </div>

@@ -4,12 +4,16 @@
 {% load lead_tags %}
 {% load humanize %}
 
-{% block page_title %}
+{% block title %}
 {% if is_sales_user %}My Sales Leads{% else %}Sales Leads{% endif %}
 {% endblock %}
-{% block page_subtitle %}
-{% if is_sales_user %}Manage and track your assigned leads{% else %}Manage and track sales leads{% endif %}
+{% block header_title %}
+{% if is_sales_user %}My Sales Leads{% else %}Sales Leads{% endif %}
 {% endblock %}
+{% block content_title %}
+{% if is_sales_user %}My Sales Leads{% else %}Sales Leads{% endif %}
+{% endblock %}
+
 
 {% block page_actions %}
 <div class="btn-group" role="group">
@@ -26,279 +30,1095 @@
     </a>
     {% endif %}
 
-    <a href="{% url 'lead_dashboard' %}" class="btn btn-info">
+    <!-- <a href="{% url 'lead_dashboard' %}" class="btn btn-info">
         <i class="fas fa-chart-bar me-1"></i> Dashboard
-    </a>
+    </a> -->
 
-    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET.search or request.GET.status or request.GET.priority or request.GET.source or request.GET.assigned_to or request.GET.assigned_team or request.GET.interested_in %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --cyan-gradient: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--cyan-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--red-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.orange::before {
+        background: var(--orange-gradient);
+    }
+
+    .stat-card-modern.purple::before {
+        background: var(--purple-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--cyan-gradient);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.orange {
+        background: var(--orange-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    .stat-change.danger {
+        color: #e74a3b;
+    }
+
+    .stat-description {
+        font-size: 0.7rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+
+    /* Filter Collapse Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-checkbox-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 0.5rem;
+    }
+
+    .filter-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .filter-checkbox input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        border: 2px solid #e9ecef;
+        cursor: pointer;
+    }
+
+    .filter-checkbox label {
+        font-size: 0.875rem;
+        color: #2c3e50;
+        cursor: pointer;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    @media (max-width: 576px) {
+        .filter-actions {
+            flex-direction: column;
+        }
+        .filter-actions .btn {
+            width: 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h5, .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(78, 115, 223, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    .table-modern tbody tr.overdue-row {
+        background: rgba(231, 74, 59, 0.05);
+    }
+
+    .table-modern tbody tr.overdue-row:hover {
+        background: rgba(231, 74, 59, 0.1);
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .badge-modern.orange {
+        background: rgba(253, 126, 20, 0.1);
+        color: #fd7e14;
+    }
+
+    .badge-modern.purple {
+        background: rgba(111, 66, 193, 0.1);
+        color: #6f42c1;
+    }
+
+    .badge-modern.cyan {
+        background: rgba(23, 162, 184, 0.1);
+        color: #17a2b8;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Avatar Styles */
+    .avatar-circle-xs {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border: 2px solid #dee2e6;
+        transition: transform 0.2s ease;
+    }
+
+    .avatar-circle-xs:hover {
+        transform: translateY(-2px);
+    }
+
+    .avatar-placeholder-sm {
+        font-size: 12px;
+        font-weight: bold;
+        color: #495057;
+    }
+
+    .avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    .btn-icon-modern.orange:hover {
+        background: #fd7e14;
+        border-color: #fd7e14;
+        color: white;
+    }
+
+    .btn-icon-modern.purple:hover {
+        background: #6f42c1;
+        border-color: #6f42c1;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-primary {
+        background: transparent;
+        border: 2px solid #4e73df;
+        color: #4e73df;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4e73df;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-info {
+        background: #36b9cc;
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-info:hover {
+        background: #2c9faf;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(54, 185, 204, 0.3);
+        color: white;
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Lead Source Performance Card */
+    .source-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .source-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .source-card-header {
+        background: var(--purple-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+    }
+
+    .source-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .source-table-modern {
+        margin-bottom: 0;
+    }
+
+    .source-table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 0.75rem 1rem;
+    }
+
+    .source-table-modern tbody td {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .source-table-modern tbody tr:hover {
+        background: rgba(111, 66, 193, 0.05);
+    }
+
+    .conversion-rate {
+        font-weight: 600;
+    }
+
+    .conversion-rate.high {
+        color: #1cc88a;
+    }
+
+    .conversion-rate.medium {
+        color: #f6c23e;
+    }
+
+    .conversion-rate.low {
+        color: #e74a3b;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+        
+        .table-responsive {
+            border-radius: 20px;
+        }
+    }
+
+    /* Due Date Indicators */
+    .due-date-normal {
+        color: #1cc88a;
+        font-weight: 600;
+    }
+
+    .due-date-warning {
+        color: #f6c23e;
+        font-weight: 600;
+    }
+
+    .due-date-danger {
+        color: #e74a3b;
+        font-weight: 600;
+    }
+
+    .days-remaining {
+        font-size: 0.7rem;
+        color: #6c757d;
+    }
+
+    /* Overdue Row Highlight */
+    .overdue-badge {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+        font-size: 0.7rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Enhanced Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card-modern blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div class="flex-grow-1">
-                        <div class="stats-header">
-                            <h6 class="stats-label-modern">Total Leads</h6>
-                        </div>
-                        <div class="stats-value-container">
-                            <div class="stats-value-modern">{{ total_leads|intcomma }}</div>
-                            <div class="stats-description">All opportunities in your pipeline</div>
-                        </div>
-                    </div>
-                    <div class="icon-circle-modern">
+<div class="dashboard-container">
+    <!-- Enhanced Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-users"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_leads|intcomma }}</div>
+                    <div class="stat-label-modern">Total Leads</div>
+                    <div class="stat-change positive">{{ new_leads }} new this week</div>
+                    <div class="stat-description">All opportunities in your pipeline</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card-modern green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div class="flex-grow-1">
-                        <div class="stats-header">
-                            <h6 class="stats-label-modern">New Leads</h6>
-                        </div>
-                        <div class="stats-value-container">
-                            <div class="stats-value-modern">{{ new_leads|intcomma }}</div>
-                            <div class="stats-description">Fresh opportunities waiting for your response</div>
-                        </div>
-                    </div>
-                    <div class="icon-circle-modern">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-user-plus"></i>
                     </div>
+                    <div class="stat-value-modern">{{ new_leads|intcomma }}</div>
+                    <div class="stat-label-modern">New Leads</div>
+                    <div class="stat-change positive">{{ conversion_rate|default:0|floatformat:1 }}% conversion rate</div>
+                    <div class="stat-description">Fresh opportunities waiting for your response</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card-modern orange h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div class="flex-grow-1">
-                        <h6 class="stats-label-modern">Due Today</h6>
-                        <div class="stats-value-modern">{{ due_today_leads|intcomma }}</div>
-                        <div class="stats-trend">
-                            <small style="color: rgba(255, 255, 255, 0.9); font-size: 0.8rem; font-weight: 500;">
-                                <i class="fas fa-calendar-day me-1"></i>
-                                Action required
-                            </small>
-                        </div>
-                    </div>
-                    <div class="icon-circle-modern">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern orange">
+                <div class="stat-content">
+                    <div class="stat-icon-modern orange">
                         <i class="fas fa-clock"></i>
                     </div>
+                    <div class="stat-value-modern">{{ due_today_leads|intcomma }}</div>
+                    <div class="stat-label-modern">Due Today</div>
+                    <div class="stat-change warning">
+                        <i class="fas fa-calendar-day me-1"></i>
+                        Action required
+                    </div>
+                    <div class="stat-description">Follow-ups scheduled for today</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card-modern red h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div class="flex-grow-1">
-                        <h6 class="stats-label-modern">Overdue</h6>
-                        <div class="stats-value-modern">{{ overdue_leads|intcomma }}</div>
-                        <div class="stats-trend">
-                            <small style="color: #FFFFFF; font-size: 0.8rem; font-weight: 500;">
-                                <i class="fas fa-exclamation-triangle me-1"></i>
-                                Immediate attention
-                            </small>
-                        </div>
-                    </div>
-                    <div class="icon-circle-modern">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern danger">
+                <div class="stat-content">
+                    <div class="stat-icon-modern danger">
                         <i class="fas fa-exclamation-circle"></i>
                     </div>
+                    <div class="stat-value-modern">{{ overdue_leads|intcomma }}</div>
+                    <div class="stat-label-modern">Overdue</div>
+                    <div class="stat-change danger">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        Immediate attention
+                    </div>
+                    <div class="stat-description">Requires immediate follow-up</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Collapse -->
-<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-header">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Leads</h6>
-        </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.search.label }}</label>
-                    {{ filter_form.search }}
-                </div>
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Leads
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.search.label }}</div>
+                            {{ filter_form.search }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.status.label }}</label>
-                    {{ filter_form.status }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.status.label }}</div>
+                            {{ filter_form.status }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.priority.label }}</label>
-                    {{ filter_form.priority }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.priority.label }}</div>
+                            {{ filter_form.priority }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.source.label }}</label>
-                    {{ filter_form.source }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.source.label }}</div>
+                            {{ filter_form.source }}
+                        </div>
 
-                {% if not is_sales_user %}
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.assigned_to.label }}</label>
-                    {{ filter_form.assigned_to }}
-                </div>
-                {% endif %}
+                        {% if not is_sales_user %}
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.assigned_to.label }}</div>
+                            {{ filter_form.assigned_to }}
+                        </div>
+                        {% endif %}
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.assigned_team.label }}</label>
-                    {{ filter_form.assigned_team }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.assigned_team.label }}</div>
+                            {{ filter_form.assigned_team }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.interested_in.label }}</label>
-                    {{ filter_form.interested_in }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.interested_in.label }}</div>
+                            {{ filter_form.interested_in }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Created Date From</label>
-                    {{ filter_form.created_date_from }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">Created Date From</div>
+                            {{ filter_form.created_date_from }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Created Date To</label>
-                    {{ filter_form.created_date_to }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">Created Date To</div>
+                            {{ filter_form.created_date_to }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Follow-up Date From</label>
-                    {{ filter_form.follow_up_date_from }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">Follow-up Date From</div>
+                            {{ filter_form.follow_up_date_from }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Follow-up Date To</label>
-                    {{ filter_form.follow_up_date_to }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">Follow-up Date To</div>
+                            {{ filter_form.follow_up_date_to }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Lead Due Date From</label>
-                    {{ filter_form.lead_due_date_from }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">Lead Due Date From</div>
+                            {{ filter_form.lead_due_date_from }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">Lead Due Date To</label>
-                    {{ filter_form.lead_due_date_to }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">Lead Due Date To</div>
+                            {{ filter_form.lead_due_date_to }}
+                        </div>
 
-                <div class="col-md-12">
-                    <div class="form-check form-check-inline">
-                        {{ filter_form.show_overdue }}
-                        <label class="form-check-label small" for="id_show_overdue">
-                            Show Overdue Follow-ups Only
-                        </label>
+                        <div class="col-md-12">
+                            <div class="filter-checkbox-group">
+                                <div class="filter-checkbox">
+                                    {{ filter_form.show_overdue }}
+                                    <label for="id_show_overdue">Show Overdue Follow-ups Only</label>
+                                </div>
+                                <div class="filter-checkbox">
+                                    {{ filter_form.show_active_only }}
+                                    <label for="id_show_active_only">Show Active Leads Only</label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-check form-check-inline">
-                        {{ filter_form.show_active_only }}
-                        <label class="form-check-label small" for="id_show_active_only">
-                            Show Active Leads Only
-                        </label>
-                    </div>
-                </div>
 
-                <div class="col-md-12 mt-3">
-                    <div class="d-flex justify-content-end gap-2">
+                    <!-- Filter Actions -->
+                    <div class="filter-actions">
+                        <a href="{% url 'lead_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear All Filters
+                        </a>
                         <button type="submit" class="btn btn-golden">
                             <i class="fas fa-search me-1"></i> Apply Filters
                         </button>
-                        <a href="{% url 'lead_list' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-redo me-1"></i> Clear
-                        </a>
                     </div>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Source Performance -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-chart-pie me-2 text-golden"></i>Lead Source Performance</h6>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Source</th>
-                                <th>Total Leads</th>
-                                <th>Converted</th>
-                                <th>Conversion Rate</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for source in source_distribution %}
-                            <tr>
-                                <td>
-                                    <strong>{{ source.source|title }}</strong>
-                                </td>
-                                <td>{{ source.count }}</td>
-                                <td>{{ source.converted }}</td>
-                                <td>
-                                    {% if source.count > 0 %}
-                                    {{ source.converted|divide:source.count|multiply:100|floatformat:1 }}%
-                                    {% else %}
-                                    0%
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    <a href="{% url 'lead_list' %}?source={{ source.source }}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        View Leads
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+                </form>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Leads Table -->
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h6 class="mb-0">Lead List</h6>
-        <!-- <div>
-            {% if perms.estate.can_assign_sales_leads %}
-            <button type="button" class="btn btn-sm btn-outline-warning" id="bulkAssignBtn" disabled>
-                <i class="fas fa-user-check me-1"></i> Bulk Assign
-            </button>
-            {% endif %}
-        </div> -->
-    </div>
-    <div class="card-body">
+    <!-- Lead Source Performance - Modern Style -->
+    <div class="source-card-modern fade-in-up mb-4">
+        <div class="source-card-header">
+            <h6>
+                <i class="fas fa-chart-pie me-2"></i>
+                Lead Source Performance
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-sm">
+            <table class="source-table-modern table">
                 <thead>
                     <tr>
-                        <th></th>
+                        <th>Source</th>
+                        <th>Total Leads</th>
+                        <th>Converted</th>
+                        <th>Conversion Rate</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for source in source_distribution %}
+                    <tr>
+                        <td>
+                            <span class="badge-modern 
+                                {% if source.source == 'website' %}primary
+                                {% elif source.source == 'referral' %}success
+                                {% elif source.source == 'social_media' %}info
+                                {% elif source.source == 'direct' %}purple
+                                {% elif source.source == 'event' %}orange
+                                {% elif source.source == 'cold_call' %}warning
+                                {% else %}secondary{% endif %}">
+                                <i class="fas fa-{% if source.source == 'website' %}globe
+                                                {% elif source.source == 'referral' %}user-friends
+                                                {% elif source.source == 'social_media' %}share-alt
+                                                {% elif source.source == 'direct' %}phone-alt
+                                                {% elif source.source == 'event' %}calendar-alt
+                                                {% elif source.source == 'cold_call' %}phone
+                                                {% else %}circle{% endif %} me-1"></i>
+                                {{ source.source|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ source.count }}</strong>
+                        </td>
+                        <td>{{ source.converted }}</td>
+                        <td>
+                            {% if source.count > 0 %}
+                            {% with rate=source.converted|divide:source.count|multiply:100 %}
+                            <span class="conversion-rate 
+                                {% if rate >= 50 %}high
+                                {% elif rate >= 25 %}medium
+                                {% else %}low{% endif %}">
+                                {{ rate|floatformat:1 }}%
+                            </span>
+                            {% endwith %}
+                            {% else %}
+                            <span class="text-muted">0%</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'lead_list' %}?source={{ source.source }}" 
+                               class="btn-icon-modern primary" 
+                               title="View {{ source.source|title }} Leads">
+                                <i class="fas fa-filter"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-3">
+                            <i class="fas fa-chart-pie fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No source data available</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Leads Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-list me-2"></i>
+                Lead List
+                <span class="badge bg-white text-primary ms-2">{{ leads|length }}</span>
+            </h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table-modern table">
+                <thead>
+                    <tr>
                         <th>#</th>
                         <th>Lead</th>
                         <th>Contact</th>
@@ -307,17 +1127,14 @@
                         <th>Assigned To</th>
                         <th>Follow-up</th>
                         <th>Lead Due Date</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for lead in leads %}
-                    <tr class="{% if lead.is_overdue_for_followup %}table-warning{% endif %}">
+                    <tr class="{% if lead.is_overdue_for_followup %}overdue-row{% endif %}">
                         <td>
-                            <input type="checkbox" class="form-check-input lead-checkbox" value="{{ lead.id }}">
-                        </td>
-                        <td>
-                            {{ forloop.counter }}
+                            <span class="badge-modern primary">{{ forloop.counter }}</span>
                         </td>
                         <td>
                             <strong class="d-block">{{ lead.full_name }}</strong>
@@ -335,47 +1152,66 @@
                         </td>
                         <td>
                             <small class="d-block">
-                                <i class="fas fa-envelope me-1"></i>{{ lead.email }}
+                                <i class="fas fa-envelope me-1 text-primary"></i>
+                                <a href="mailto:{{ lead.email }}" class="text-decoration-none">{{ lead.email|truncatechars:20 }}</a>
                             </small>
                             <small class="d-block">
-                                <i class="fas fa-phone me-1"></i>{{ lead.phone }}
+                                <i class="fas fa-phone me-1 text-success"></i>
+                                <a href="tel:{{ lead.phone }}" class="text-decoration-none">{{ lead.phone }}</a>
                             </small>
                             {% if lead.company_name %}
                             <small class="d-block">
-                                <i class="fas fa-building me-1"></i>{{ lead.company_name }}
+                                <i class="fas fa-building me-1 text-warning"></i>{{ lead.company_name }}
                             </small>
                             {% endif %}
                         </td>
                         <td>
                             {% if lead.interested_in %}
-                            <strong>{{ lead.interested_in.name }}</strong>
+                            <strong>{{ lead.interested_in.name|truncatechars:20 }}</strong>
                             <br>
                             {% endif %}
                             {% if lead.interested_unit_type %}
-                            <small class="text-muted">Type: {{ lead.interested_unit_type.name }}</small>
+                            <small class="text-muted">Type: {{ lead.interested_unit_type.name|truncatechars:15 }}</small>
                             <br>
                             {% endif %}
                             {% if lead.budget_range_min and lead.budget_range_max %}
                             <small class="text-muted">
-                                Budget: ETB {{ lead.budget_range_min|floatformat:0|intcomma }} - ETB {{ lead.budget_range_max|floatformat:0|intcomma }}
+                                ETB {{ lead.budget_range_min|floatformat:0|intcomma }} - {{ lead.budget_range_max|floatformat:0|intcomma }}
                             </small>
                             <br>
                             {% endif %}
                             {% if lead.requirements %}
-                            <small class="text-muted">{{ lead.requirements|truncatechars:60 }}</small>
+                            <small class="text-muted">{{ lead.requirements|truncatechars:40 }}</small>
                             {% endif %}
                         </td>
                         <td>
-                            <span class="badge bg-{{ lead.status|lead_status_color }}">
+                            <span class="badge-modern {% if lead.status == 'new' %}cyan
+                                                     {% elif lead.status == 'contacted' %}primary
+                                                     {% elif lead.status == 'qualified' %}success
+                                                     {% elif lead.status == 'proposal_sent' %}warning
+                                                     {% elif lead.status == 'negotiation' %}orange
+                                                     {% elif lead.status == 'won' %}golden
+                                                     {% elif lead.status == 'lost' %}danger
+                                                     {% elif lead.status == 'on_hold' %}secondary
+                                                     {% else %}secondary{% endif %} d-block mb-1">
+                                <i class="fas fa-{% if lead.status == 'new' %}star
+                                                {% elif lead.status == 'contacted' %}phone
+                                                {% elif lead.status == 'qualified' %}check-circle
+                                                {% elif lead.status == 'proposal_sent' %}file-invoice
+                                                {% elif lead.status == 'negotiation' %}handshake
+                                                {% elif lead.status == 'won' %}trophy
+                                                {% elif lead.status == 'lost' %}times-circle
+                                                {% else %}circle{% endif %} me-1"></i>
                                 {{ lead.get_status_display }}
                             </span>
-                            <br>
-                            <span class="badge bg-{{ lead.priority|lead_priority_color }} mt-1">
+                            <span class="badge-modern {% if lead.priority == 'high' %}danger
+                                                     {% elif lead.priority == 'medium' %}warning
+                                                     {% else %}info{% endif %} d-block">
+                                <i class="fas fa-flag me-1"></i>
                                 {{ lead.get_priority_display }}
                             </span>
                             {% if lead.is_overdue_for_followup %}
-                            <br>
-                            <span class="badge bg-danger small mt-1">
+                            <span class="badge-modern danger d-block mt-1">
                                 <i class="fas fa-exclamation-triangle me-1"></i> Overdue
                             </span>
                             {% endif %}
@@ -395,45 +1231,56 @@
                                     {% endif %}
                                 </div>
                                 <div>
-                                    <small class="d-block">{{ lead.assigned_to.get_full_name }}</small>
+                                    <small class="d-block">{{ lead.assigned_to.get_full_name|truncatechars:15 }}</small>
                                     {% if lead.assigned_team %}
-                                    <small class="text-muted">{{ lead.assigned_team.get_name_display }}</small>
+                                    <small class="text-muted">{{ lead.assigned_team.name|truncatechars:10 }}</small>
                                     {% endif %}
                                 </div>
                             </div>
                             {% else %}
-                            <span class="text-muted">Unassigned</span>
+                            <span class="badge-modern secondary">
+                                <i class="fas fa-user-slash me-1"></i> Unassigned
+                            </span>
                             {% endif %}
                         </td>
                         <td>
                             {% if lead.follow_up_date %}
-                            <small class="d-block">{{ lead.follow_up_date|date:"M d, Y" }}</small>
-                            <small class="text-muted">
+                            <span class="badge-modern info d-block mb-1">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {{ lead.follow_up_date|date:"M d, Y" }}
+                            </span>
+                            <small class="text-muted d-block">
                                 {% if lead.days_since_last_followup %}
                                 {{ lead.days_since_last_followup }} days ago
                                 {% else %}
                                 No follow-up yet
                                 {% endif %}
                             </small>
-                            {% endif %}
-                            <br>
-                            <small class="text-muted">
-                                Next: {{ lead.next_action_required }}
+                            <small class="text-muted d-block">
+                                Next: {{ lead.next_action_required|truncatechars:15 }}
                             </small>
+                            {% else %}
+                            <span class="text-muted">Not scheduled</span>
+                            {% endif %}
                         </td>
                         <td>
                             {% if lead.lead_due_date %}
-                            <small class="d-block">
+                            <span class="badge-modern 
+                                {% if lead.lead_due_date == today %}warning
+                                {% elif lead.lead_due_date < today %}danger
+                                {% else %}success{% endif %} d-block mb-1">
                                 <i class="fas fa-calendar-check me-1"></i>
-                                Due: {{ lead.lead_due_date|date:"M d, Y" }}
-                            </small>
-                            <small class="text-muted">
+                                {{ lead.lead_due_date|date:"M d, Y" }}
+                            </span>
+                            <small class="{% if lead.lead_due_date == today %}due-date-warning
+                                         {% elif lead.lead_due_date < today %}due-date-danger
+                                         {% else %}due-date-normal{% endif %} d-block">
                                 {% if lead.lead_due_date == today %}
                                 <strong>Due Today</strong>
                                 {% elif lead.lead_due_date < today %}
-                                <strong class="text-danger">{{ lead.days_until_due }} days overdue</strong>
+                                <strong>{{ lead.days_until_due }} days overdue</strong>
                                 {% else %}
-                                {{ lead.days_until_due }} days remaining
+                                {{ lead.days_until_due }} days left
                                 {% endif %}
                             </small>
                             {% else %}
@@ -441,16 +1288,16 @@
                             {% endif %}
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
+                            <div class="action-buttons-group">
                                 <a href="{% url 'lead_detail' lead.pk %}"
-                                   class="btn btn-sm btn-outline-primary"
+                                   class="btn-icon-modern info"
                                    title="View Details">
                                     <i class="fas fa-eye"></i>
                                 </a>
 
                                 {% if perms.estate.can_manage_sales_leads %}
                                 <a href="{% url 'lead_update' lead.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
+                                   class="btn-icon-modern warning"
                                    title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
@@ -458,7 +1305,7 @@
 
                                 {% if perms.estate.can_manage_sales_leads or lead.assigned_to == request.user %}
                                 <a href="{% url 'lead_followup_create' lead.pk %}"
-                                   class="btn btn-sm btn-outline-info"
+                                   class="btn-icon-modern primary"
                                    title="Add Follow-up">
                                     <i class="fas fa-comment-medical"></i>
                                 </a>
@@ -466,7 +1313,7 @@
 
                                 {% if lead.status in 'qualified,proposal_sent,negotiation' and perms.estate.can_convert_lead %}
                                 <a href="{% url 'lead_convert' lead.pk %}"
-                                   class="btn btn-sm btn-outline-success"
+                                   class="btn-icon-modern success"
                                    title="Convert to Client">
                                     <i class="fas fa-user-check"></i>
                                 </a>
@@ -476,7 +1323,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="10" class="text-center py-4">
+                        <td colspan="9" class="text-center py-5">
                             <i class="fas fa-users fa-3x text-muted mb-3"></i>
                             <h5>No sales leads found</h5>
                             <p class="text-muted">Try adjusting your filters or add a new lead</p>
@@ -492,590 +1339,134 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination - Modern Style -->
         {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Previous
-                    </a>
-                </li>
-                {% endif %}
+        <div class="pagination-modern">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
 
-                {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                <li class="page-item active">
-                    <span class="page-link bg-golden border-golden">{{ num }}</span>
-                </li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        {{ num }}
-                    </a>
-                </li>
-                {% endif %}
-                {% endfor %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
 
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Next
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
         {% endif %}
     </div>
 </div>
 
-<style>
-.stats-card {
-    min-height: 120px;
-    border: none;
-    border-radius: 10px;
-    transition: transform 0.3s;
-    color: white;
-}
-
-.stats-card:hover {
-    transform: translateY(-5px);
-}
-
-.stats-card.blue {
-    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-}
-
-.stats-card.green {
-    background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
-}
-
-.stats-card.golden {
-    background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
-}
-
-.stats-card.purple {
-    background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
-}
-
-.stats-card.orange {
-    background: linear-gradient(135deg, #ff8c00 0%, #ff6b00 100%);
-}
-
-.stats-card.red {
-    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-}
-
-.stats-label {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    margin-bottom: 5px;
-}
-
-.stats-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-
-.icon-circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-}
-
-.avatar-circle-xs {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8f9fa;
-    border: 2px solid #dee2e6;
-}
-
-.avatar-placeholder-sm {
-    font-size: 12px;
-    font-weight: bold;
-    color: #495057;
-}
-
-.avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-/* Enhanced Modern Stats Cards */
-.stats-card-modern {
-    border: none;
-    border-radius: 16px;
-    background: linear-gradient(135deg, var(--card-color) 0%, var(--card-color-dark) 100%);
-    color: white;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    overflow: hidden;
-    position: relative;
-}
-
-.stats-card-modern::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
-}
-
-.stats-card-modern:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-}
-
-.stats-card-modern.blue { --card-color: #4e73df; --card-color-dark: #224abe; }
-.stats-card-modern.green { --card-color: #1cc88a; --card-color-dark: #13855c; }
-.stats-card-modern.golden { --card-color: #f6c23e; --card-color-dark: #dda20a; }
-.stats-card-modern.purple { --card-color: #6f42c1; --card-color-dark: #4a1e8a; }
-.stats-card-modern.orange { --card-color: #fd7e14; --card-color-dark: #e55a00; }
-.stats-card-modern.red { --card-color: #e74a3b; --card-color-dark: #c0392b; }
-
-.stats-label-modern {
-    font-size: 0.75rem;
-    font-weight: 500;
-    opacity: 0.9;
-    margin-bottom: 8px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.stats-value-modern {
-    font-size: 2.2rem;
-    font-weight: 700;
-    margin-bottom: 8px;
-    line-height: 1;
-}
-
-.stats-trend {
-    font-size: 0.8rem;
-    font-weight: 500;
-}
-
-.icon-circle-modern {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-/* Enhanced Status Breakdown */
-.bg-gradient {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.status-card {
-    border: none;
-    border-radius: 12px;
-    margin: 8px;
-    overflow: hidden;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    background: white;
-}
-
-.status-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-}
-
-.status-card-header {
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.status-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    color: white;
-}
-
-.status-info {
-    flex: 1;
-}
-
-.status-name {
-    font-weight: 600;
-    font-size: 0.9rem;
-    margin-bottom: 2px;
-}
-
-.status-count {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: #2c3e50;
-}
-
-.status-card-body {
-    padding: 0 16px 16px;
-}
-
-.status-card .progress {
-    height: 6px;
-    border-radius: 3px;
-    background: #e9ecef;
-    margin-bottom: 8px;
-}
-
-.status-card .progress-bar {
-    border-radius: 3px;
-    transition: width 0.6s ease;
-}
-
-.percentage {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #6c757d;
-}
-
-/* Status-specific colors */
-.status-card.status-new .status-icon { background: #17a2b8; }
-.status-card.status-contacted .status-icon { background: #007bff; }
-.status-card.status-qualified .status-icon { background: #28a745; }
-.status-card.status-proposal_sent .status-icon { background: #ffc107; }
-.status-card.status-negotiation .status-icon { background: #fd7e14; }
-.status-card.status-won .status-icon { background: #20c997; }
-.status-card.status-lost .status-icon { background: #dc3545; }
-.status-card.status-on_hold .status-icon { background: #6c757d; }
-.status-card.status-unqualified .status-icon { background: #343a40; }
-
-/* Modern Status Overview Cards */
-.bg-gradient-modern {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
-}
-
-.status-modern-card {
-    border: none;
-    border-radius: 16px;
-    background: white;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-    overflow: hidden;
-    position: relative;
-}
-
-.status-modern-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
-}
-
-.status-modern-header {
-    padding: 20px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.status-icon-circle {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-    color: white;
-    position: relative;
-    overflow: hidden;
-}
-
-.status-icon-circle::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
-    border-radius: 50%;
-}
-
-.status-details {
-    flex: 1;
-}
-
-.status-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #2c3e50;
-    margin-bottom: 4px;
-    line-height: 1.2;
-}
-
-.status-count-display {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.count-number {
-    font-size: 2rem;
-    font-weight: 700;
-    color: #1a202c;
-}
-
-.count-label {
-    font-size: 0.875rem;
-    color: #6c757d;
-    font-weight: 500;
-}
-
-.status-modern-footer {
-    padding: 0 20px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #f8f9fa;
-}
-
-.progress-container {
-    flex: 1;
-    margin-right: 12px;
-}
-
-.progress-modern {
-    height: 8px;
-    border-radius: 4px;
-    background: #e9ecef;
-    overflow: hidden;
-    position: relative;
-}
-
-.progress-bar-modern {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 0.6s ease;
-    position: relative;
-    overflow: hidden;
-}
-
-.progress-bar-modern::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0));
-    animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-}
-
-.percentage-modern {
-    text-align: center;
-    min-width: 60px;
-}
-
-.percentage-modern strong {
-    font-size: 1.1rem;
-    color: #2c3e50;
-}
-
-.percentage-modern small {
-    font-size: 0.75rem;
-    color: #6c757d;
-    display: block;
-    margin-top: 2px;
-}
-
-/* Header Badge */
-.header-badge {
-    position: relative;
-    top: -2px;
-    right: -2px;
-}
-
-.header-badge .badge {
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 4px 8px;
-    border-radius: 12px;
-    animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-    0% { opacity: 1; }
-    50% { opacity: 0.8; }
-    100% { opacity: 1; }
-}
-
-/* Enhanced Typography */
-.stats-header {
-    margin-bottom: 12px;
-    position: relative;
-}
-
-.stats-value-container {
-    margin-bottom: 8px;
-}
-
-.stats-description {
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.9);
-    font-weight: 500;
-    line-height: 1.4;
-    margin-top: 4px;
-}
-
-/* Status-specific colors for modern cards */
-.status-modern-card.status-new .status-icon-circle { background: linear-gradient(135deg, #17a2b8, #138496); }
-.status-modern-card.status-contacted .status-icon-circle { background: linear-gradient(135deg, #007bff, #0056b3); }
-.status-modern-card.status-qualified .status-icon-circle { background: linear-gradient(135deg, #28a745, #1e7e34); }
-.status-modern-card.status-proposal_sent .status-icon-circle { background: linear-gradient(135deg, #ffc107, #e0a800); }
-.status-modern-card.status-negotiation .status-icon-circle { background: linear-gradient(135deg, #fd7e14, #e55a00); }
-.status-modern-card.status-won .status-icon-circle { background: linear-gradient(135deg, #20c997, #12b886); }
-.status-modern-card.status-lost .status-icon-circle { background: linear-gradient(135deg, #dc3545, #a71e2a); }
-.status-modern-card.status-on_hold .status-icon-circle { background: linear-gradient(135deg, #6c757d, #495057); }
-.status-modern-card.status-unqualified .status-icon-circle { background: linear-gradient(135deg, #343a40, #1a1a1a); }
-
-.col-lg-1-5 {
-    flex: 0 0 20%;
-    max-width: 20%;
-    padding: 0 8px;
-}
-
-@media (max-width: 992px) {
-    .col-lg-1-5 {
-        flex: 0 0 25%;
-        max-width: 25%;
-    }
-}
-
-@media (max-width: 768px) {
-    .col-lg-1-5 {
-        flex: 0 0 50%;
-        max-width: 50%;
-    }
-}
-
-@media (max-width: 576px) {
-    .col-lg-1-5 {
-        flex: 0 0 100%;
-        max-width: 100%;
-    }
-}
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Bulk selection
-    const selectAll = document.getElementById('selectAll');
-    const leadCheckboxes = document.querySelectorAll('.lead-checkbox');
-    const bulkAssignBtn = document.getElementById('bulkAssignBtn');
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .btn-outline-primary, .btn-outline-secondary, .btn-info');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
 
-    if (selectAll) {
-        selectAll.addEventListener('change', function() {
-            leadCheckboxes.forEach(checkbox => {
-                checkbox.checked = this.checked;
-            });
-            updateBulkAssignButton();
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
         });
     }
 
-    leadCheckboxes.forEach(checkbox => {
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="status"], select[name="priority"], select[name="source"], select[name="assigned_to"], select[name="assigned_team"], select[name="interested_in"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Handle checkbox filters
+    const filterCheckboxes = document.querySelectorAll('input[type="checkbox"][name="show_overdue"], input[type="checkbox"][name="show_active_only"]');
+    filterCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', function() {
-            updateBulkAssignButton();
-
-            // Update select all checkbox
-            if (selectAll) {
-                const allChecked = Array.from(leadCheckboxes).every(cb => cb.checked);
-                const anyChecked = Array.from(leadCheckboxes).some(cb => cb.checked);
-
-                selectAll.checked = allChecked;
-                selectAll.indeterminate = anyChecked && !allChecked;
-            }
+            this.form.submit();
         });
     });
 
-    function updateBulkAssignButton() {
-        const selectedCount = Array.from(leadCheckboxes).filter(cb => cb.checked).length;
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
 
-        if (bulkAssignBtn) {
-            bulkAssignBtn.disabled = selectedCount === 0;
-            bulkAssignBtn.innerHTML = `
-                <i class="fas fa-user-check me-1"></i>
-                Bulk Assign (${selectedCount})
-            `;
-
-            if (selectedCount > 0) {
-                bulkAssignBtn.onclick = function() {
-                    const selectedIds = Array.from(leadCheckboxes)
-                        .filter(cb => cb.checked)
-                        .map(cb => cb.value);
-
-                    const queryString = selectedIds.map(id => `lead_ids=${id}`).join('&');
-                    window.location.href = `{% url 'lead_bulk_assign' %}?${queryString}`;
-                };
-            }
-        }
-    }
-
-    // Initialize
-    updateBulkAssignButton();
-
-    // Quick status update
-    const statusBadges = document.querySelectorAll('.badge[data-lead-status]');
-    statusBadges.forEach(badge => {
-        badge.style.cursor = 'pointer';
-        badge.addEventListener('click', function() {
-            const leadId = this.dataset.leadId;
-            const currentStatus = this.dataset.leadStatus;
-
-            // Show status update modal or dropdown
-            if (confirm('Change lead status?')) {
-                // Implement AJAX status update
-                console.log('Update lead', leadId, 'from', currentStatus);
-            }
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
         });
     });
 
-    // Filter form enhancements
-    const filterForm = document.querySelector('form[method="get"]');
-    if (filterForm) {
-        // Clear filters button
-        const clearBtn = filterForm.querySelector('a[href*="lead_list"]');
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                window.location.href = this.href;
-            });
-        }
-    }
+    // Format phone numbers if needed
+    const phoneLinks = document.querySelectorAll('a[href^="tel:"]');
+    phoneLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            // Track phone call click if analytics is needed
+            console.log('Phone call clicked:', this.href);
+        });
+    });
+
+    // Format email links
+    const emailLinks = document.querySelectorAll('a[href^="mailto:"]');
+    emailLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            // Track email click if analytics is needed
+            console.log('Email clicked:', this.href);
+        });
+    });
 });
 </script>
 {% endblock %}

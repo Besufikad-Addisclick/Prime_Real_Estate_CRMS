@@ -3,144 +3,783 @@
 {% load estate_tags %}
 {% load humanize %}
 
-{% block title %}Clients{% endblock %}
-{% block page_title %}Clients{% endblock %}
-{% block page_subtitle %}Manage client information{% endblock %}
+{% block title %}Clients - Real Estate Management System{% endblock %}
+{% block header_title %}Clients{% endblock %}
+{% block content_title %}Clients{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
     {% if perms.auth.add_user %}
     <a href="{% url 'new_client' %}" class="btn btn-golden">
-        <i class="fas fa-plus me-1"></i> Add Client
+        <i class="fas fa-user-plus me-1"></i> Add
     </a>
     {% endif %}
-    <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--red-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.blue::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.purple::before {
+        background: var(--purple-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.blue {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Collapse Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h5, .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.purple {
+        background: rgba(111, 66, 193, 0.1);
+        color: #6f42c1;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    .btn-icon-modern.golden:hover {
+        background: var(--golden-gradient);
+        border-color: #daa520;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+        padding: 1rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Client Avatar */
+    .client-avatar-modern {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+
+    .client-avatar-placeholder {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+    }
+
+    /* Info Text */
+    .info-text-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.25rem;
+    }
+
+    .info-text-modern i {
+        font-size: 0.7rem;
+        color: #daa520;
+    }
+
+    /* Company Badge */
+    .company-badge {
+        background: rgba(218, 165, 32, 0.1);
+        color: #daa520;
+        font-weight: 600;
+        font-size: 0.7rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        display: inline-block;
+        margin-top: 0.25rem;
+    }
+
+    /* Unit Count Badge */
+    .unit-count-badge {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    /* Referral Info */
+    .referral-info {
+        font-size: 0.7rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+        padding-top: 0.25rem;
+        border-top: 1px dashed #e9ecef;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Clients</h6>
-                        <h3 class="stats-value mb-0">{{ total_clients|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Statistics Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <!-- Total Clients -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern blue">
+                <div class="stat-content">
+                    <div class="stat-icon-modern blue">
                         <i class="fas fa-users"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_clients|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Total Clients</div>
+                    <div class="stat-change positive">All registered clients</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Active Clients</h6>
-                        <h3 class="stats-value mb-0">{{ active_clients|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <!-- Active Clients -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-user-check"></i>
                     </div>
+                    <div class="stat-value-modern">{{ active_clients|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Active Clients</div>
+                    <div class="stat-change positive">Currently active</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Corporate Clients -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ corporate_clients|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Corporate Clients</div>
+                    <div class="stat-change warning">{{ corporate_percentage|default:0|floatformat:1 }}% of total</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIP Clients -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern purple">
+                <div class="stat-content">
+                    <div class="stat-icon-modern purple">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div class="stat-value-modern">{{ vip_clients|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">VIP Clients</div>
+                    <div class="stat-change positive">Premium clients</div>
                 </div>
             </div>
         </div>
     </div>
 
-<!--    <div class="col-xl-3 col-md-6 mb-3">-->
-<!--        <div class="card stats-card golden h-100">-->
-<!--            <div class="card-body">-->
-<!--                <div class="d-flex justify-content-between align-items-center">-->
-<!--                    <div>-->
-<!--                        <h6 class="stats-label">Corporate Clients</h6>-->
-<!--                        <h3 class="stats-value mb-0">{{ corporate_clients|intcomma }}</h3>-->
-<!--                    </div>-->
-<!--                    <div class="icon-circle">-->
-<!--                        <i class="fas fa-building"></i>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--            </div>-->
-<!--        </div>-->
-<!--    </div>-->
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Clients
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Search</div>
+                            {{ filter_form.search }}
+                        </div>
 
-<!--    <div class="col-xl-3 col-md-6 mb-3">-->
-<!--        <div class="card stats-card purple h-100">-->
-<!--            <div class="card-body">-->
-<!--                <div class="d-flex justify-content-between align-items-center">-->
-<!--                    <div>-->
-<!--                        <h6 class="stats-label">VIP Clients</h6>-->
-<!--                        <h3 class="stats-value mb-0">{{ vip_clients|intcomma }}</h3>-->
-<!--                    </div>-->
-<!--                    <div class="icon-circle">-->
-<!--                        <i class="fas fa-crown"></i>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--            </div>-->
-<!--        </div>-->
-<!--    </div>-->
-</div>
+                        <div class="filter-col">
+                            <div class="filter-label">Client Category</div>
+                            {{ filter_form.client_category }}
+                        </div>
 
-<!-- Filter Collapse -->
-<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-header">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Clients</h6>
-        </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.search.label }}</label>
-                    {{ filter_form.search }}
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.client_category.label }}</label>
-                    {{ filter_form.client_category }}
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.client_status.label }}</label>
-                    {{ filter_form.client_status }}
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.has_contract.label }}</label>
-                    {{ filter_form.has_contract }}
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.created_date_from.label }}</label>
-                    {{ filter_form.created_date_from }}
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.created_date_to.label }}</label>
-                    {{ filter_form.created_date_to }}
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Client Status</div>
+                            {{ filter_form.client_status }}
+                        </div>
+                    </div>
 
-                <div class="col-md-12 mt-3">
-                    <div class="d-flex justify-content-end gap-2">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Has Contract</div>
+                            {{ filter_form.has_contract }}
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Created Date From</div>
+                            {{ filter_form.created_date_from }}
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Created Date To</div>
+                            {{ filter_form.created_date_to }}
+                        </div>
+                    </div>
+
+                    <div class="filter-actions">
                         <button type="submit" class="btn btn-golden">
                             <i class="fas fa-search me-1"></i> Apply Filters
                         </button>
                         <a href="{% url 'client_list' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-redo me-1"></i> Clear
+                            <i class="fas fa-redo me-1"></i> Clear Filters
                         </a>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Clients Table -->
-<div class="card">
-    <div class="card-body">
+    <!-- Clients Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-user-tie me-2"></i>
+                Clients
+                <span class="badge bg-white text-dark ms-2">{{ clients|length }}</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table-modern table">
                 <thead>
                     <tr>
                         <th>Client</th>
@@ -148,9 +787,8 @@
                         <th>Category</th>
                         <th>Status</th>
                         <th>Units</th>
-                        <th>Payments</th>
                         <th>Created</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -160,90 +798,129 @@
                             <div class="d-flex align-items-center">
                                 {% if client.profile_picture %}
                                 <img src="{{ client.profile_picture.url }}" alt="{{ client.get_full_name }}"
-                                     class="rounded-circle me-3" width="40" height="40">
+                                     class="client-avatar-modern me-3">
                                 {% else %}
-                                <div class="rounded-circle bg-secondary me-3 d-flex align-items-center justify-content-center"
-                                     style="width: 40px; height: 40px;">
-                                    <i class="fas fa-user text-white"></i>
+                                <div class="client-avatar-placeholder me-3">
+                                    <i class="fas fa-user"></i>
                                 </div>
                                 {% endif %}
                                 <div>
-                                    <strong>{{ client.get_full_name }}</strong>
+                                    <a href="{% url 'client_detail' client.pk %}" class="text-decoration-none text-dark fw-bold">
+                                        {{ client.get_full_name|default:client.username }}
+                                    </a>
                                     {% if client.company_name %}
-                                    <br><small class="text-muted">{{ client.company_name }}</small>
+                                    <div class="company-badge">
+                                        <i class="fas fa-building me-1"></i>
+                                        {{ client.company_name }}
+                                    </div>
                                     {% endif %}
                                 </div>
                             </div>
                         </td>
                         <td>
                             <div>
-                                <small class="d-block">{{ client.email }}</small>
-                                <small class="d-block">{{ client.contact|default:"-"|format_phone }}</small>
+                                <div class="info-text-modern mb-1">
+                                    <i class="fas fa-envelope"></i>
+                                    {{ client.email|truncatechars:25 }}
+                                </div>
+                                {% if client.contact %}
+                                <div class="info-text-modern">
+                                    <i class="fas fa-phone"></i>
+                                    {{ client.contact }}
+                                </div>
+                                {% endif %}
                             </div>
                         </td>
                         <td>
-                            <span class="badge bg-{% if client.client_category == 'corporate' %}info{% elif client.client_category == 'vip' %}warning{% else %}secondary{% endif %}">
+                            <span class="badge-modern 
+                                {% if client.client_category == 'corporate' %}info
+                                {% elif client.client_category == 'vip' %}warning
+                                {% else %}secondary{% endif %}">
+                                <i class="fas fa-{% if client.client_category == 'corporate' %}building
+                                                {% elif client.client_category == 'vip' %}crown
+                                                {% else %}user{% endif %} me-1"></i>
                                 {{ client.get_client_category_display|default:"Individual" }}
                             </span>
                         </td>
                         <td>
-                            <span class="badge bg-{% if client.client_status == 'active' %}success{% elif client.client_status == 'inactive' %}secondary{% elif client.client_status == 'suspended' %}warning{% else %}danger{% endif %}">
+                            <span class="badge-modern 
+                                {% if client.client_status == 'active' %}success
+                                {% elif client.client_status == 'inactive' %}secondary
+                                {% elif client.client_status == 'suspended' %}warning
+                                {% else %}danger{% endif %}">
+                                <i class="fas fa-{% if client.client_status == 'active' %}check-circle
+                                                {% elif client.client_status == 'inactive' %}times-circle
+                                                {% elif client.client_status == 'suspended' %}exclamation-triangle
+                                                {% else %}ban{% endif %} me-1"></i>
                                 {{ client.get_client_status_display|default:"Active" }}
                             </span>
                         </td>
                         <td>
                             {% with client_units_count=client_units_dict|get_item:client.id|default:0 %}
-                            <span class="badge bg-primary">{{ client_units_count }}</span>
+                            <span class="unit-count-badge">
+                                <i class="fas fa-building me-1"></i>
+                                {{ client_units_count }} Unit{{ client_units_count|pluralize }}
+                            </span>
                             {% endwith %}
                         </td>
                         <td>
-                            <small>
-                                {% with client_payments_count=client_payments|default:0 %}
-                                {{ client_payments_count }} payment(s)
-                                {% endwith %}
-                            </small>
+                            <div>
+                                <span class="info-text-modern">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    {{ client.date_joined|date:"M d, Y" }}
+                                </span>
+                                {% if client.referred_by %}
+                                <div class="referral-info">
+                                    <i class="fas fa-user-plus"></i>
+                                    Referred by {{ client.referred_by.get_full_name }}
+                                </div>
+                                {% endif %}
+                            </div>
                         </td>
                         <td>
-                            {{ client.date_joined|date:"M d, Y" }}
-                            {% if client.referred_by %}
-                            <br><small class="text-muted">Referred by {{ client.referred_by.get_full_name }}</small>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <div class="btn-group" role="group">
+                            <div class="action-buttons-group">
+                                <!-- View Button -->
                                 <a href="{% url 'client_detail' client.pk %}"
-                                   class="btn btn-sm btn-outline-primary"
+                                   class="btn-icon-modern info"
                                    title="View Details">
                                     <i class="fas fa-eye"></i>
                                 </a>
+
+                                <!-- Edit Button -->
                                 {% if perms.auth.change_user %}
                                 <a href="{% url 'update_client' client.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
-                                   title="Edit">
+                                   class="btn-icon-modern warning"
+                                   title="Edit Client">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
-                                <!-- {% if perms.estate.can_manage_manual_payments %}
+
+                                <!-- Payment Request Button -->
+                                {% if perms.estate.can_manage_manual_payments %}
                                 <a href="{% url 'manual_payment_request_create' %}?client={{ client.pk }}"
-                                   class="btn btn-sm btn-outline-success"
+                                   class="btn-icon-modern success"
                                    title="Create Payment Request">
                                     <i class="fas fa-file-invoice-dollar"></i>
                                 </a>
-                                {% endif %} -->
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center py-4">
-                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
-                            <h5>No clients found</h5>
-                            <p class="text-muted">Try adjusting your filters or add a new client</p>
-                            {% if perms.auth.add_user %}
-                            <a href="{% url 'user_create' %}" class="btn btn-golden">
-                                <i class="fas fa-plus me-1"></i> Add First Client
-                            </a>
-                            {% endif %}
+                        <td colspan="7" class="text-center py-5">
+                            <div class="empty-state-modern">
+                                <div class="empty-state-icon">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <h5>No clients found</h5>
+                                <p class="text-muted">Try adjusting your filters or add a new client</p>
+                                {% if perms.auth.add_user %}
+                                <a href="{% url 'new_client' %}" class="btn btn-golden">
+                                    <i class="fas fa-user-plus me-1"></i> Add First Client
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -251,141 +928,120 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination - Modern Style -->
         {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Previous
-                    </a>
-                </li>
-                {% endif %}
+        <div class="pagination-modern">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
 
-                {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                <li class="page-item active">
-                    <span class="page-link bg-golden border-golden">{{ num }}</span>
-                </li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        {{ num }}
-                    </a>
-                </li>
-                {% endif %}
-                {% endfor %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
 
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Next
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
         {% endif %}
     </div>
 </div>
 
-<style>
-    .stats-card {
-        min-height: 120px;
-        border: none;
-        border-radius: 10px;
-        transition: transform 0.3s;
-        color: white;
-    }
-
-    .stats-card:hover {
-        transform: translateY(-5px);
-    }
-
-    .stats-card.blue {
-        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-    }
-
-    .stats-card.green {
-        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
-    }
-
-    .stats-card.golden {
-        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
-    }
-
-    .stats-card.purple {
-        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
-    }
-
-    .stats-label {
-        font-size: 0.85rem;
-        opacity: 0.9;
-        margin-bottom: 5px;
-    }
-
-    .stats-value {
-        font-size: 1.8rem;
-        font-weight: bold;
-    }
-
-    .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-    }
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Add JavaScript for toggling client/staff fields in user form
-    if (document.getElementById('id_is_client')) {
-        toggleUserFields();
-        document.getElementById('id_is_client').addEventListener('change', toggleUserFields);
-    }
-
-    function toggleUserFields() {
-        const isClient = document.getElementById('id_is_client').checked;
-        const clientFields = [
-            'company_name', 'company_registration_number', 'company_tax_number',
-            'company_website', 'contact', 'secondary_phone', 'whatsapp_number',
-            'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country',
-            'date_of_birth', 'nationality', 'occupation', 'employer',
-            'id_type', 'id_number', 'id_expiry_date', 'id_document',
-            'client_contract', 'other_documents', 'client_category',
-            'client_status', 'client_notes', 'preferred_contact_method',
-            'referred_by', 'referral_code'
-        ];
-
-        const staffFields = [
-            'position', 'salary', 'working_hours_per_day', 'working_days_per_week',
-            'start_date', 'contract_type', 'contract_notes', 'is_sales', 'location',
-            'emergency_contact', 'emergency_details', 'cv', 'is_active_employee'
-        ];
-
-        // Toggle client fields
-        clientFields.forEach(fieldId => {
-            const fieldElement = document.getElementById(`id_${fieldId}`);
-            if (fieldElement) {
-                fieldElement.closest('.form-group')?.classList.toggle('d-none', !isClient);
-                fieldElement.required = isClient && fieldElement.hasAttribute('data-required');
-            }
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
         });
 
-        // Toggle staff fields
-        staffFields.forEach(fieldId => {
-            const fieldElement = document.getElementById(`id_${fieldId}`);
-            if (fieldElement) {
-                fieldElement.closest('.form-group')?.classList.toggle('d-none', isClient);
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
             }
         });
     }
+
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="client_category"], select[name="client_status"], select[name="has_contract"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern, .company-badge, .unit-count-badge');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Format date inputs to have consistent styling
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    dateInputs.forEach(input => {
+        input.classList.add('filter-input-modern');
+    });
 });
 </script>
 {% endblock %}

@@ -24,7 +24,8 @@ from .views import CustomLoginView, ProjectDetailView, UnitDetailView, UnitUpdat
     TeamSalesReportView, IndividualSalesReportView, SalesPerformanceDashboard, SalesReportAPIView, \
     ExportFinancialSalesReportView, FinancialSalesReportView, InventoryReportView, ExportInventoryReportView, \
     get_project_blocks, get_project_floors, UserProfileView, UserProfileUpdateView, ClientUpcomingPaymentsListView, \
-    ClientPaymentScheduleListView, ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2, followup_reminders, check_followup_reminders
+    ClientPaymentScheduleListView, ClientPaymentHistoryView, ClientUnitDetailView, ClientUnitDetailView2, followup_reminders, check_followup_reminders, \
+    UnitAmenityCreateView, UnitAmenityUpdateView, UnitAmenityDeleteView
 
 urlpatterns = [
     # Authentication
@@ -40,7 +41,6 @@ urlpatterns = [
     path('sales/dashboard/', views.SalesDashboardView.as_view(), name='sales_dashboard'),
     path('finance/dashboard/', views.FinanceDashboardView.as_view(), name='finance_dashboard'),
     # User URLs
-    path('debug-user/', views.debug_user_info, name='debug_user'),
     
     path('users/', views.UserListView.as_view(), name='user_list'),
     path('users/create/', views.UserCreateView.as_view(), name='user_create'),
@@ -49,12 +49,19 @@ urlpatterns = [
     path('users/<int:pk>/delete/', views.UserDeleteView.as_view(), name='user_delete'),
     path('staff/', views.StaffListView.as_view(), name='staff_list'),  # NEW
 
+    # Sales Agent URLs
+    path('sales-agents/', views.SalesAgentListView.as_view(), name='sales_agent_list'),
+    path('sales-agents/register/', views.SalesAgentRegistrationView.as_view(), name='sales_agent_register'),
+    path('sales-agents/<int:pk>/', views.SalesAgentDetailView.as_view(), name='sales_agent_detail'),
+    path('sales-agents/<int:pk>/edit/', views.SalesAgentUpdateView.as_view(), name='sales_agent_edit'),
+
     # Project URLs
     path('projects/', views.ProjectListView.as_view(), name='project_list'),
     path('projects/create/', views.ProjectCreateView.as_view(), name='project_create'),
     path('projects/<int:pk>/', views.ProjectDetailView.as_view(), name='project_detail'),
     path('projects/<int:pk>/update/', views.ProjectUpdateView.as_view(), name='project_update'),
     path('projects/<int:pk>/delete/', views.ProjectDeleteView.as_view(), name='project_delete'),
+    path('units/by-type/<int:pk>/', views.UnitListByTypeView.as_view(), name='unit_list_by_type'),
 
     # Unit Dashboard
     path('units/dashboard/', unit_dashboard, name='unit_dashboard'),
@@ -74,14 +81,17 @@ urlpatterns = [
     path('units/<int:pk>/', UnitDetailView.as_view(), name='unit_detail'),
     path('units/<int:pk>/update/', UnitUpdateView.as_view(), name='unit_update'),
     path('units/<int:pk>/delete/', UnitDeleteView.as_view(), name='unit_delete'),
+    
+    # Unit Amenities
+    path('units/<int:unit_pk>/amenities/create/', UnitAmenityCreateView.as_view(), name='unit_amenity_create'),
+    path('amenities/<int:pk>/update/', UnitAmenityUpdateView.as_view(), name='unit_amenity_update'),
+    path('amenities/<int:pk>/delete/', UnitAmenityDeleteView.as_view(), name='unit_amenity_delete'),
     # Commission AJAX URLs
-    path('ajax/get-commission-agents/<int:commission_type_id>/',
-         views.get_commission_agents,
-         name='get_commission_agents'),
+#     path('ajax/get-commission-agents/<int:commission_type_id>/', views.get_commission_agents, name='get_commission_agents'),
 
-    path('ajax/get-commission-type/<int:commission_type_id>/',
-         views.get_commission_type_details,
-         name='get_commission_type_details'),
+    path('ajax/get-commission-type/<int:commission_type_id>/',views.get_commission_type_details,name='get_commission_type_details'),
+    path('ajax/get-commission-type/<int:type_id>/', views.get_commission_type, name='get_commission_type'),
+    path('ajax/get-commission-agents/<int:type_id>/', views.get_commission_agents, name='get_commission_agents'),
     # Commission URLs
     path('commissions/', CommissionRecordListView.as_view(), name='commission_list'),
     path('commissions/<int:pk>/', CommissionRecordDetailView.as_view(), name='commission_detail'),
@@ -175,6 +185,7 @@ urlpatterns = [
     # Client Dashboard and Features
     path('client/dashboard/', views.ClientDashboardView.as_view(), name='client_dashboard'),
     path('client/profile/', views.ClientProfileView.as_view(), name='client_profile'),
+    path('clients/<int:pk>/project-progress/', views.ProjectProgressView.as_view(), name='client_project_progress'),
     path('client/units/', views.ClientUnitsView.as_view(), name='client_units'),
     path('client/units/<int:pk>/', ClientUnitDetailView2.as_view(), name='client_unit_detail2'),
     path('client/payments/', views.ClientPaymentsView.as_view(), name='client_payments'),
@@ -261,10 +272,10 @@ urlpatterns = [
 
     # Dashboard
     path('leads/dashboard/', LeadDashboardView.as_view(), name='lead_dashboard'),
-
+    path('ajax/get-all-sales-agents/', views.get_all_sales_agents, name='get_all_sales_agents'),
     path('sales-performance/', SalesPerformanceDashboard.as_view(),
          name='sales_performance_dashboard'),
-
+     
     path('sales-performance/individual/', IndividualSalesReportView.as_view(),
          name='individual_sales_report'),
 

@@ -3,313 +3,1018 @@
 {% load humanize %}
 {% load estate_tags %}
 
-{% block page_title %}Inventory Report{% endblock %}
-{% block page_subtitle %}Unit inventory with status tracking{% endblock %}
+{% block title %}Inventory Report - Real Estate Management System{% endblock %}
+{% block header_title %}Inventory Reports{% endblock %}
+{% block content_title %}Inventory Report{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 
     <a href="{% url 'export_inventory_report' %}{% for key, value in request.GET.items %}?{% if forloop.first %}{% else %}&{% endif %}{{ key }}={{ value }}{% endfor %}"
-       class="btn btn-success">
+       class="btn btn-golden">
         <i class="fas fa-file-csv me-1"></i> Export CSV
     </a>
 
-    <button type="button" class="btn btn-info" id="refreshReport">
+    <button type="button" class="btn btn-outline-golden" id="refreshReport">
         <i class="fas fa-sync-alt me-1"></i> Refresh
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    .table-modern tbody tr.success-row {
+        background: rgba(28, 200, 138, 0.05);
+    }
+
+    .table-modern tbody tr.warning-row {
+        background: rgba(246, 194, 62, 0.05);
+    }
+
+    .table-modern tbody tr.info-row {
+        background: rgba(54, 185, 204, 0.05);
+    }
+
+    .table-modern tbody tr.light-row {
+        background: rgba(248, 249, 250, 0.5);
+    }
+
+    .table-modern tbody tr.success-row:hover {
+        background: rgba(28, 200, 138, 0.1);
+    }
+
+    .table-modern tbody tr.warning-row:hover {
+        background: rgba(246, 194, 62, 0.1);
+    }
+
+    .table-modern tbody tr.info-row:hover {
+        background: rgba(54, 185, 204, 0.1);
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .badge-modern.dark {
+        background: rgba(52, 58, 64, 0.1);
+        color: #343a40;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Action Buttons */
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    /* Counter Column */
+    .counter-badge {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--golden-gradient);
+        color: white;
+        font-weight: 600;
+        text-align: center;
+        line-height: 28px;
+    }
+
+    /* Unit Details */
+    .unit-details-modern {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 0.75rem;
+    }
+
+    .unit-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .unit-value {
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    /* Client Info */
+    .client-info-modern {
+        font-size: 0.85rem;
+    }
+
+    .client-name {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .client-detail {
+        font-size: 0.75rem;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.25rem;
+    }
+
+    .client-detail i {
+        color: #daa520;
+        font-size: 0.7rem;
+    }
+
+    /* Legend Card */
+    .legend-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+    }
+
+    .legend-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+    }
+
+    .legend-item:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transform: translateX(5px);
+    }
+
+    .legend-text {
+        flex: 1;
+    }
+
+    .legend-text strong {
+        display: block;
+        font-size: 0.9rem;
+    }
+
+    .legend-text small {
+        font-size: 0.7rem;
+        color: #6c757d;
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Modal Modern */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-primary text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Units</h6>
-                        <h3 class="stats-value mb-0">{{ total_units|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-building"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_units|intcomma }}</div>
+                    <div class="stat-label-modern">Total Units</div>
+                    <div class="stat-change positive">All inventory</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-success text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Available</h6>
-                        <h3 class="stats-value mb-0">{{ available_units|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-check-circle"></i>
                     </div>
+                    <div class="stat-value-modern">{{ available_units|intcomma }}</div>
+                    <div class="stat-label-modern">Available</div>
+                    <div class="stat-change positive">Ready for sale</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-warning text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Sold</h6>
-                        <h3 class="stats-value mb-0">{{ sold_units|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
                         <i class="fas fa-home"></i>
                     </div>
+                    <div class="stat-value-modern">{{ sold_units|intcomma }}</div>
+                    <div class="stat-label-modern">Sold</div>
+                    <div class="stat-change warning">{{ sold_percentage|default:0|floatformat:1 }}% of total</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-info text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Reserved</h6>
-                        <h3 class="stats-value mb-0">{{ reserved_units|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern info">
+                <div class="stat-content">
+                    <div class="stat-icon-modern info">
                         <i class="fas fa-clock"></i>
                     </div>
+                    <div class="stat-value-modern">{{ reserved_units|intcomma }}</div>
+                    <div class="stat-label-modern">Reserved</div>
+                    <div class="stat-change positive">Held for clients</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Section -->
-<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-header">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>Filter Units</h6>
-        </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label">Project</label>
-                    <select name="project" class="form-select" id="projectSelect">
-                        <option value="">All Projects</option>
-                        {% for project in all_projects %}
-                        <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>
-                            {{ project.name }} ({{ project.code }})
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+    <!-- Filter Section - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Units
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Client Name</div>
+                            <input type="text" name="client_name" class="filter-select-modern" 
+                                   placeholder="Search by client name..." 
+                                   value="{{ selected_client_name|default:'' }}">
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Unit Type</label>
-                    <select name="unit_type" class="form-select">
-                        <option value="">All Unit Types</option>
-                        {% for unit_type in all_unit_types %}
-                        <option value="{{ unit_type.id }}" {% if selected_unit_type == unit_type.id|stringformat:"i" %}selected{% endif %}>
-                            {{ unit_type.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Project</div>
+                            <select name="project" class="filter-select-modern" id="projectSelect">
+                                <option value="">All Projects</option>
+                                {% for project in all_projects %}
+                                <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ project.name }} ({{ project.code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-                <div class="col-md-2">
-                    <label class="form-label">Floor Number</label>
-                    <select name="floor_number" class="form-select" id="floorSelect">
-                        <option value="">All Floors</option>
-                        {% for floor in floor_numbers %}
-                        <option value="{{ floor }}" {% if selected_floor == floor|stringformat:"i" %}selected{% endif %}>
-                            Floor {{ floor }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Unit Type</div>
+                            <select name="unit_type" class="filter-select-modern">
+                                <option value="">All Unit Types</option>
+                                {% for unit_type in all_unit_types %}
+                                <option value="{{ unit_type.id }}" {% if selected_unit_type == unit_type.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ unit_type.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-                <div class="col-md-2">
-                    <label class="form-label">Block Number</label>
-                    <select name="block_number" class="form-select" id="blockSelect">
-                        <option value="">All Blocks</option>
-                        {% for block in block_numbers %}
-                        <option value="{{ block }}" {% if selected_block == block %}selected{% endif %}>
-                            Block {{ block }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Floor Number</div>
+                            <select name="floor_number" class="filter-select-modern" id="floorSelect">
+                                <option value="">All Floors</option>
+                                {% for floor in floor_numbers %}
+                                <option value="{{ floor }}" {% if selected_floor == floor|stringformat:"i" %}selected{% endif %}>
+                                    Floor {{ floor }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
 
-                <div class="col-md-2">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select">
-                        <option value="">All Status</option>
-                        {% for value, label in status_options %}
-                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
-                            {{ label }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                    <div class="filter-row">
+                        
+                        <div class="filter-col">
+                            <div class="filter-label">Status</div>
+                            <select name="status" class="filter-select-modern">
+                                <option value="">All Status</option>
+                                {% for value, label in status_options %}
+                                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
 
-                <div class="col-md-12">
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="submit" class="btn btn-primary">
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-golden">
                             <i class="fas fa-search me-1"></i> Apply Filters
                         </button>
                         <a href="{% url 'inventory_report' %}" class="btn btn-outline-secondary">
                             <i class="fas fa-redo me-1"></i> Clear Filters
                         </a>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Inventory Table -->
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h6 class="mb-0">Unit Inventory</h6>
-        <small class="text-muted">{{ units.count }} units found</small>
-    </div>
-    <div class="card-body">
+    <!-- Inventory Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-building me-2"></i>
+                Unit Inventory
+                <span class="badge bg-white text-dark ms-2">{{ units.count }} units found</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover" id="inventoryTable">
+            <table class="table-modern table">
                 <thead>
                     <tr>
-                        <th width="50">#</th>
+                        <th class="text-center">#</th>
                         <th>Project</th>
-                        <th>Block</th>
-                        <th>Floor</th>
+                        <th class="text-center">Block</th>
+                        <th class="text-center">Floor</th>
                         <th>Unit Details</th>
                         <th>Size & Price</th>
                         <th>Status</th>
                         <th>Client Info</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for unit in units %}
-                    <tr class="{% if unit.status == 'sold' %}table-success{% elif unit.status == 'available' %}table-light{% elif unit.status == 'reserved' %}table-warning{% elif unit.status == 'under_construction' %}table-info{% endif %}">
-                        <!-- Counter Column -->
-                        <td class="text-center fw-bold">
-                            {{ forloop.counter }}
+                    <tr class="{% if unit.status == 'sold' %}success-row{% elif unit.status == 'available' %}light-row{% elif unit.status == 'reserved' %}warning-row{% elif unit.status == 'under_construction' %}info-row{% endif %}">
+                        <td class="text-center">
+                            <span class="counter-badge">{{ forloop.counter }}</span>
                         </td>
 
                         <td>
-                            <strong>{{ unit.project.name }}</strong><br>
-                            <small class="text-muted">{{ unit.project.code }}</small>
+                            <div>
+                                <span class="fw-bold">{{ unit.project.name }}</span>
+                                <br>
+                                <span class="badge-modern info">{{ unit.project.code }}</span>
+                            </div>
                         </td>
 
                         <td class="text-center">
                             {% if unit.block_number %}
-                            <span class="badge bg-secondary">Block {{ unit.block_number }}</span>
+                            <span class="badge-modern secondary">Block {{ unit.block_number }}</span>
                             {% else %}
-                            <span class="text-muted">-</span>
+                            <span class="text-muted">—</span>
                             {% endif %}
                         </td>
 
                         <td class="text-center">
-                            <strong>Floor {{ unit.floor_number }}</strong>
+                            <span class="fw-bold">Floor {{ unit.floor_number }}</span>
                         </td>
 
                         <td>
-                            <strong>Unit {{ unit.unit_number }}</strong><br>
-                            <small class="text-muted">{{ unit.unit_type_ref.name|default:"N/A" }}</small>
+                            <div>
+                                <span class="fw-bold">Unit {{ unit.unit_number }}</span>
+                                <br>
+                                <span class="badge-modern primary">{{ unit.unit_type_ref.name|default:"N/A" }}</span>
+                            </div>
                         </td>
 
                         <td>
-                            {% if unit.unit_area_sqft %}
-                            <small class="text-muted">Size:</small><br>
-                            <strong>{{ unit.unit_area_sqft|floatformat:2 }} m²</strong>
-                            {% endif %}
+                            <div class="unit-details-modern">
+                                {% if unit.unit_area_sqft %}
+                                <div class="unit-label">Size</div>
+                                <div class="unit-value">{{ unit.unit_area_sqft|floatformat:2 }} m²</div>
+                                {% endif %}
 
-                            {% if unit.base_price %}
-                            <br>
-                            <small class="text-muted">Price:</small><br>
-                            <strong>ETB {{ unit.base_price|floatformat:0|intcomma }}</strong>
-                            {% endif %}
+                                {% if unit.base_price %}
+                                <div class="unit-label mt-2">Price</div>
+                                <div class="unit-value">ETB {{ unit.base_price|floatformat:0|intcomma }}</div>
+                                {% endif %}
+                            </div>
                         </td>
 
                         <td>
-                            {% if unit.status == 'available' %}
-                            <span class="badge bg-success">Available</span>
-                            {% elif unit.status == 'sold' %}
-                            <span class="badge bg-danger">Sold</span>
-                            {% elif unit.status == 'reserved' %}
-                            <span class="badge bg-warning">Reserved</span>
-                            {% elif unit.status == 'under_construction' %}
-                            <span class="badge bg-info">Under Construction</span>
-                            {% elif unit.status == 'completed' %}
-                            <span class="badge bg-primary">Completed</span>
-                            {% elif unit.status == 'rented' %}
-                            <span class="badge bg-secondary">Rented</span>
-                            {% else %}
-                            <span class="badge bg-dark">{{ unit.status|title }}</span>
-                            {% endif %}
+                            <div class="d-flex flex-column gap-2">
+                                {% if unit.status == 'available' %}
+                                <span class="badge-modern success">
+                                    <i class="fas fa-check-circle me-1"></i> Available
+                                </span>
+                                {% elif unit.status == 'sold' %}
+                                <span class="badge-modern danger">
+                                    <i class="fas fa-home me-1"></i> Sold
+                                </span>
+                                {% elif unit.status == 'reserved' %}
+                                <span class="badge-modern warning">
+                                    <i class="fas fa-clock me-1"></i> Reserved
+                                </span>
+                                {% elif unit.status == 'under_construction' %}
+                                <span class="badge-modern info">
+                                    <i class="fas fa-hard-hat me-1"></i> Under Construction
+                                </span>
+                                {% elif unit.status == 'completed' %}
+                                <span class="badge-modern primary">
+                                    <i class="fas fa-check-double me-1"></i> Completed
+                                </span>
+                                {% elif unit.status == 'rented' %}
+                                <span class="badge-modern secondary">
+                                    <i class="fas fa-key me-1"></i> Rented
+                                </span>
+                                {% else %}
+                                <span class="badge-modern dark">{{ unit.status|title }}</span>
+                                {% endif %}
 
-                            {% if unit.is_featured %}
-                            <br>
-                            <span class="badge bg-golden small mt-1">Featured</span>
-                            {% endif %}
+                                {% if unit.is_featured %}
+                                <span class="badge-modern golden">
+                                    <i class="fas fa-star me-1"></i> Featured
+                                </span>
+                                {% endif %}
+                            </div>
                         </td>
 
                         <td>
                             {% if unit.client %}
-                            <strong>{{ unit.client.get_full_name }}</strong><br>
-                            <small class="text-muted">{{ unit.client.email|default:"" }}</small>
-                            {% if unit.sale_date %}
-                            <br>
-                            <small class="text-muted">Sold: {{ unit.sale_date|date:"M d, Y" }}</small>
-                            {% endif %}
+                            <div class="client-info-modern">
+                                <div class="client-name">{{ unit.client.get_full_name }}</div>
+                                <div class="client-detail">
+                                    <i class="fas fa-envelope"></i>
+                                    {{ unit.client.email|default:""|truncatechars:20 }}
+                                </div>
+                                {% if unit.sale_date %}
+                                <div class="client-detail">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    Sold: {{ unit.sale_date|date:"M d, Y" }}
+                                </div>
+                                {% endif %}
+                            </div>
                             {% else %}
                             <span class="text-muted">No client assigned</span>
                             {% endif %}
 
                             {% if unit.sales_agent %}
-                            <br>
-                            <small class="text-muted">
-                                <i class="fas fa-user-tie"></i> {{ unit.sales_agent.get_full_name }}
-                            </small>
+                            <div class="client-detail mt-2">
+                                <i class="fas fa-user-tie"></i>
+                                {{ unit.sales_agent.get_full_name }}
+                            </div>
                             {% endif %}
                         </td>
 
                         <td>
-                            <div class="btn-group" role="group">
-                                <a href="{% url 'unit_detail' unit.pk %}" class="btn btn-sm btn-outline-primary" title="View Unit">
+                            <div class="action-buttons-group">
+                                <a href="{% url 'unit_detail' unit.pk %}" 
+                                   class="btn-icon-modern primary" 
+                                   title="View Unit">
                                     <i class="fas fa-eye"></i>
                                 </a>
 
                                 {% if unit.status == 'available' and perms.estate.can_manage_units %}
-                                <a href="#" class="btn btn-sm btn-outline-success" title="Mark as Sold" data-bs-toggle="modal" data-bs-target="#sellModal{{ unit.id }}">
+                                <button class="btn-icon-modern success" 
+                                        title="Mark as Sold" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#sellModal{{ unit.id }}">
                                     <i class="fas fa-shopping-cart"></i>
-                                </a>
+                                </button>
                                 {% endif %}
                             </div>
                         </td>
                     </tr>
 
-                    <!-- Sell Modal (simplified) -->
+                    <!-- Sell Modal (simplified) - Modern Style -->
                     {% if unit.status == 'available' and perms.estate.can_manage_units %}
                     <div class="modal fade" id="sellModal{{ unit.id }}" tabindex="-1">
-                        <div class="modal-dialog">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title">Mark Unit as Sold</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content modal-content-modern">
+                                <div class="modal-header-modern">
+                                    <h5 class="modal-title">
+                                        <i class="fas fa-shopping-cart me-2"></i>
+                                        Mark Unit as Sold
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                 </div>
-                                <div class="modal-body">
-                                    <p>Mark <strong>Unit {{ unit.unit_number }}</strong> in {{ unit.project.name }} as sold?</p>
-                                    <p><strong>Price:</strong> ETB {{ unit.base_price|floatformat:0|intcomma }}</p>
-                                    <p class="text-muted">This will change the unit status to "sold" and make it unavailable for other clients.</p>
+                                <div class="modal-body-modern">
+                                    <div class="unit-details-modern mb-3">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <div class="unit-label">Unit</div>
+                                                <div class="unit-value">{{ unit.unit_number }}</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="unit-label">Project</div>
+                                                <div class="unit-value">{{ unit.project.name }}</div>
+                                            </div>
+                                        </div>
+                                        <div class="row mt-2">
+                                            <div class="col-12">
+                                                <div class="unit-label">Price</div>
+                                                <div class="unit-value">ETB {{ unit.base_price|floatformat:0|intcomma }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-muted">
+                                        <i class="fas fa-info-circle me-1 text-warning"></i>
+                                        This will change the unit status to "sold" and make it unavailable for other clients.
+                                    </p>
+                                </div>
+                                <div class="modal-footer-modern">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                        <i class="fas fa-times me-1"></i> Cancel
+                                    </button>
+                                    <a href="#" class="btn btn-golden">
+                                        <i class="fas fa-check me-1"></i> Confirm Sale
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -318,9 +1023,13 @@
                     {% empty %}
                     <tr>
                         <td colspan="9" class="text-center py-5">
-                            <i class="fas fa-building fa-3x text-muted mb-3"></i>
-                            <h5>No units found</h5>
-                            <p class="text-muted">Try adjusting your filters or check back later</p>
+                            <div class="empty-state-modern">
+                                <div class="empty-state-icon">
+                                    <i class="fas fa-building"></i>
+                                </div>
+                                <h5>No units found</h5>
+                                <p class="text-muted">Try adjusting your filters or check back later</p>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -328,94 +1037,42 @@
             </table>
         </div>
     </div>
-</div>
 
-<!-- Status Legend -->
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Status Legend</h6>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-2">
-                        <span class="badge bg-success">Available</span>
-                        <small class="text-muted d-block">Ready for sale</small>
-                    </div>
-                    <div class="col-md-2">
-                        <span class="badge bg-danger">Sold</span>
-                        <small class="text-muted d-block">Unit has been sold</small>
-                    </div>
-                    <div class="col-md-2">
-                        <span class="badge bg-warning">Reserved</span>
-                        <small class="text-muted d-block">Held for a client</small>
-                    </div>
-                    <div class="col-md-2">
-                        <span class="badge bg-info">Under Construction</span>
-                        <small class="text-muted d-block">Currently being built</small>
-                    </div>
-                    <div class="col-md-2">
-                        <span class="badge bg-primary">Completed</span>
-                        <small class="text-muted d-block">Construction finished</small>
-                    </div>
-                    <div class="col-md-2">
-                        <span class="badge bg-secondary">Rented</span>
-                        <small class="text-muted d-block">Currently rented out</small>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
-</div>
-
-<style>
-.stats-card {
-    border-radius: 10px;
-    transition: transform 0.3s;
-}
-.stats-card:hover {
-    transform: translateY(-5px);
-}
-.stats-label {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    margin-bottom: 5px;
-}
-.stats-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-.icon-circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-}
-.bg-golden {
-    background-color: #daa520 !important;
-    color: white;
-}
-.table-success {
-    background-color: rgba(40, 167, 69, 0.1) !important;
-}
-.table-warning {
-    background-color: rgba(255, 193, 7, 0.1) !important;
-}
-.table-info {
-    background-color: rgba(23, 162, 184, 0.1) !important;
-}
-.table-light {
-    background-color: rgba(248, 249, 250, 0.5) !important;
-}
-</style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
     // Refresh button
     const refreshBtn = document.getElementById('refreshReport');
     if (refreshBtn) {
@@ -423,6 +1080,27 @@ document.addEventListener('DOMContentLoaded', function() {
             window.location.reload();
         });
     }
+
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="project"], select[name="unit_type"], select[name="status"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern, .counter-badge');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 
     // Dynamic floor and block number loading based on project
     const projectSelect = document.getElementById('projectSelect');
@@ -434,50 +1112,52 @@ document.addEventListener('DOMContentLoaded', function() {
             const projectId = this.value;
 
             // Clear and disable floor and block selects
-            floorSelect.innerHTML = '<option value="">All Floors</option>';
-            blockSelect.innerHTML = '<option value="">All Blocks</option>';
-            floorSelect.disabled = true;
-            blockSelect.disabled = true;
+            if (floorSelect) {
+                floorSelect.innerHTML = '<option value="">All Floors</option>';
+                floorSelect.disabled = true;
+            }
+            if (blockSelect) {
+                blockSelect.innerHTML = '<option value="">All Blocks</option>';
+                blockSelect.disabled = true;
+            }
 
             if (projectId) {
                 // Fetch floor numbers for selected project
-                fetch(`/api/project/${projectId}/floors/`)
-                    .then(response => response.json())
-                    .then(data => {
-                        floorSelect.innerHTML = '<option value="">All Floors</option>';
-                        data.floors.forEach(floor => {
-                            const option = document.createElement('option');
-                            option.value = floor;
-                            option.textContent = `Floor ${floor}`;
-                            floorSelect.appendChild(option);
-                        });
-                        floorSelect.disabled = false;
-                    })
-                    .catch(error => console.error('Error loading floors:', error));
+                if (floorSelect) {
+                    fetch(`/api/project/${projectId}/floors/`)
+                        .then(response => response.json())
+                        .then(data => {
+                            floorSelect.innerHTML = '<option value="">All Floors</option>';
+                            data.floors.forEach(floor => {
+                                const option = document.createElement('option');
+                                option.value = floor;
+                                option.textContent = `Floor ${floor}`;
+                                floorSelect.appendChild(option);
+                            });
+                            floorSelect.disabled = false;
+                        })
+                        .catch(error => console.error('Error loading floors:', error));
+                }
 
                 // Fetch block numbers for selected project
-                fetch(`/api/project/${projectId}/blocks/`)
-                    .then(response => response.json())
-                    .then(data => {
-                        blockSelect.innerHTML = '<option value="">All Blocks</option>';
-                        data.blocks.forEach(block => {
-                            const option = document.createElement('option');
-                            option.value = block;
-                            option.textContent = `Block ${block}`;
-                            blockSelect.appendChild(option);
-                        });
-                        blockSelect.disabled = false;
-                    })
-                    .catch(error => console.error('Error loading blocks:', error));
+                if (blockSelect) {
+                    fetch(`/api/project/${projectId}/blocks/`)
+                        .then(response => response.json())
+                        .then(data => {
+                            blockSelect.innerHTML = '<option value="">All Blocks</option>';
+                            data.blocks.forEach(block => {
+                                const option = document.createElement('option');
+                                option.value = block;
+                                option.textContent = `Block ${block}`;
+                                blockSelect.appendChild(option);
+                            });
+                            blockSelect.disabled = false;
+                        })
+                        .catch(error => console.error('Error loading blocks:', error));
+                }
             }
         });
     }
-
-    // Initialize tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
 });
 </script>
 {% endblock %}

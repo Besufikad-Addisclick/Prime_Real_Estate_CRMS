@@ -4,154 +4,913 @@
 {% load static %}
 {% load custom_filters %}
 
-
 {% block title %}Payment History - EstatePro{% endblock %}
 {% block page_title %}Payment History{% endblock %}
-{% block page_subtitle %}View all your completed payments{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <a href="{% url 'client_payment_schedule' %}" class="btn btn-outline-primary">
+    <a href="{% url 'client_payment_schedule' %}" class="btn btn-outline-golden">
         <i class="fas fa-calendar-alt me-2"></i>Payment Schedule
     </a>
-    <a href="{% url 'client_upcoming_payments' %}" class="btn btn-outline-warning">
-        <i class="fas fa-clock me-2"></i>Upcoming Payments
-    </a>
-    <button onclick="window.print()" class="btn btn-outline-info">
-        <i class="fas fa-print me-2"></i>Print History
+    <!-- <a href="{% url 'client_upcoming_payments' %}" class="btn btn-outline-warning">
+        <i class="fas fa-clock me-2"></i>Upcoming
+    </a> -->
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
+        <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
+    <!-- <button onclick="window.print()" class="btn btn-outline-primary">
+        <i class="fas fa-print me-2"></i>Print
+    </button> -->
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Matching Previous Templates */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--warning-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.purple::before {
+        background: var(--purple-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #1cc88a;
+    }
+
+    .stat-change.info {
+        color: #4facfe;
+    }
+
+    /* Filter Collapse Card */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    .filter-col-action {
+        flex: 0 0 100px;
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+        
+        .filter-col, .filter-col-action {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card Modern */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-top: 2rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(78, 115, 223, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: fit-content;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: rgba(218, 165, 32, 0.1);
+        color: #daa520;
+    }
+
+    /* Payment Type Cards */
+    .payment-type-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s ease;
+        overflow: hidden;
+        height: 100%;
+        border: none;
+        position: relative;
+    }
+
+    .payment-type-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .payment-type-card.primary {
+        border-left: 4px solid #4e73df;
+    }
+
+    .payment-type-card.success {
+        border-left: 4px solid #1cc88a;
+    }
+
+    .payment-type-card.warning {
+        border-left: 4px solid #f6c23e;
+    }
+
+    .payment-type-card.info {
+        border-left: 4px solid #36b9cc;
+    }
+
+    .payment-type-header {
+        padding: 1rem 1rem 0.5rem 1rem;
+    }
+
+    .payment-type-title {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .payment-type-stats {
+        padding: 0 1rem 1rem 1rem;
+    }
+
+    .payment-type-count {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        line-height: 1.2;
+    }
+
+    .payment-type-amount {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    .payment-type-progress {
+        padding: 0 1rem 1rem 1rem;
+    }
+
+    .progress-modern {
+        height: 6px;
+        border-radius: 3px;
+        background-color: #e9ecef;
+        overflow: hidden;
+    }
+
+    .progress-bar-modern {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.3s ease;
+    }
+
+    .progress-bar-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .progress-bar-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .progress-bar-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .progress-bar-modern.info {
+        background: var(--info-gradient);
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-primary {
+        background: transparent;
+        border: 2px solid #4e73df;
+        color: #4e73df;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4e73df;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-warning {
+        background: transparent;
+        border: 2px solid #f6c23e;
+        color: #f6c23e;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-warning:hover {
+        background: #f6c23e;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    /* Receipt Button */
+    .receipt-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+        text-decoration: none;
+    }
+
+    .receipt-btn:hover {
+        background: #36b9cc;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--blue-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--blue-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--blue-gradient);
+        color: white;
+    }
+
+    /* Modal Modern */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Amount Styling */
+    .amount-golden {
+        color: #daa520;
+        font-weight: 600;
+    }
+
+    .amount-success {
+        color: #1cc88a;
+        font-weight: 600;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Print Styles */
+    @media print {
+        .navbar, .page-actions, .btn-group, .filter-card-modern, 
+        .pagination-modern, .modal, .btn, footer {
+            display: none !important;
+        }
+        
+        .table-card-modern {
+            box-shadow: none !important;
+            border: 1px solid #dee2e6 !important;
+        }
+        
+        .table-card-header {
+            background: #f8f9fa !important;
+            color: #000 !important;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Payments</h6>
-                        <h3 class="stats-value mb-0">{{ payment_count|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-file-invoice-dollar"></i>
                     </div>
+                    <div class="stat-value-modern">{{ payment_count|intcomma }}</div>
+                    <div class="stat-label-modern">Total Payments</div>
+                    <div class="stat-change info">Completed transactions</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Amount Paid</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_paid|floatformat:2|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-money-bill-wave"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_paid|floatformat:2|add_commas }}</div>
+                    <div class="stat-label-modern">Total Amount Paid</div>
+                    <div class="stat-change positive">Total investment</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Payment Types</h6>
-                        <h3 class="stats-value mb-0">{{ payment_types|length }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
                         <i class="fas fa-list"></i>
                     </div>
+                    <div class="stat-value-modern">{{ payment_types|length }}</div>
+                    <div class="stat-label-modern">Payment Types</div>
+                    <div class="stat-change">Different categories</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card purple h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Last Payment</h6>
-                        <h3 class="stats-value mb-0">
-                            {% if payments.0 %}
-                                {{ payments.0.collected_date|date:"M d"|default:payments.0.created_at|date:"M d" }}
-                            {% else %}
-                                N/A
-                            {% endif %}
-                        </h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern purple">
+                <div class="stat-content">
+                    <div class="stat-icon-modern purple">
                         <i class="fas fa-calendar-check"></i>
                     </div>
+                    <div class="stat-value-modern">
+                        {% if payments.0 %}
+                            {{ payments.0.collected_date|date:"M d"|default:payments.0.created_at|date:"M d" }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="stat-label-modern">Last Payment</div>
+                    <div class="stat-change info">Most recent</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!--&lt;!&ndash; Payment Type Breakdown &ndash;&gt;-->
-<!--{% if payment_types %}-->
-<!--<div class="row mb-4">-->
-<!--    <div class="col-12">-->
-<!--        <div class="card">-->
-<!--            <div class="card-header">-->
-<!--                <h6 class="mb-0"><i class="fas fa-chart-pie me-2 text-golden"></i>Payment Type Breakdown</h6>-->
-<!--            </div>-->
-<!--            <div class="card-body">-->
-<!--                <div class="row">-->
-<!--                    {% for type in payment_types %}-->
-<!--                    <div class="col-md-3 col-sm-6 mb-3">-->
-<!--                        <div class="card border-left-{% cycle 'primary' 'success' 'warning' 'info' %} h-100">-->
-<!--                            <div class="card-body">-->
-<!--                                <h6 class="text-uppercase small">{{ type.payment_type }}</h6>-->
-<!--                                <div class="fw-bold text-dark fs-4">{{ type.count }}</div>-->
-<!--                                <small class="text-muted">ETB {{ type.total|floatformat:0|intcomma }}</small>-->
-<!--                                <div class="progress mt-2" style="height: 5px;">-->
-<!--                                    <div class="progress-bar bg-{% cycle 'primary' 'success' 'warning' 'info' %}"-->
-<!--                                         style="width:-->
-<!--                                         {% if total_paid > 0 %}-->
-<!--                                            {% widthratio type.total total_paid 100 %}%-->
-<!--                                         {% else %}0%{% endif %}">-->
-<!--                                    </div>-->
-<!--                                </div>-->
-<!--                            </div>-->
-<!--                        </div>-->
-<!--                    </div>-->
-<!--                    {% endfor %}-->
-<!--                </div>-->
-<!--            </div>-->
-<!--        </div>-->
-<!--    </div>-->
-<!--</div>-->
-<!--{% endif %}-->
+    <!-- Payment Type Breakdown - Modern Style -->
+    {% if payment_types %}
+    <div class="row mb-4 fade-in-up">
+        {% for type in payment_types %}
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="payment-type-card {% cycle 'primary' 'success' 'warning' 'info' %}">
+                <div class="payment-type-header">
+                    <div class="payment-type-title">{{ type.payment_type }}</div>
+                </div>
+                <div class="payment-type-stats">
+                    <div class="payment-type-count">{{ type.count }}</div>
+                    <div class="payment-type-amount">ETB {{ type.total|floatformat:0|intcomma }}</div>
+                </div>
+                <div class="payment-type-progress">
+                    <div class="progress-modern">
+                        <div class="progress-bar-modern {% cycle 'primary' 'success' 'warning' 'info' %}"
+                             style="width: {% if total_paid > 0 %}{% widthratio type.total total_paid 100 %}%{% else %}0%{% endif %}">
+                        </div>
+                    </div>
+                    <small class="text-muted mt-1 d-block">
+                        {% if total_paid > 0 %}
+                            {% widthratio type.total total_paid 100 %}% of total
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
-<!-- Payment History Table -->
-<div class="card">
-    <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <h6 class="mb-0"><i class="fas fa-history me-2"></i>Payment History</h6>
-            <div class="btn-group">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="exportBtn">
-                    <i class="fas fa-download me-1"></i> Export
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
-                    <i class="fas fa-print me-1"></i> Print
-                </button>
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Payment History
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get" id="filterForm">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Date Range</div>
+                            <select name="date_range" class="filter-select-modern" id="dateRangeFilter">
+                                <option value="">All Time</option>
+                                <option value="today" {% if request.GET.date_range == 'today' %}selected{% endif %}>Today</option>
+                                <option value="week" {% if request.GET.date_range == 'week' %}selected{% endif %}>This Week</option>
+                                <option value="month" {% if request.GET.date_range == 'month' %}selected{% endif %}>This Month</option>
+                                <option value="year" {% if request.GET.date_range == 'year' %}selected{% endif %}>This Year</option>
+                                <option value="custom" {% if request.GET.date_range == 'custom' %}selected{% endif %}>Custom Range</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Payment Type</div>
+                            <select name="payment_type" class="filter-select-modern">
+                                <option value="">All Types</option>
+                                {% for type in payment_types %}
+                                <option value="{{ type.payment_type }}" {% if request.GET.payment_type == type.payment_type %}selected{% endif %}>
+                                    {{ type.payment_type }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Property</div>
+                            <select name="property" class="filter-select-modern">
+                                <option value="">All Properties</option>
+                                {% for unit in units %}
+                                <option value="{{ unit.id }}" {% if request.GET.property == unit.id|stringformat:"s" %}selected{% endif %}>
+                                    Unit {{ unit.unit_number }} - {{ unit.project.name|truncatechars:15 }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Sort By</div>
+                            <select name="sort" class="filter-select-modern">
+                                <option value="newest" {% if request.GET.sort == 'newest' %}selected{% endif %}>Newest First</option>
+                                <option value="oldest" {% if request.GET.sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+                                <option value="amount_high" {% if request.GET.sort == 'amount_high' %}selected{% endif %}>Amount: High to Low</option>
+                                <option value="amount_low" {% if request.GET.sort == 'amount_low' %}selected{% endif %}>Amount: Low to High</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="filter-row" id="customDateFilter" style="display: {% if request.GET.date_range == 'custom' %}flex{% else %}none{% endif %};">
+                        <div class="filter-col">
+                            <div class="filter-label">From Date</div>
+                            <input type="date" name="start_date" class="filter-input-modern" value="{{ request.GET.start_date }}">
+                        </div>
+                        <div class="filter-col">
+                            <div class="filter-label">To Date</div>
+                            <input type="date" name="end_date" class="filter-input-modern" value="{{ request.GET.end_date }}">
+                        </div>
+                        <div class="filter-col-action">
+                            <div class="filter-label">&nbsp;</div>
+                            <button type="submit" class="btn btn-golden w-100">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <div class="filter-col-action">
+                            <div class="filter-label">&nbsp;</div>
+                            <a href="{% url 'client_payment_history' %}" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-redo"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="filter-actions" id="filterActions" style="display: {% if request.GET.date_range != 'custom' %}flex{% else %}none{% endif %};">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'client_payment_history' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear
+                        </a>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
-    <div class="card-body">
-        {% if payments %}
+
+    <!-- Payment History Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-history me-2"></i>
+                Payment History
+                <span class="badge bg-white text-primary ms-2">{{ payments.count }}</span>
+            </h6>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-light btn-sm" id="exportBtn">
+                    <i class="fas fa-download me-1"></i> Export
+                </button>
+                <!-- <button type="button" class="btn btn-outline-light btn-sm" onclick="window.print()">
+                    <i class="fas fa-print me-1"></i> Print
+                </button> -->
+            </div>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover" id="paymentTable">
+            <table class="table-modern table" id="paymentTable">
                 <thead>
                     <tr>
                         <th>Date</th>
@@ -161,46 +920,55 @@
                         <th class="text-end">Amount</th>
                         <th>Type</th>
                         <th>Status</th>
-                        <th>Receipt</th>
+                        <th class="text-center">Receipt</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for payment in payments %}
                     <tr>
                         <td>
-                            {% if payment.collected_date %}
-                                {{ payment.collected_date|date:"M d, Y" }}
-                            {% elif payment.payment_date %}
-                                {{ payment.payment_date|date:"M d, Y" }}
-                            {% else %}
-                                {{ payment.created_at|date:"M d, Y" }}
-                            {% endif %}
+                            <span class="badge-modern info">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {% if payment.collected_date %}
+                                    {{ payment.collected_date|date:"M d, Y" }}
+                                {% elif payment.payment_date %}
+                                    {{ payment.payment_date|date:"M d, Y" }}
+                                {% else %}
+                                    {{ payment.created_at|date:"M d, Y" }}
+                                {% endif %}
+                            </span>
                         </td>
                         <td>
-                            <strong>{{ payment.reference_number|default:payment.id }}</strong>
+                            <strong class="text-primary">#{{ payment.reference_number|default:payment.id }}</strong>
                         </td>
                         <td>
-                            {% if payment.title %}
-                                {{ payment.title|truncatechars:30 }}
-                            {% elif payment.description %}
-                                {{ payment.description|truncatechars:30 }}
-                            {% else %}
-                                Payment #{{ forloop.counter }}
-                            {% endif %}
+                            <div class="d-flex flex-column">
+                                <span>
+                                    {% if payment.title %}
+                                        {{ payment.title|truncatechars:30 }}
+                                    {% elif payment.description %}
+                                        {{ payment.description|truncatechars:30 }}
+                                    {% else %}
+                                        Payment #{{ forloop.counter }}
+                                    {% endif %}
+                                </span>
+                            </div>
                         </td>
                         <td>
                             {% if payment.unit %}
-                                Unit {{ payment.unit.unit_number }}<br>
-                                <small class="text-muted">{{ payment.unit.project.code|default:"" }}</small>
+                                <div class="d-flex flex-column">
+                                    <strong>Unit {{ payment.unit.unit_number }}</strong>
+                                    <small class="text-muted">{{ payment.unit.project.code|default:"" }}</small>
+                                </div>
                             {% elif payment.project %}
                                 {{ payment.project.name|truncatechars:20 }}
                             {% else %}
-                                N/A
+                                <span class="text-muted">N/A</span>
                             {% endif %}
                         </td>
                         <td class="text-end">
-                            <strong>ETB
-                                {% if payment.collected_amount %}
+                            <strong class="amount-golden">
+                                ETB {% if payment.collected_amount %}
                                     {{ payment.collected_amount|floatformat:2|add_commas }}
                                 {% elif payment.amount_paid %}
                                     {{ payment.amount_paid|floatformat:2|add_commas }}
@@ -212,23 +980,23 @@
                             </strong>
                         </td>
                         <td>
-                            <span class="badge bg-light text-dark">
+                            <span class="badge-modern primary">
                                 {{ payment.get_payment_type_display|default:"Payment" }}
                             </span>
                         </td>
                         <td>
-                            <span class="badge bg-success">
+                            <span class="badge-modern success">
                                 <i class="fas fa-check-circle me-1"></i>
                                 Paid
                             </span>
                         </td>
-                        <td>
+                        <td class="text-center">
                             {% if payment.receipt_image %}
-                                <a href="{{ payment.receipt_image.url }}" target="_blank" class="btn btn-sm btn-outline-info">
+                                <a href="{{ payment.receipt_image.url }}" target="_blank" class="receipt-btn" title="View Receipt">
                                     <i class="fas fa-receipt"></i>
                                 </a>
                             {% else %}
-                                <span class="text-muted">-</span>
+                                <span class="text-muted">—</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -237,93 +1005,138 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination - Modern Style -->
         {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
-                        Previous
-                    </a>
-                </li>
-                {% endif %}
+        <div class="pagination-modern">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
 
-                {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                <li class="page-item active">
-                    <span class="page-link">{{ num }}</span>
-                </li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
-                </li>
-                {% endif %}
-                {% endfor %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
 
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">
-                        Next
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
-        {% endif %}
-        {% else %}
-        <div class="text-center py-5">
-            <div class="mb-4">
-                <i class="fas fa-file-invoice-dollar fa-4x text-muted"></i>
-            </div>
-            <h4 class="text-muted mb-3">No Payment History</h4>
-            <p class="text-muted mb-4">You haven't made any payments yet.</p>
-            <a href="{% url 'client_payment_schedule' %}" class="btn btn-primary">
-                <i class="fas fa-calendar-alt me-2"></i>View Payment Schedule
-            </a>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
         </div>
         {% endif %}
     </div>
 </div>
 
-<!-- Export Modal -->
+<!-- Export Modal - Modern Style -->
 <div class="modal fade" id="exportModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-download me-2"></i>Export Payment History</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern">
+                <h5 class="modal-title">
+                    <i class="fas fa-download me-2"></i>
+                    Export Payment History
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label">Export Format</label>
-                    <select class="form-select" id="exportFormat">
-                        <option value="csv">CSV (Excel)</option>
-                        <option value="pdf">PDF Document</option>
-                        <option value="print">Print View</option>
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Date Range</label>
-                    <select class="form-select" id="dateRange">
-                        <option value="all">All Payments</option>
-                        <option value="year">This Year</option>
-                        <option value="month">This Month</option>
-                        <option value="custom">Custom Range</option>
-                    </select>
-                </div>
-                <div class="row g-2 mb-3" id="customDateRange" style="display: none;">
-                    <div class="col">
-                        <input type="date" class="form-control" id="startDate" value="{{ today|date:'Y-m-d' }}">
+            <div class="modal-body-modern">
+                <form id="exportForm">
+                    <div class="mb-3">
+                        <label class="filter-label">Export Format</label>
+                        <select class="filter-select-modern" id="exportFormat">
+                            <option value="csv">CSV (Excel)</option>
+                            <option value="pdf">PDF Document</option>
+                            <option value="print">Print View</option>
+                        </select>
                     </div>
-                    <div class="col">
-                        <input type="date" class="form-control" id="endDate" value="{{ today|date:'Y-m-d' }}">
+                    
+                    <div class="mb-3">
+                        <label class="filter-label">Date Range</label>
+                        <select class="filter-select-modern" id="exportDateRange">
+                            <option value="all">All Payments</option>
+                            <option value="year">This Year</option>
+                            <option value="month">This Month</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
                     </div>
-                </div>
+                    
+                    <div class="row g-2 mb-3" id="exportCustomDateRange" style="display: none;">
+                        <div class="col">
+                            <label class="filter-label">From</label>
+                            <input type="date" class="filter-input-modern" id="exportStartDate" value="{{ today|date:'Y-m-d' }}">
+                        </div>
+                        <div class="col">
+                            <label class="filter-label">To</label>
+                            <input type="date" class="filter-input-modern" id="exportEndDate" value="{{ today|date:'Y-m-d' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="filter-label">Include Columns</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="date" id="colDate" checked>
+                                    <label class="form-check-label" for="colDate">Date</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="reference" id="colReference" checked>
+                                    <label class="form-check-label" for="colReference">Reference</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="description" id="colDescription" checked>
+                                    <label class="form-check-label" for="colDescription">Description</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="property" id="colProperty" checked>
+                                    <label class="form-check-label" for="colProperty">Property</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="amount" id="colAmount" checked>
+                                    <label class="form-check-label" for="colAmount">Amount</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="type" id="colType" checked>
+                                    <label class="form-check-label" for="colType">Type</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="confirmExport">
+            <div class="modal-footer-modern">
+                <button type="button" class="btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
+                <button type="button" class="btn-golden" id="confirmExport">
                     <i class="fas fa-download me-1"></i> Export
                 </button>
             </div>
@@ -331,38 +1144,75 @@
     </div>
 </div>
 
-<style>
-    .stats-card {
-        min-height: 120px;
-        border: none;
-        border-radius: 10px;
-        transition: transform 0.3s;
-        color: white;
-    }
-    .stats-card:hover {
-        transform: translateY(-5px);
-    }
-    .stats-card.blue { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); }
-    .stats-card.green { background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%); }
-    .stats-card.golden { background: linear-gradient(135deg, #daa520 0%, #b8860b 100%); }
-    .stats-card.purple { background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%); }
-    .stats-label { font-size: 0.85rem; opacity: 0.9; margin-bottom: 5px; }
-    .stats-value { font-size: 1.8rem; font-weight: bold; }
-    .icon-circle {
-        width: 50px; height: 50px; border-radius: 50%;
-        background: rgba(255,255,255,0.2);
-        display: flex; align-items: center; justify-content: center;
-        font-size: 1.5rem;
-    }
-</style>
+<!-- No Payments Empty State -->
+{% if not payments %}
+<div class="empty-state-modern fade-in-up">
+    <div class="empty-state-icon">
+        <i class="fas fa-file-invoice-dollar"></i>
+    </div>
+    <h4 class="mb-3">No Payment History</h4>
+    <p class="text-muted mb-4">You haven't made any payments yet.</p>
+    <a href="{% url 'client_payment_schedule' %}" class="btn-golden">
+        <i class="fas fa-calendar-alt me-2"></i>View Payment Schedule
+    </a>
+</div>
+{% endif %}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-primary, .btn-outline-warning, .btn-icon-modern, .receipt-btn');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
+    // Show/hide custom date filter based on selection
+    const dateRangeSelect = document.getElementById('dateRangeFilter');
+    const customDateFilter = document.getElementById('customDateFilter');
+    const filterActions = document.getElementById('filterActions');
+
+    if (dateRangeSelect) {
+        dateRangeSelect.addEventListener('change', function() {
+            if (this.value === 'custom') {
+                customDateFilter.style.display = 'flex';
+                filterActions.style.display = 'none';
+            } else {
+                customDateFilter.style.display = 'none';
+                filterActions.style.display = 'flex';
+            }
+        });
+    }
+
     // Export functionality
     const exportBtn = document.getElementById('exportBtn');
     const exportModal = new bootstrap.Modal(document.getElementById('exportModal'));
-    const dateRangeSelect = document.getElementById('dateRange');
-    const customDateRange = document.getElementById('customDateRange');
+    const exportDateRange = document.getElementById('exportDateRange');
+    const exportCustomRange = document.getElementById('exportCustomDateRange');
     const confirmExportBtn = document.getElementById('confirmExport');
 
     if (exportBtn) {
@@ -371,49 +1221,76 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    if (dateRangeSelect) {
-        dateRangeSelect.addEventListener('change', function() {
-            customDateRange.style.display = this.value === 'custom' ? 'block' : 'none';
+    if (exportDateRange) {
+        exportDateRange.addEventListener('change', function() {
+            exportCustomRange.style.display = this.value === 'custom' ? 'flex' : 'none';
         });
     }
 
     if (confirmExportBtn) {
         confirmExportBtn.addEventListener('click', function() {
             const format = document.getElementById('exportFormat').value;
-            const range = document.getElementById('dateRange').value;
+            const range = document.getElementById('exportDateRange').value;
 
             let url = '?export=' + format;
 
             if (range === 'custom') {
-                const startDate = document.getElementById('startDate').value;
-                const endDate = document.getElementById('endDate').value;
+                const startDate = document.getElementById('exportStartDate').value;
+                const endDate = document.getElementById('exportEndDate').value;
                 url += '&start_date=' + startDate + '&end_date=' + endDate;
             } else if (range !== 'all') {
                 url += '&range=' + range;
             }
+
+            // Add column preferences
+            const columns = [];
+            document.querySelectorAll('#exportForm .form-check-input:checked').forEach(cb => {
+                columns.push(cb.value);
+            });
+            url += '&columns=' + columns.join(',');
 
             window.location.href = url;
             exportModal.hide();
         });
     }
 
-    // Print styling
-    const style = document.createElement('style');
-    style.textContent = `
-        @media print {
-            .navbar, .page-actions, .card-header .btn-group, #exportModal {
-                display: none !important;
-            }
-            .card {
-                border: none !important;
-                box-shadow: none !important;
-            }
-            .table {
-                font-size: 12px;
-            }
-        }
-    `;
-    document.head.appendChild(style);
+    // Add animation to payment type cards
+    const paymentCards = document.querySelectorAll('.payment-type-card');
+    paymentCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to table rows
+    const tableRows = document.querySelectorAll('.table-modern tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.backgroundColor = 'rgba(78, 115, 223, 0.05)';
+            this.style.transition = 'background-color 0.3s ease';
+        });
+
+        row.addEventListener('mouseleave', function() {
+            this.style.backgroundColor = '';
+        });
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 });
 </script>
 {% endblock %}

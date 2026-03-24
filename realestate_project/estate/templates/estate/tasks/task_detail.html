@@ -249,7 +249,7 @@
                     </div>
                     <h5 class="mb-1">Executed Amount</h5>
                     <span class="badge bg-{{ task.get_priority_class }} fs-6 px-3 py-2">
-                        {{ task.total_expenses|format_currency }}
+                        ETB {{ task.total_expenses|floatformat:0|intcomma }}
                     </span>
                 </div>
             </div>
@@ -265,7 +265,7 @@
                 </div>
             </div>
             <h5 class="mb-1">Budget</h5>
-            <h3 class="mb-2">{{ task.allocated_budget|format_currency }}</h3>
+            <h3 class="mb-2">ETB {{ task.allocated_budget|floatformat:0|intcomma }}</h3>
             <div class="mb-3">
                 <span class="badge bg-{{ task.get_budget_status_color }}">
                     {{ task.budget_utilization_percentage|floatformat:1 }}% Used
@@ -278,7 +278,7 @@
                     <div class="col-12">
                         <span class="badge bg-success w-100 py-1">
                             <i class="fas fa-coins me-1"></i>
-                            Spent: {{ task.total_expenses|format_currency }}
+                            Spent: ETB {{ task.total_expenses|floatformat:0|intcomma }}
                         </span>
                     </div>
                 </div>
@@ -286,7 +286,7 @@
                     <div class="col-12">
                         <span class="badge bg-info w-100 py-1">
                             <i class="fas fa-piggy-bank me-1"></i>
-                            Remaining: {{ task.remaining_budget|format_currency }}
+                            Remaining: ETB {{ task.remaining_budget|floatformat:0|intcomma }}
                         </span>
                     </div>
                 </div>
@@ -325,7 +325,7 @@
     <!-- Detailed Progress Cards -->
     <div class="row mb-4">
         <!-- Task Progress Details -->
-        <div class="col-lg-6 mb-4">
+        <div class="col-lg-12 mb-12">
             <div class="card h-100">
                 <div class="card-header bg-light">
                     <h5 class="mb-0">
@@ -409,7 +409,7 @@
                         <div class="card bg-light">
                             <div class="card-body text-center">
                                 <h6 class="text-muted mb-2">Total Budget</h6>
-                                <h3 class="text-primary mb-0">{{ task.allocated_budget|format_currency }}</h3>
+                                <h3 class="text-primary mb-0">ETB {{ task.allocated_budget|floatformat:0|intcomma }}</h3>
                             </div>
                         </div>
                     </div>
@@ -418,7 +418,7 @@
                             <div class="card-body text-center">
                                 <h6 class="text-muted mb-2">Executed Amount</h6>
                                 <h3 class="{% if task.is_over_budget %}text-danger{% else %}text-success{% endif %} mb-0">
-                                    {{ task.total_expenses|format_currency }}
+                                    ETB {{ task.total_expenses|floatformat:0|intcomma }}
                                 </h3>
                             </div>
                         </div>
@@ -428,7 +428,7 @@
                             <div class="card-body text-center">
                                 <h6 class="text-muted mb-2">Remaining</h6>
                                 <h3 class="{% if task.remaining_budget < 0 %}text-danger{% else %}text-success{% endif %} mb-0">
-                                    {{ task.remaining_budget|format_currency }}
+                                    ETB {{ task.remaining_budget|floatformat:0|intcomma }}
                                 </h3>
                             </div>
                         </div>
@@ -451,8 +451,8 @@
                         </div>
                     </div>
                     <div class="d-flex justify-content-between mt-1">
-                        <small class="text-muted">ETB 0</small>
-                        <small class="text-muted">{{ task.allocated_budget|format_currency }}</small>
+                        <small class="text-muted">ETB {{ task.total_expenses|floatformat:0|intcomma }}</small>
+                        <small class="text-muted">ETB {{ task.allocated_budget|floatformat:0|intcomma }}</small>
                     </div>
                 </div>
 
@@ -484,7 +484,7 @@
                                 <td>
                                     <span class="badge bg-secondary">{{ expense.get_category_display }}</span>
                                 </td>
-                                <td class="fw-bold">{{ expense.amount|format_currency }}</td>
+                                <td class="fw-bold">ETB {{ expense.amount|floatformat:0|intcomma }}</td>
                                 <td>{{ expense.created_by.get_full_name }}</td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
@@ -512,7 +512,7 @@
                         <tfoot>
                             <tr class="table-dark">
                                 <td colspan="3" class="text-end"><strong>Total:</strong></td>
-                                <td colspan="3" class="fw-bold">{{ task.total_expenses|format_currency }}</td>
+                                <td colspan="3" class="fw-bold">ETB {{ task.total_expenses|floatformat:0|intcomma }}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -950,7 +950,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (amount > remaining) {
                 document.getElementById('budgetWarning').innerHTML =
                     `<i class="fas fa-exclamation-triangle me-2"></i>
-                     This expense will exceed the remaining budget by $${(amount - remaining).toFixed(2)}`;
+                     This expense will exceed the remaining budget by ETB ${(amount - remaining).toFixed(2)}`;
             } else if (amount > remaining * 0.9) {
                 document.getElementById('budgetWarning').innerHTML =
                     `<i class="fas fa-exclamation-circle me-2"></i>

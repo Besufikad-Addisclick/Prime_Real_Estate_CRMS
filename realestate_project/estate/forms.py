@@ -114,6 +114,27 @@ class CustomUserCreationForm(UserCreationForm):
         # Add JavaScript toggle for client/staff fields
         self.fields['is_client'].widget.attrs['onchange'] = 'toggleUserFields()'
 
+    def clean_username(self):
+        """
+        Custom username validation for edit mode.
+        During editing, exclude the current user from the uniqueness check.
+        """
+        username = self.cleaned_data.get('username')
+        if not username:
+            return username
+            
+        # Check if this is an edit form (instance exists)
+        if self.instance and self.instance.pk:
+            # Exclude current user from the uniqueness check
+            if CustomUser.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        else:
+            # For new users, use the default validation
+            if CustomUser.objects.filter(username=username).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        
+        return username
+
     def clean(self):
         cleaned_data = super().clean()
         is_client = cleaned_data.get('is_client')
@@ -132,9 +153,51 @@ class CustomUserCreationForm(UserCreationForm):
 
 # Update CustomUserChangeForm similarly
 class CustomUserChangeForm(UserChangeForm):
+    # Add password fields for optional password changes
+    password1 = forms.CharField(
+        label="New Password",
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Leave blank to keep current password'}),
+        required=False
+    )
+    password2 = forms.CharField(
+        label="Confirm New Password",
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Confirm new password'}),
+        required=False
+    )
+
     class Meta:
         model = CustomUser
-        fields = '__all__'  # Or specify the same fields as above
+        fields = (
+            # Basic Information
+            'username', 'email', 'first_name', 'last_name', 'grand_father_name',
+            'gender', 'profile_picture',
+
+            # Client Fields
+            'is_client', 'company_name', 'company_registration_number', 'company_tax_number',
+            'company_website', 'contact', 'secondary_phone', 'whatsapp_number',
+            'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country',
+            'date_of_birth', 'nationality', 'occupation', 'employer',
+            'id_type', 'id_number', 'id_expiry_date', 'id_document',
+            'client_contract', 'other_documents', 'client_category',
+            'client_status', 'client_notes', 'preferred_contact_method',
+            'referred_by', 'referral_code',
+
+            # Staff Fields
+            'position', 'salary', 'working_hours_per_day', 'working_days_per_week',
+            'start_date', 'contract_type', 'contract_notes', 'is_sales', 'location',
+            'emergency_contact', 'emergency_details', 'cv', 'is_active_employee',
+            
+            # Status Fields
+            'is_active', 'is_staff', 'is_superuser'
+        )
+        widgets = {
+            'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
+            'id_expiry_date': forms.DateInput(attrs={'type': 'date'}),
+            'start_date': forms.DateInput(attrs={'type': 'date'}),
+            'client_notes': forms.Textarea(attrs={'rows': 3}),
+            'emergency_details': forms.Textarea(attrs={'rows': 3}),
+            'contract_notes': forms.Textarea(attrs={'rows': 3}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -155,6 +218,58 @@ class CustomUserChangeForm(UserChangeForm):
         # Add JavaScript toggle
         self.fields['is_client'].widget.attrs['onchange'] = 'toggleUserFields()'
 
+    def clean_username(self):
+        """
+        Custom username validation for edit mode.
+        During editing, exclude the current user from the uniqueness check.
+        """
+        username = self.cleaned_data.get('username')
+        if not username:
+            return username
+            
+        # Check if this is an edit form (instance exists)
+        if self.instance and self.instance.pk:
+            # Exclude current user from the uniqueness check
+            if CustomUser.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        else:
+            # For new users, use the default validation
+            if CustomUser.objects.filter(username=username).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        
+        return username
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password1 = cleaned_data.get('password1')
+        password2 = cleaned_data.get('password2')
+        
+        # Validate password matching if both are provided
+        if password1 and password2 and password1 != password2:
+            raise forms.ValidationError("New passwords do not match.")
+        
+        # If only one password field is filled, raise an error
+        if password1 and not password2:
+            raise forms.ValidationError("Please confirm your new password.")
+        if password2 and not password1:
+            raise forms.ValidationError("Please enter your new password.")
+        
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        
+        # Handle password updates if provided
+        password1 = self.cleaned_data.get('password1')
+        password2 = self.cleaned_data.get('password2')
+        
+        if password1 and password2:
+            user.set_password(password1)
+        
+        if commit:
+            user.save()
+        return user
+
 # Project Forms
 class ProjectForm(forms.ModelForm):
     class Meta:
@@ -163,7 +278,7 @@ class ProjectForm(forms.ModelForm):
             'name', 'project_type', 'status', 'description',
             'country', 'city', 'area', 'sub_city', 'address',
             'latitude', 'longitude', 'total_blocks', 'number_of_floors',
-            'number_of_units', 'price_per_sqft', 'total_budget',
+            'number_of_units', 'total_budget',  # Removed 'price_per_sqft'
             'sales_start_date', 'sales_end_date', 'developer_name',
             'developer_contact', 'main_image', 'video_url',
             'start_date', 'expected_completion_date', 'actual_completion_date',
@@ -186,16 +301,32 @@ class ProjectForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Make ALL fields optional
+        
+        # Make specific fields required
+        required_fields = [
+            'name', 'project_type', 'country', 'city', 'area',
+            'number_of_floors', 'number_of_units', 'total_budget',
+            'start_date', 'expected_completion_date'
+        ]
+        
+        for field_name in required_fields:
+            if field_name in self.fields:
+                self.fields[field_name].required = True
+                # Add required attribute to widget for frontend validation
+                self.fields[field_name].widget.attrs['required'] = 'required'
+        
+        # Make all other fields optional
         for field_name, field in self.fields.items():
-            field.required = False  # Remove required from all fields
-
-            # Add CSS classes to all fields
+            if field_name not in required_fields:
+                field.required = False
+            
+            # Add CSS classes to all fields (except those with custom widgets)
             if field_name not in ['description', 'address', 'amenities']:
-                field.widget.attrs['class'] = 'form-control'
+                if not field.widget.attrs.get('class'):
+                    field.widget.attrs['class'] = 'form-control'
 
-            if field_name in ['latitude', 'longitude', 'price_per_sqft', 'total_budget']:
-                field.widget.attrs['step'] = '0.000001'  # More precise for coordinates
+            if field_name in ['latitude', 'longitude', 'total_budget']:
+                field.widget.attrs['step'] = 'any'  # Allow any decimal step
 
             # Add placeholder for better UX
             if hasattr(field, 'widget'):
@@ -215,6 +346,72 @@ class ProjectForm(forms.ModelForm):
                     field.widget.attrs['placeholder'] = 'e.g., 12.345678'
                 elif field_name == 'longitude':
                     field.widget.attrs['placeholder'] = 'e.g., 98.765432'
+
+    def clean_latitude(self):
+        """
+        Allow any valid latitude value within model constraints.
+        Model allows max_digits=9, decimal_places=6, so valid range is -999.999999 to 999.999999
+        """
+        latitude = self.cleaned_data.get('latitude')
+        if latitude is None:
+            return None  # Allow empty values
+        
+        # Convert to string to check digits
+        lat_str = str(latitude).replace('.', '').replace('-', '')
+        
+        # Check if within model constraints (max 9 digits total, max 6 decimal places)
+        if '.' in str(latitude):
+            integer_part, decimal_part = str(latitude).split('.')
+            if len(decimal_part) > 6:
+                # Round to 6 decimal places
+                latitude = round(latitude, 6)
+        
+        # Check total digits constraint
+        total_digits = len(str(abs(latitude)).replace('.', ''))
+        if total_digits > 9:
+            # If too many digits, round to fit
+            if '.' in str(latitude):
+                integer_part, decimal_part = str(latitude).split('.')
+                available_decimal_places = 9 - len(integer_part)
+                if available_decimal_places > 0:
+                    latitude = round(latitude, min(6, available_decimal_places))
+                else:
+                    latitude = round(latitude, 0)
+        
+        return latitude
+
+    def clean_longitude(self):
+        """
+        Allow any valid longitude value within model constraints.
+        Model allows max_digits=9, decimal_places=6, so valid range is -999.999999 to 999.999999
+        """
+        longitude = self.cleaned_data.get('longitude')
+        if longitude is None:
+            return None  # Allow empty values
+        
+        # Convert to string to check digits
+        lon_str = str(longitude).replace('.', '').replace('-', '')
+        
+        # Check if within model constraints (max 9 digits total, max 6 decimal places)
+        if '.' in str(longitude):
+            integer_part, decimal_part = str(longitude).split('.')
+            if len(decimal_part) > 6:
+                # Round to 6 decimal places
+                longitude = round(longitude, 6)
+        
+        # Check total digits constraint
+        total_digits = len(str(abs(longitude)).replace('.', ''))
+        if total_digits > 9:
+            # If too many digits, round to fit
+            if '.' in str(longitude):
+                integer_part, decimal_part = str(longitude).split('.')
+                available_decimal_places = 9 - len(integer_part)
+                if available_decimal_places > 0:
+                    longitude = round(longitude, min(6, available_decimal_places))
+                else:
+                    longitude = round(longitude, 0)
+        
+        return longitude
 
 
 
@@ -286,13 +483,20 @@ class ProjectPhotoForm(forms.ModelForm):
                 field.widget.attrs['type'] = 'date'
 
 
-# In forms.py - Updated ProjectUnitForm
+
 class ProjectUnitForm(forms.ModelForm):
     commission_type = forms.ModelChoiceField(
         queryset=CommissionType.objects.filter(is_active=True),
         required=False,
         widget=forms.Select(attrs={'class': 'form-select'}),
         label="Commission Type"
+    )
+    
+    sales_agent = forms.ModelChoiceField(
+        queryset=CustomUser.objects.none(),  # Will be set in __init__
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        label="Sales Agent"
     )
 
     commission_percentage = forms.DecimalField(
@@ -302,7 +506,20 @@ class ProjectUnitForm(forms.ModelForm):
             'step': '0.01',
             'placeholder': 'Commission percentage'
         }),
-        label="Commission %"
+        label="Commission %",
+        initial=Decimal('0.00')
+    )
+
+    withholding_tax_percentage = forms.DecimalField(
+        required=False,
+        initial=Decimal('3.00'),
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.01',
+            'placeholder': 'Withholding tax % (default 3%)'
+        }),
+        label="Withholding Tax %",
+        help_text="Enter withholding tax percentage (default 3%)"
     )
 
     def clean_commission_percentage(self):
@@ -315,16 +532,26 @@ class ProjectUnitForm(forms.ModelForm):
             return Decimal('0.00')
         return value
 
+    def clean_withholding_tax_percentage(self):
+        """
+        Make withholding_tax_percentage truly optional by coercing empty/None
+        to Decimal('3.00') (default) so it never violates the NOT NULL DB constraint.
+        """
+        value = self.cleaned_data.get('withholding_tax_percentage')
+        if value in (None, ''):
+            return Decimal('3.00')
+        return value
+
     class Meta:
         model = ProjectUnit
         fields = [
             'unit_number', 'unit_type_ref', 'floor_number', 'block_number',
             'payment_plan', 'unit_area_sqft', 'price_per_spft', 'status',
-            'bedrooms', 'bathrooms', 'living_rooms', 'kitchens', 'stores',
             'client',
             'manager_email', 'sales_manager_email',
-            'sale_date', 'is_featured', 'sales_agent',  # Keep sales_agent
-            'commission_type', 'commission_percentage'
+            'sale_date', 'is_featured',
+            'commission_type', 'commission_percentage', 'withholding_tax_percentage',
+            'sales_agent'
         ]
         widgets = {
             'unit_number': forms.TextInput(attrs={
@@ -352,26 +579,6 @@ class ProjectUnitForm(forms.ModelForm):
                 'placeholder': 'Price per square foot'
             }),
             'status': forms.Select(attrs={'class': 'form-select'}),
-            'bedrooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': '0'
-            }),
-            'bathrooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': '0'
-            }),
-            'living_rooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': '0'
-            }),
-            'kitchens': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': '0'
-            }),
-            'stores': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': '0'
-            }),
             'client': forms.Select(attrs={'class': 'form-select'}),
             'manager_email': forms.EmailInput(attrs={
                 'class': 'form-control',
@@ -393,6 +600,11 @@ class ProjectUnitForm(forms.ModelForm):
         project = kwargs.pop('project', None)
         super().__init__(*args, **kwargs)
 
+        # Ensure commission_percentage gets the correct initial value from instance
+        if self.instance and self.instance.pk and self.instance.commission_percentage:
+            self.fields['commission_percentage'].initial = self.instance.commission_percentage
+            # Also store it as a data attribute for the widget
+            self.fields['commission_percentage'].widget.attrs['data-original-value'] = str(self.instance.commission_percentage)
         # Set empty labels
         self.fields['unit_type_ref'].empty_label = "Select Unit Type"
         self.fields['payment_plan'].empty_label = "Select Payment Plan"
@@ -417,20 +629,33 @@ class ProjectUnitForm(forms.ModelForm):
         ).order_by('first_name', 'last_name')
 
         # Filter commission types
-        self.fields['commission_type'].queryset = CommissionType.objects.filter(
+        commission_types_qs = CommissionType.objects.filter(
             is_active=True
         ).order_by('commission_type', 'percentage')
+        self.fields['commission_type'].queryset = commission_types_qs
+        
+        # Add commission type data to commission type choices
+        commission_choices = [('', 'Select Commission Type')]
+        for ct in commission_types_qs:
+            commission_choices.append((ct.pk, ct.name))
+        self.fields['commission_type'].choices = commission_choices
 
-        # Set initial sales_agent queryset (will be updated dynamically via JS)
-        self.fields['sales_agent'].queryset = CustomUser.objects.filter(
-            is_sales=True,  # Default to internal sales
-            is_active=True,
-            is_active_employee=True
+        # FIX: Update sales_agent queryset to include ALL sales agents
+        # Show all users who are either internal sales OR external sales agents
+        sales_agents_qs = CustomUser.objects.filter(
+            Q(is_sales=True) | Q(is_salesagent=True),  # Include both types
+            is_active=True
         ).order_by('first_name', 'last_name')
-
-        # If editing and commission_type is set, update sales_agent queryset
-        if self.instance and self.instance.pk and self.instance.commission_type:
-            self.update_sales_agent_queryset(self.instance.commission_type)
+        
+        # IMPORTANT: If editing existing unit with a sales agent, ensure that agent is included
+        # even if they don't meet the current filtering criteria (e.g., inactive)
+        if self.instance and self.instance.sales_agent:
+            current_agent = self.instance.sales_agent
+            if current_agent not in sales_agents_qs:
+                # Add the current agent to the queryset to prevent validation errors
+                sales_agents_qs = sales_agents_qs | CustomUser.objects.filter(pk=current_agent.pk)
+        
+        self.fields['sales_agent'].queryset = sales_agents_qs
 
         # Add help text and labels
         self.fields['client'].label = "Client"
@@ -454,19 +679,30 @@ class ProjectUnitForm(forms.ModelForm):
         self.fields['manager_email'].help_text = 'Email for general manager notifications (optional)'
         self.fields['sales_manager_email'].help_text = 'Email for sales manager notifications (optional)'
 
+        # Set default values for room fields that are not in the form
+        # These will be used when creating a new unit
+        if not self.instance.pk:
+            self.instance.bedrooms = 1
+            self.instance.bathrooms = 1
+            self.instance.living_rooms = 1
+            self.instance.kitchens = 1
+            self.instance.stores = 0
+
     def update_sales_agent_queryset(self, commission_type):
         """Update sales_agent queryset based on commission type"""
         if commission_type.commission_type == 'internal_sales':
-            self.fields['sales_agent'].queryset = CustomUser.objects.filter(
+            agents_qs = CustomUser.objects.filter(
                 is_sales=True,
                 is_active=True,
                 is_active_employee=True
             ).order_by('first_name', 'last_name')
         else:  # sales_agent
-            self.fields['sales_agent'].queryset = CustomUser.objects.filter(
+            agents_qs = CustomUser.objects.filter(
                 is_salesagent=True,
                 is_active=True
             ).order_by('first_name', 'last_name')
+        
+        self.fields['sales_agent'].queryset = agents_qs
 
     def clean(self):
         cleaned_data = super().clean()
@@ -490,9 +726,28 @@ class ProjectUnitForm(forms.ModelForm):
             # Validate sales agent based on commission type
             if commission_type and sales_agent:
                 if commission_type.commission_type == 'internal_sales' and not sales_agent.is_sales:
-                    self.add_error('sales_agent', 'Selected agent must be an internal sales staff')
+                    self.add_error('sales_agent', 'Selected agent must be an internal sales staff. For external sales agents, select "Sales Agent" commission type.')
                 elif commission_type.commission_type == 'sales_agent' and not sales_agent.is_salesagent:
-                    self.add_error('sales_agent', 'Selected agent must be an external sales agent')
+                    self.add_error('sales_agent', 'Selected agent must be an external sales agent. For internal sales staff, select "Internal Sales" commission type.')
+            
+            # Auto-set commission type based on selected sales agent
+            elif sales_agent and not commission_type:
+                if sales_agent.is_salesagent:
+                    # Auto-select sales_agent commission type for external agents
+                    sales_agent_ct = CommissionType.objects.filter(
+                        commission_type='sales_agent', 
+                        is_active=True
+                    ).first()
+                    if sales_agent_ct:
+                        cleaned_data['commission_type'] = sales_agent_ct
+                elif sales_agent.is_sales:
+                    # Auto-select internal_sales commission type for internal staff
+                    internal_ct = CommissionType.objects.filter(
+                        commission_type='internal_sales', 
+                        is_active=True
+                    ).first()
+                    if internal_ct:
+                        cleaned_data['commission_type'] = internal_ct
 
             # Set default commission percentage if not specified
             if commission_type and not commission_percentage:
@@ -512,6 +767,18 @@ class ProjectUnitForm(forms.ModelForm):
     def save(self, commit=True):
         """Override save to ensure commission data is saved properly"""
         instance = super().save(commit=False)
+        
+        # Set default values for room fields if they're not set
+        if not instance.bedrooms:
+            instance.bedrooms = 1
+        if not instance.bathrooms:
+            instance.bathrooms = 1
+        if not instance.living_rooms:
+            instance.living_rooms = 1
+        if not instance.kitchens:
+            instance.kitchens = 1
+        if not instance.stores:
+            instance.stores = 0
 
         # Calculate base price if not already calculated
         if instance.unit_area_sqft and instance.price_per_spft:
@@ -519,12 +786,25 @@ class ProjectUnitForm(forms.ModelForm):
 
         # Calculate commission if sold
         if instance.status == 'sold' and instance.commission_type and instance.sales_agent:
-            if instance.commission_percentage == 0 and instance.commission_type:
-                instance.commission_percentage = instance.commission_type.percentage
+            # Set commission percentage if not provided
+            if not instance.commission_percentage or instance.commission_percentage == 0:
+                if instance.commission_type:
+                    instance.commission_percentage = instance.commission_type.percentage
+                else:
+                    instance.commission_percentage = Decimal('0.00')
 
             # Calculate commission from base price
             if instance.base_price > 0 and instance.commission_percentage > 0:
-                instance.calculated_commission = (instance.base_price * instance.commission_percentage) / 100
+                instance.calculated_commission = (instance.base_price * instance.commission_percentage) / Decimal('100')
+            else:
+                instance.calculated_commission = Decimal('0.00')
+        else:
+            # Reset commission if not sold or missing required fields
+            instance.calculated_commission = Decimal('0.00')
+
+        # Set default withholding tax if not provided
+        if not hasattr(instance, 'withholding_tax_percentage') or instance.withholding_tax_percentage is None:
+            instance.withholding_tax_percentage = Decimal('3.00')
 
         if commit:
             instance.save()
@@ -534,25 +814,45 @@ class ProjectUnitForm(forms.ModelForm):
             # This ensures all fields are saved before creating commission record
             if instance.status == 'sold' and instance.commission_type and instance.sales_agent and instance.calculated_commission > 0:
                 try:
-                    CommissionRecord.objects.update_or_create(
+                    # Get withholding tax percentage from form data or instance
+                    withholding_tax_percentage = self.cleaned_data.get('withholding_tax_percentage', instance.withholding_tax_percentage)
+                    if not withholding_tax_percentage:
+                        withholding_tax_percentage = Decimal('3.00')
+                    
+                    # Calculate withholding tax amount
+                    withholding_tax_amount = (instance.calculated_commission * withholding_tax_percentage) / Decimal('100')
+                    
+                    # Calculate net commission
+                    net_commission = instance.calculated_commission - withholding_tax_amount
+                    
+                    # Create or update commission record
+                    commission_record, created = CommissionRecord.objects.update_or_create(
                         unit=instance,
                         defaults={
                             'commission_type': instance.commission_type,
                             'agent': instance.sales_agent,
                             'unit_base_price': instance.base_price,
                             'commission_percentage': instance.commission_percentage,
+                            'withholding_tax_percentage': withholding_tax_percentage,
                             'calculated_commission': instance.calculated_commission,
-                            'outstanding_amount': instance.calculated_commission,
+                            'withholding_tax_amount': withholding_tax_amount,
+                            'net_commission': net_commission,
+                            'outstanding_amount': net_commission,
                             'sale_date': instance.sale_date or timezone.now().date(),
                             'created_by': instance.created_by,
                         }
                     )
-                    print(f"DEBUG: CommissionRecord created for unit {instance.unit_number}")
+                    
+                    action = "created" if created else "updated"
+                    print(f"DEBUG: CommissionRecord {action} for unit {instance.unit_number} - Agent: {instance.sales_agent.get_full_name()}, Commission: ETB {instance.calculated_commission}")
+                    
                 except Exception as e:
-                    print(f"DEBUG: Error creating CommissionRecord: {e}")
+                    print(f"DEBUG: Error creating CommissionRecord for unit {instance.unit_number}: {e}")
+                    import traceback
+                    traceback.print_exc()
 
         return instance
-
+        
 
 class UnitMediaForm(forms.ModelForm):
     class Meta:
@@ -778,8 +1078,8 @@ class ProjectTaskForm(forms.ModelForm):
         model = ProjectTask
         fields = [
             'project', 'name', 'description', 'start_date',
-            'expected_completion_date', 'completed_hours',
-            'allocated_budget', 'priority', 'status', 'assigned_to'
+            'expected_completion_date', 'hours_per_day', 'working_days_schedule',
+            'completed_hours', 'allocated_budget', 'priority', 'status', 'assigned_to'
         ]
         widgets = {
             'project': forms.Select(attrs={'class': 'form-select'}),
@@ -787,6 +1087,8 @@ class ProjectTaskForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'expected_completion_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'hours_per_day': forms.Select(attrs={'class': 'form-select', 'id': 'id_hours_per_day'}),
+            'working_days_schedule': forms.Select(attrs={'class': 'form-select', 'id': 'id_working_days_schedule'}),
             'completed_hours': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'step': '0.01',
@@ -804,19 +1106,20 @@ class ProjectTaskForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-        # Filter assigned_to to show only active staff (exclude clients)
-        # is_client=False ensures only staff members appear in dropdown
+        # Filter assigned_to to show only active staff (exclude clients AND sales people)
         staff_queryset = CustomUser.objects.filter(
             is_active=True, 
-            is_client=False
+            is_client=False,
+            is_sales=False,
+            is_salesagent=False
         ).order_by('first_name', 'last_name')
         
         # Apply the filtered queryset to the assigned_to field
         if 'assigned_to' in self.fields:
             self.fields['assigned_to'].queryset = staff_queryset
-            self.fields['assigned_to'].help_text = 'Select staff member (clients are excluded)'
+            self.fields['assigned_to'].help_text = 'Select staff member (clients and sales people are excluded)'
             # Override the label_from_instance to show proper names
-            self.fields['assigned_to'].label_from_instance = lambda obj: f"{obj.get_full_name()}" if obj else "Select Staff Member"
+            self.fields['assigned_to'].label_from_instance = lambda obj: f"{obj.get_full_name()}" if obj.get_full_name() else obj.username
             
             # If no staff available, set empty label
             if staff_queryset.count() == 0:
@@ -824,15 +1127,14 @@ class ProjectTaskForm(forms.ModelForm):
             else:
                 self.fields['assigned_to'].empty_label = "Select Staff Member"
 
-        # Add help text for completed_hours
-        if 'completed_hours' in self.fields:
-            self.fields['completed_hours'].help_text = 'Hours actually completed (for progress calculation)'
-
 # Add this to forms.py
+# forms.py - Updated UnitTypeForm with room configuration fields
+
 class UnitTypeForm(forms.ModelForm):
     class Meta:
         model = UnitType
-        fields = ['name', 'code', 'description', 'is_active']
+        fields = ['name', 'code', 'description', 'is_active', 
+                  'bedrooms', 'bathrooms', 'living_rooms', 'kitchens', 'stores']
         widgets = {
             'name': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -848,7 +1150,56 @@ class UnitTypeForm(forms.ModelForm):
                 'placeholder': 'Description of this unit type'
             }),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'bedrooms': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'placeholder': 'Number of bedrooms'
+            }),
+            'bathrooms': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'placeholder': 'Number of bathrooms'
+            }),
+            'living_rooms': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'placeholder': 'Number of living rooms'
+            }),
+            'kitchens': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'placeholder': 'Number of kitchens'
+            }),
+            'stores': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'placeholder': 'Number of stores'
+            }),
         }
+        labels = {
+            'bedrooms': 'Default Bedrooms',
+            'bathrooms': 'Default Bathrooms',
+            'living_rooms': 'Default Living Rooms',
+            'kitchens': 'Default Kitchens',
+            'stores': 'Default Stores',
+        }
+        help_texts = {
+            'bedrooms': 'Default number of bedrooms for units of this type',
+            'bathrooms': 'Default number of bathrooms for units of this type',
+            'living_rooms': 'Default number of living rooms for units of this type',
+            'kitchens': 'Default number of kitchens for units of this type',
+            'stores': 'Default number of stores/storage rooms for units of this type',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Set default values if not provided
+        if not self.instance.pk:
+            self.fields['bedrooms'].initial = 1
+            self.fields['bathrooms'].initial = 1
+            self.fields['living_rooms'].initial = 1
+            self.fields['kitchens'].initial = 1
+            self.fields['stores'].initial = 0
 
 
 # Add this to forms.py
@@ -1689,8 +2040,8 @@ class ClientRegistrationForm(UserCreationForm):
         # Add placeholders and help text
         self.fields['username'].help_text = "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
         self.fields['email'].help_text = "Required. We'll send important updates to this email."
-        self.fields['password1'].help_text = "Your password must contain at least 8 characters."
-        self.fields['referral_code'].help_text = "Leave blank to generate automatically"
+        self.fields['agree_terms'].help_text = "Leave blank to generate automatically"
+        self.fields['referral_code'].help_text = "Auto-generated if left blank"
 
         # Remove the confirm password field from UserCreationForm
         self.fields['password2'].widget.attrs.update({'class': 'form-control'})
@@ -1700,13 +2051,21 @@ class ClientRegistrationForm(UserCreationForm):
         email = cleaned_data.get('email')
         username = cleaned_data.get('username')
 
-        # Check if email already exists
-        if email and CustomUser.objects.filter(email=email).exists():
-            self.add_error('email', 'This email is already registered.')
+        # Check if email already exists (exclude current user for edit mode)
+        if email:
+            email_query = CustomUser.objects.filter(email=email)
+            if self.instance and self.instance.pk:
+                email_query = email_query.exclude(pk=self.instance.pk)
+            if email_query.exists():
+                self.add_error('email', 'This email is already registered.')
 
-        # Check if username already exists
-        if username and CustomUser.objects.filter(username=username).exists():
-            self.add_error('username', 'This username is already taken.')
+        # Check if username already exists (exclude current user for edit mode)
+        if username:
+            username_query = CustomUser.objects.filter(username=username)
+            if self.instance and self.instance.pk:
+                username_query = username_query.exclude(pk=self.instance.pk)
+            if username_query.exists():
+                self.add_error('username', 'This username is already taken.')
 
         # Check password match
         password1 = cleaned_data.get("password1")
@@ -2405,6 +2764,8 @@ class TeamAssignmentFilterForm(forms.Form):
     )
 
 
+# In forms.py - Updated SalesLeadForm
+
 class SalesLeadForm(forms.ModelForm):
     class Meta:
         model = SalesLead
@@ -2506,36 +2867,154 @@ class SalesLeadForm(forms.ModelForm):
             is_active=True
         ).order_by('name')
 
-        # Filter sales agents
-        self.fields['assigned_to'].queryset = CustomUser.objects.filter(
-            is_sales=True,
-            is_active_employee=True
+        # ===== UPDATED: Filter assigned_to to show users with is_sales=True OR is_salesagent=True =====
+        from django.db.models import Q
+        
+        # Get users who are either internal sales OR external agents
+        # Also include active employees for internal sales, and all active for external agents
+        sales_users = CustomUser.objects.filter(
+            Q(is_sales=True, is_active_employee=True) | Q(is_salesagent=True, is_active=True),
+            is_active=True
         ).order_by('first_name', 'last_name')
+        
+        print(f"DEBUG: Found {sales_users.count()} sales users")
+        for user in sales_users:
+            print(f"DEBUG: User {user.id} - {user.get_full_name()} - is_sales: {user.is_sales}, is_salesagent: {user.is_salesagent}")
+        
+        # Set the queryset for assigned_to
+        self.fields['assigned_to'].queryset = sales_users
+        self.fields['assigned_to'].empty_label = "Unassigned"
+        self.fields['assigned_to'].help_text = "Select internal sales staff or external sales agent"
+        
+        # Add custom label display
+        self.fields['assigned_to'].label_from_instance = self.get_agent_display_label
+        
+        # If this is an existing instance, we need to ensure the current value is valid
+        if self.instance and self.instance.pk and self.instance.assigned_to_id:
+            current_user = self.instance.assigned_to
+            # Check if current user is in the queryset
+            if current_user and current_user not in sales_users:
+                # Create a new queryset that includes the current user
+                expanded_queryset = sales_users | CustomUser.objects.filter(pk=current_user.pk)
+                self.fields['assigned_to'].queryset = expanded_queryset
+        # ===== END OF UPDATED SECTION =====
 
         # Filter sales teams
         self.fields['assigned_team'].queryset = SalesTeam.objects.filter(
             is_active=True
         ).order_by('name')
+        self.fields['assigned_team'].empty_label = "Unassigned"
+        self.fields['assigned_team'].help_text = "Select a sales team (optional)"
 
         # Set default follow-up date (tomorrow)
         if not self.instance.pk:
+            from datetime import timedelta
+            from django.utils import timezone
             tomorrow = timezone.now().date() + timedelta(days=1)
             self.initial['follow_up_date'] = tomorrow
             self.initial['created_by'] = self.request.user if self.request else None
 
+        # Set empty labels for all select fields
+        self.fields['interested_in'].empty_label = "Select a project"
+        self.fields['interested_unit_type'].empty_label = "Select unit type"
+        self.fields['source'].empty_label = "Select source"
+        self.fields['status'].empty_label = "Select status"
+        self.fields['priority'].empty_label = "Select priority"
+
+        # Make some fields optional
+        self.fields['alternate_phone'].required = False
+        self.fields['company_name'].required = False
+        self.fields['job_title'].required = False
+        self.fields['interested_in'].required = False
+        self.fields['interested_unit_type'].required = False
+        self.fields['requirements'].required = False
+        self.fields['assigned_to'].required = False
+        self.fields['assigned_team'].required = False
+        self.fields['follow_up_date'].required = False
+        self.fields['lead_due_date'].required = False
+
+        # Add Bootstrap classes to all fields
+        for field_name, field in self.fields.items():
+            if not hasattr(field.widget, 'attrs'):
+                field.widget.attrs = {}
+            
+            # Add form-control or form-select class
+            if isinstance(field.widget, (forms.Select, forms.SelectMultiple)):
+                field.widget.attrs['class'] = 'form-select'
+            elif isinstance(field.widget, forms.Textarea):
+                field.widget.attrs['class'] = 'form-control'
+                field.widget.attrs['rows'] = 3
+            elif isinstance(field.widget, forms.DateInput):
+                field.widget.attrs['class'] = 'form-control'
+                field.widget.attrs['type'] = 'date'
+            else:
+                field.widget.attrs['class'] = 'form-control'
+
+        # Add placeholders for text inputs
+        text_placeholders = {
+            'first_name': 'Enter first name',
+            'last_name': 'Enter last name',
+            'email': 'Enter email address',
+            'phone': 'Enter phone number',
+            'alternate_phone': 'Enter alternate phone',
+            'company_name': 'Enter company name',
+            'job_title': 'Enter job title',
+        }
+        
+        for field_name, placeholder in text_placeholders.items():
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['placeholder'] = placeholder
+
+    def get_agent_display_label(self, obj):
+        """Custom label for assigned_to dropdown showing user type"""
+        if obj.is_sales and obj.is_salesagent:
+            user_type = "Internal Sales & Agent"
+            badge = "⭐"
+        elif obj.is_sales:
+            user_type = "Internal Sales"
+            badge = "🏢"
+        elif obj.is_salesagent:
+            user_type = "External Agent"
+            badge = "🤝"
+        else:
+            user_type = "Staff"
+            badge = "👤"
+        
+        # Get full name or username
+        name = obj.get_full_name() or obj.username
+        
+        # Add position if available
+        position = f" - {obj.position.name}" if obj.position else ""
+        
+        return f"{badge} {name}{position} ({user_type})"
+
+    def clean_assigned_to(self):
+        """Custom validation for assigned_to field"""
+        assigned_to = self.cleaned_data.get('assigned_to')
+        
+        # If no value, return None
+        if not assigned_to:
+            return None
+            
+        # For existing instances, allow the current value even if it doesn't match the filter
+        if self.instance and self.instance.pk and self.instance.assigned_to_id == assigned_to.id:
+            return assigned_to
+            
+        # Verify the user is either is_sales or is_salesagent
+        if not (assigned_to.is_sales or assigned_to.is_salesagent):
+            from django.core.exceptions import ValidationError
+            raise ValidationError(
+                f'{assigned_to.get_full_name()} is not a valid sales person. '
+                f'Only internal sales staff and external sales agents can be assigned leads.'
+            )
+        
+        return assigned_to
+
     def clean(self):
         cleaned_data = super().clean()
-
-        # Budget validation
-        budget_min = cleaned_data.get('budget_range_min')
-        budget_max = cleaned_data.get('budget_range_max')
-
-        if budget_min and budget_max and budget_max < budget_min:
-            self.add_error('budget_range_max',
-                           'Maximum budget cannot be less than minimum budget')
-
-        # Email validation - check if already a client
         email = cleaned_data.get('email')
+        
+        # Email validation - check if already a client
         if email:
             existing_client = CustomUser.objects.filter(
                 email=email,
@@ -2545,6 +3024,26 @@ class SalesLeadForm(forms.ModelForm):
             if existing_client and not self.instance.pk:
                 self.add_error('email',
                                'This email already belongs to an existing client. Please use client portal.')
+
+        # Budget validation (if you have budget fields in the future)
+        budget_min = cleaned_data.get('budget_range_min')
+        budget_max = cleaned_data.get('budget_range_max')
+
+        if budget_min and budget_max and budget_max < budget_min:
+            self.add_error('budget_range_max',
+                           'Maximum budget cannot be less than minimum budget')
+
+        # Validate that assigned_to belongs to the assigned_team if both are set
+        assigned_to = cleaned_data.get('assigned_to')
+        assigned_team = cleaned_data.get('assigned_team')
+        
+        if assigned_to and assigned_team:
+            # Check if the assigned user is a member of the selected team
+            team_members = assigned_team.get_all_members()
+            if assigned_to not in team_members:
+                self.add_error('assigned_team', 
+                    f'{assigned_to.get_full_name()} is not a member of the selected team. '
+                    f'Please assign to a team they belong to or leave team unassigned.')
 
         return cleaned_data
 
@@ -3045,7 +3544,7 @@ class AddNewClientForm(UserCreationForm):
             'date_of_birth': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'id_expiry_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Choose a username'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'your@email.com'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'your@email.com (optional)'}),
             'password1': forms.PasswordInput(attrs={'class': 'form-control'}),
             'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name'}),
             'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name'}),
@@ -3081,14 +3580,14 @@ class AddNewClientForm(UserCreationForm):
         super().__init__(*args, **kwargs)
 
         # Set all fields as not required by default except essential ones
-        required_fields = ['username', 'email', 'password1', 'password2', 'first_name', 'last_name']
+        required_fields = ['username', 'password1', 'password2', 'first_name', 'last_name']
         for field in self.fields:
             if field not in required_fields:
                 self.fields[field].required = False
 
         # Custom labels and help text
         self.fields['username'].label = "Username *"
-        self.fields['email'].label = "Email Address *"
+        self.fields['email'].label = "Email Address"
         self.fields['first_name'].label = "First Name *"
         self.fields['last_name'].label = "Last Name *"
         self.fields['password1'].label = "Password *"
@@ -3108,7 +3607,7 @@ class AddNewClientForm(UserCreationForm):
 
         # Add placeholders and help text
         self.fields['username'].help_text = "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
-        self.fields['email'].help_text = "Required. Important notifications will be sent to this email."
+        self.fields['email'].help_text = "Optional. Important notifications will be sent to this email if provided."
         self.fields['password1'].help_text = "Password must contain at least 8 characters."
         self.fields['referral_code'].help_text = "Leave blank to generate automatically"
         self.fields['agree_terms'].help_text = "Check if client agrees to terms and conditions"
@@ -3121,13 +3620,21 @@ class AddNewClientForm(UserCreationForm):
         email = cleaned_data.get('email')
         username = cleaned_data.get('username')
 
-        # Check if email already exists
-        if email and CustomUser.objects.filter(email=email).exists():
-            self.add_error('email', 'This email is already registered.')
+        # Check if email already exists (exclude current user for edit mode)
+        if email:
+            email_query = CustomUser.objects.filter(email=email)
+            if self.instance and self.instance.pk:
+                email_query = email_query.exclude(pk=self.instance.pk)
+            if email_query.exists():
+                self.add_error('email', 'This email is already registered.')
 
-        # Check if username already exists
-        if username and CustomUser.objects.filter(username=username).exists():
-            self.add_error('username', 'This username is already taken.')
+        # Check if username already exists (exclude current user for edit mode)
+        if username:
+            username_query = CustomUser.objects.filter(username=username)
+            if self.instance and self.instance.pk:
+                username_query = username_query.exclude(pk=self.instance.pk)
+            if username_query.exists():
+                self.add_error('username', 'This username is already taken.')
 
         # Check password match
         password1 = cleaned_data.get("password1")
@@ -3252,10 +3759,18 @@ class UpdateClientForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        
+        # Debug: print instance info
+        print(f"DEBUG: UpdateClientForm.__init__ called with instance.pk={getattr(self.instance, 'pk', None)}, instance.email={getattr(self.instance, 'email', None)}")
 
         # Make all fields optional for partial updates
         for field in self.fields:
             self.fields[field].required = False
+
+        # Make email field readonly to prevent accidental changes
+        if 'email' in self.fields:
+            self.fields['email'].widget.attrs['readonly'] = True
+            self.fields['email'].help_text = "Email address (readonly - contact admin to change)"
 
         # Set custom labels
         self.fields['is_active'].label = "Account Active"
@@ -3278,38 +3793,58 @@ class UpdateClientForm(forms.ModelForm):
         self.fields['profile_picture'].help_text = "Optional. JPG, PNG or GIF. Max 5MB."
         self.fields['id_document'].help_text = "Upload ID document (optional)"
         self.fields['client_contract'].help_text = "Upload client contract (optional)"
-        self.fields['other_documents'].help_text = "Upload other documents (optional)"
-        self.fields['referral_code'].help_text = "Auto-generated if left blank"
-
-        # Add form-control class to all fields
-        for field_name, field in self.fields.items():
-            if field_name not in ['is_active']:
-                if 'class' not in field.widget.attrs:
-                    field.widget.attrs['class'] = 'form-control'
-                elif 'form-control' not in field.widget.attrs['class']:
-                    field.widget.attrs['class'] += ' form-control'
-
-    def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if email:
-            # Check if email already exists (excluding current user)
-            qs = CustomUser.objects.filter(email=email)
-            if self.instance.pk:
-                qs = qs.exclude(pk=self.instance.pk)
-            if qs.exists():
-                raise forms.ValidationError('This email is already registered.')
-        return email
 
     def clean_username(self):
+        """
+        Custom username validation for edit mode.
+        During editing, exclude the current user from the uniqueness check.
+        """
         username = self.cleaned_data.get('username')
-        if username:
-            # Check if username already exists (excluding current user)
-            qs = CustomUser.objects.filter(username=username)
-            if self.instance.pk:
-                qs = qs.exclude(pk=self.instance.pk)
-            if qs.exists():
-                raise forms.ValidationError('This username is already taken.')
+        if not username:
+            return username
+            
+        # Check if this is an edit form (instance exists)
+        if self.instance and self.instance.pk:
+            # Exclude current user from the uniqueness check
+            if CustomUser.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        else:
+            # For new users, use the default validation
+            if CustomUser.objects.filter(username=username).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        
         return username
+
+    def clean_email(self):
+        """
+        Custom email validation for edit mode.
+        During editing, exclude the current user from the uniqueness check.
+        """
+        email = self.cleaned_data.get('email')
+        if not email:
+            return email
+        
+        # Debug: print email and instance info
+        print(f"DEBUG: clean_email called with email={email}, instance.pk={getattr(self.instance, 'pk', None)}, instance.email={getattr(self.instance, 'email', None)}")
+        
+        # Check if this is an edit form (instance exists)
+        if self.instance and self.instance.pk:
+            # If email is the same as current instance, skip validation
+            if email == self.instance.email:
+                print("DEBUG: Email unchanged, skipping validation")
+                return email
+            
+            # Exclude current user from the uniqueness check
+            if CustomUser.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+                print("DEBUG: Email exists for another user")
+                raise forms.ValidationError("This email is already registered.")
+        else:
+            # For new users, use the default validation
+            if CustomUser.objects.filter(email=email).exists():
+                print("DEBUG: Email exists for new user")
+                raise forms.ValidationError("This email is already registered.")
+        
+        return email
 
     def save(self, commit=True):
         client = super().save(commit=False)
@@ -3327,3 +3862,180 @@ class UpdateClientForm(forms.ModelForm):
             self.save_m2m()
 
         return client
+
+
+class UnitAmenityForm(forms.ModelForm):
+    """Form for adding amenities to units"""
+    class Meta:
+        model = UnitAmenity
+        fields = ['name']
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g., Swimming Pool, Gym, Parking'
+            })
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['name'].label = "Amenity Name"
+
+class SalesAgentRegistrationForm(UserCreationForm):
+    """
+    Form for registering new sales agents with additional fields
+    """
+    # Additional fields for sales agent - all optional except company_name
+    gender = forms.ChoiceField(
+        choices=[('M', 'Male'), ('F', 'Female')],
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    contact = forms.CharField(
+        max_length=20,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Phone number (optional)'})
+    )
+    company_name = forms.CharField(
+        max_length=200,
+        required=True,  # This is required
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Company name'})
+    )
+    company_website = forms.URLField(
+        required=False,
+        widget=forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'Company website (optional)'})
+    )
+    city = forms.CharField(
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'City (optional)'})
+    )
+    state = forms.CharField(
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'State/Province (optional)'})
+    )
+    country = forms.CharField(
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Country (optional)'})
+    )
+    
+    class Meta:
+        model = CustomUser
+        fields = [
+            'username', 'email', 'password1', 'password2',
+            'first_name', 'last_name', 'gender', 'contact',
+            'company_name', 'company_website', 'city', 'state', 'country'
+        ]
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Username'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email address (optional)'}),
+            'password1': forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Password'}),
+            'password2': forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Confirm password'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First name (optional)'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last name (optional)'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        
+        # Check if this is an edit form (instance exists)
+        is_edit = kwargs.get('instance') is not None
+        
+        # Define required fields - ONLY these four: username, company_name, password1, password2
+        required_fields = ['username', 'company_name']
+        
+        # For creating new users, password fields are also required
+        if not is_edit:
+            required_fields.extend(['password1', 'password2'])
+        
+        # Set fields as required or optional based on the list
+        for field_name, field in self.fields.items():
+            if field_name in required_fields:
+                field.required = True
+                # Update labels to show asterisk
+                if field_name == 'username':
+                    field.label = "Username *"
+                elif field_name == 'company_name':
+                    field.label = "Company Name *"
+                elif field_name == 'password1':
+                    field.label = "Password *"
+                elif field_name == 'password2':
+                    field.label = "Confirm Password *"
+            else:
+                field.required = False
+        
+        # Set custom labels for optional fields (no asterisk)
+        self.fields['email'].label = "Email Address"
+        self.fields['first_name'].label = "First Name"
+        self.fields['last_name'].label = "Last Name"
+        self.fields['gender'].label = "Gender"
+        self.fields['contact'].label = "Contact Number"
+        self.fields['company_website'].label = "Company Website"
+        self.fields['city'].label = "City"
+        self.fields['state'].label = "State/Province"
+        self.fields['country'].label = "Country"
+        
+        # Set help texts
+        self.fields['username'].help_text = "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+        self.fields['company_name'].help_text = "Required. Company name for the sales agent."
+        self.fields['email'].help_text = "Optional. We'll use this for important notifications if provided."
+        self.fields['password1'].help_text = "Required. Password must contain at least 8 characters."
+        self.fields['password2'].help_text = "Required. Enter the same password as above, for verification."
+        self.fields['contact'].help_text = "Optional: Include country code if provided (e.g., +251911234567)"
+        self.fields['company_website'].help_text = "Optional: Company website or social media profile"
+        self.fields['first_name'].help_text = "Optional"
+        self.fields['last_name'].help_text = "Optional"
+        self.fields['gender'].help_text = "Optional"
+        self.fields['city'].help_text = "Optional"
+        self.fields['state'].help_text = "Optional"
+        self.fields['country'].help_text = "Optional"
+
+    def clean_username(self):
+        """
+        Custom username validation for edit mode.
+        During editing, exclude the current user from the uniqueness check.
+        """
+        username = self.cleaned_data.get('username')
+        if not username:
+            return username
+            
+        # Check if this is an edit form (instance exists)
+        if self.instance and self.instance.pk:
+            # Exclude current user from the uniqueness check
+            if CustomUser.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        else:
+            # For new users, use the default validation
+            if CustomUser.objects.filter(username=username).exists():
+                raise forms.ValidationError("A user with that username already exists.")
+        
+        return username
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.is_salesagent = True
+        
+        # Only set these fields if they are provided
+        if self.cleaned_data.get('first_name'):
+            user.first_name = self.cleaned_data['first_name']
+        if self.cleaned_data.get('last_name'):
+            user.last_name = self.cleaned_data['last_name']
+        if self.cleaned_data.get('email'):
+            user.email = self.cleaned_data['email']
+        if self.cleaned_data.get('contact'):
+            user.contact = self.cleaned_data['contact']
+        if self.cleaned_data.get('company_name'):
+            user.company_name = self.cleaned_data['company_name']
+        if self.cleaned_data.get('company_website'):
+            user.company_website = self.cleaned_data['company_website']
+        if self.cleaned_data.get('city'):
+            user.city = self.cleaned_data['city']
+        if self.cleaned_data.get('state'):
+            user.state = self.cleaned_data['state']
+        if self.cleaned_data.get('country'):
+            user.country = self.cleaned_data['country']
+        
+        if commit:
+            user.save()
+        return user

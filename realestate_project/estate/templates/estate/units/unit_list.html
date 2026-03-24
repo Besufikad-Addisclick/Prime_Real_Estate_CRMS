@@ -1,10 +1,8 @@
-              <!-- estate/templates/estate/units/unit_list.html -->
+<!-- estate/templates/estate/units/unit_list.html -->
 {% extends 'estate/base.html' %}
 {% load humanize %}
-
 {% load estate_tags %}
 {% load custom_filters %}
-
 
 {% block title %}Units - {{ project.name|default:"All Projects" }}{% endblock %}
 {% block page_title %}Units{% endblock %}
@@ -16,152 +14,795 @@
     <a href="{% url 'unit_create' project_pk=project.pk %}" class="btn btn-golden">
         <i class="fas fa-plus me-1"></i> Add Unit
     </a>
-    <!-- {% endif %}
-    {% if project and perms.estate.can_bulk_import_units %}
-    <a href="{% url 'unit_import' project_pk=project.pk %}" class="btn btn-outline-golden">
-        <i class="fas fa-upload me-1"></i> Import Units
-    </a>
     {% endif %}
-    <a href="{% url 'unit_dashboard' %}" class="btn btn-outline-primary">
+    <!-- {% if project and perms.estate.can_bulk_import_units %}
+    <a href="{% url 'unit_import' project_pk=project.pk %}" class="btn btn-outline-golden">
+        <i class="fas fa-upload me-1"></i> Import
+    </a>
+    {% endif %} -->
+    <!-- <a href="{% url 'unit_dashboard' %}" class="btn btn-outline-primary">
         <i class="fas fa-tachometer-alt me-1"></i> Dashboard
     </a> -->
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
+        <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
+    </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Matching Previous Templates */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--orange-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.purple::before {
+        background: var(--purple-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #1cc88a;
+    }
+
+    .stat-change.info {
+        color: #4facfe;
+    }
+
+    .stat-change.golden {
+        color: #daa520;
+    }
+
+    /* Filter Collapse Card */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    .filter-col-small {
+        flex: 0 0 150px;
+    }
+
+    .filter-col-action {
+        flex: 0 0 100px;
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+        
+        .filter-col, .filter-col-small, .filter-col-action {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card Modern */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-top: 2rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: fit-content;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.available {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.sold {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.reserved {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.under_construction {
+        background: rgba(253, 126, 20, 0.1);
+        color: #fd7e14;
+    }
+
+    .badge-modern.completed {
+        background: rgba(32, 201, 151, 0.1);
+        color: #20c997;
+    }
+
+    .badge-modern.featured {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Unit Info */
+    .unit-number {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .featured-badge {
+        background: var(--golden-gradient);
+        color: white;
+        font-size: 0.6rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    /* Price Info */
+    .price-main {
+        font-weight: 700;
+        color: #daa520;
+        font-size: 1rem;
+    }
+
+    .price-per-sqm {
+        font-size: 0.7rem;
+        color: #6c757d;
+        display: block;
+    }
+
+    /* Progress Bar Modern */
+    .progress-modern {
+        height: 8px;
+        border-radius: 4px;
+        background-color: #e9ecef;
+        overflow: hidden;
+        flex-grow: 1;
+    }
+
+    .progress-bar-modern {
+        height: 100%;
+        border-radius: 4px;
+        background: var(--green-gradient);
+        transition: width 0.3s ease;
+    }
+
+    .progress-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .progress-percentage {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #1cc88a;
+        min-width: 45px;
+        text-align: right;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-primary {
+        background: transparent;
+        border: 2px solid #4e73df;
+        color: #4e73df;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4e73df;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Floor/Block Info */
+    .floor-block-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .floor-number {
+        font-weight: 500;
+        color: #2c3e50;
+    }
+
+    .block-number {
+        font-size: 0.7rem;
+        color: #6c757d;
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Print Styles */
+    @media print {
+        .navbar, .page-actions, .btn-group, .filter-card-modern, 
+        .pagination-modern, .btn, footer {
+            display: none !important;
+        }
+        
+        .table-card-modern {
+            box-shadow: none !important;
+            border: 1px solid #dee2e6 !important;
+        }
+        
+        .table-card-header {
+            background: #f8f9fa !important;
+            color: #000 !important;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Units</h6>
-                        <h3 class="stats-value mb-0">{{ total_units|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-home"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_units|add_commas }}</div>
+                    <div class="stat-label-modern">Total Units</div>
+                    <div class="stat-change info">Active inventory</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Available</h6>
-                        <h3 class="stats-value mb-0">{{ available_units|default:0|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-shopping-cart"></i>
                     </div>
+                    <div class="stat-value-modern">{{ available_units|default:0|add_commas }}</div>
+                    <div class="stat-label-modern">Available</div>
+                    <div class="stat-change positive">Ready for sale</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Value</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_value|floatformat:2|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
                         <i class="fas fa-dollar-sign"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_value|floatformat:2|add_commas }}</div>
+                    <div class="stat-label-modern">Total Value</div>
+                    <div class="stat-change golden">Portfolio value</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card purple h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Sold Value</h6>
-                        <h3 class="stats-value mb-0">ETB {{ sold_value|floatformat:2|add_commas }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern purple">
+                <div class="stat-content">
+                    <div class="stat-icon-modern purple">
                         <i class="fas fa-check-circle"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ sold_value|floatformat:2|add_commas }}</div>
+                    <div class="stat-label-modern">Sold Value</div>
+                    <div class="stat-change info">Realized value</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Card -->
-<div class="card mb-4">
-    <div class="card-header">
-        <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Units</h6>
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Units
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get" class="filter-row">
+                    <div class="filter-col">
+                        <div class="filter-label">Search</div>
+                        <input type="text" name="search" class="filter-input-modern" 
+                               placeholder="Unit number, client..." value="{{ request.GET.search }}">
+                    </div>
+
+                    <div class="filter-col">
+                        <div class="filter-label">Status</div>
+                        <select name="status" class="filter-select-modern">
+                            <option value="">All Status</option>
+                            {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-col">
+                        <div class="filter-label">Unit Type</div>
+                        <select name="unit_type" class="filter-select-modern">
+                            <option value="">All Types</option>
+                            {% for type in unit_types %}
+                            <option value="{{ type.id }}" {% if request.GET.unit_type == type.id|stringformat:"i" %}selected{% endif %}>
+                                {{ type.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-col-small">
+                        <div class="filter-label">Floor</div>
+                        <input type="number" name="floor" class="filter-input-modern" 
+                               placeholder="Floor" value="{{ request.GET.floor }}">
+                    </div>
+
+                    <div class="filter-col-action">
+                        <div class="filter-label">&nbsp;</div>
+                        <button type="submit" class="btn btn-golden w-100">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+
+                    <div class="filter-col-action">
+                        <div class="filter-label">&nbsp;</div>
+                        <a href="{% if project %}{% url 'unit_list' project_pk=project.pk %}{% else %}{% url 'unit_dashboard' %}{% endif %}" 
+                           class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-redo"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small text-muted mb-1 d-block">Search</label>
-                <input type="text" name="search" class="form-control" placeholder="Unit number, client..."
-                       value="{{ request.GET.search }}">
-            </div>
 
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1 d-block">Status</label>
-                <select name="status" class="form-select">
-                    <option value="">All Status</option>
-                    {% for value, label in status_choices %}
-                    <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>
-                        {{ label }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1 d-block">Unit Type</label>
-                <select name="unit_type" class="form-select">
-                    <option value="">All Types</option>
-                    {% for type in unit_types %}
-                    <option value="{{ type.id }}" {% if request.GET.unit_type == type.id|stringformat:"i" %}selected{% endif %}>
-                        {{ type.name }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1 d-block">Floor</label>
-                <input type="number" name="floor" class="form-control" placeholder="Floor number"
-                       value="{{ request.GET.floor }}">
-            </div>
-
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-golden w-100 h-100 d-flex align-items-center justify-content-center"
-                        style="min-height: 42px;">
-                    <i class="fas fa-search me-2"></i> Filter
-                </button>
-            </div>
-
-            <div class="col-md-1">
-                <a href="{% if project %}{% url 'unit_list' project_pk=project.pk %}{% else %}{% url 'unit_dashboard' %}{% endif %}"
-                   class="btn btn-outline-secondary w-100 h-100 d-flex align-items-center justify-content-center"
-                   style="min-height: 42px;">
-                    <i class="fas fa-redo"></i>
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Units Table -->
-<div class="card">
-    <div class="card-body">
+    <!-- Units Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-building me-2"></i>
+                Units List
+                <span class="badge bg-red text-golden ms-2">{{ units.count }}</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table-modern table">
                 <thead>
                     <tr>
                         <th>Unit</th>
@@ -172,84 +813,87 @@
                         <th>Status</th>
                         <th>Client</th>
                         <th>Payment Progress</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for unit in units %}
                     <tr>
                         <td>
-                            <strong>{{ unit.unit_number }}</strong>
-                            {% if unit.is_featured %}
-                            <span class="badge bg-warning ms-1">Featured</span>
-                            {% endif %}
+                            <div class="unit-number">
+                                {{ unit.unit_number }}
+                                {% if unit.is_featured %}
+                                <span class="featured-badge">Featured</span>
+                                {% endif %}
+                            </div>
                         </td>
                         <td>{{ unit.unit_type_ref.name|default:"-" }}</td>
                         <td>
-                            <small>F{{ unit.floor_number }}</small>
-                            {% if unit.block_number %}
-                            <br><small class="text-muted">B{{ unit.block_number }}</small>
-                            {% endif %}
+                            <div class="floor-block-info">
+                                <span class="floor-number">Floor {{ unit.floor_number }}</span>
+                                {% if unit.block_number %}
+                                <span class="block-number">Block {{ unit.block_number }}</span>
+                                {% endif %}
+                            </div>
                         </td>
-                        <td>{{ unit.unit_area_sqft|floatformat:0|intcomma }} m2</td>
-                        <td class="text-golden">
-                            <strong>ETB {{ unit.base_price|floatformat:2|add_commas }}</strong>
-                            <br><small class="text-muted">ETB {{ unit.price_per_spft|floatformat:2 }}/m2</small>
+                        <td>{{ unit.unit_area_sqft|floatformat:2|add_commas }} m²</td>
+                        <td>
+                            <span class="price-main">ETB {{ unit.base_price|floatformat:2|add_commas }}</span>
+                            <span class="price-per-sqm">ETB {{ unit.price_per_spft|floatformat:2 }}/m²</span>
                         </td>
                         <td>
-                            <span class="badge bg-{{ unit.get_status_color }}">
+                            <span class="badge-modern {{ unit.status }}">
+                                <i class="fas fa-{% if unit.status == 'available' %}check-circle{% elif unit.status == 'sold' %}check-circle{% elif unit.status == 'reserved' %}clock{% elif unit.status == 'under_construction' %}hard-hat{% else %}home{% endif %} me-1"></i>
                                 {{ unit.get_status_display }}
                             </span>
                         </td>
                         <td>
                             {% if unit.client_name %}
-                            {{ unit.client_name|truncatechars:20 }}
+                            <span class="fw-bold">{{ unit.client_name|truncatechars:20 }}</span>
                             {% else %}
-                            <span class="text-muted">-</span>
+                            <span class="text-muted">—</span>
                             {% endif %}
                         </td>
                         <td>
-                            <div class="d-flex align-items-center">
-                                <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                    <div class="progress-bar bg-success" role="progressbar"
-                                         style="width: {{ unit|unit_progress }}%">
-                                    </div>
+                            <div class="progress-wrapper">
+                                <div class="progress-modern">
+                                    <div class="progress-bar-modern" style="width: {{ unit|unit_progress }}%"></div>
                                 </div>
-                                <small class="fw-bold">{{ unit|unit_progress|floatformat:0 }}%</small>
+                                <span class="progress-percentage">{{ unit|unit_progress|floatformat:0 }}%</span>
                             </div>
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
+                            <div class="action-buttons-group">
                                 <a href="{% url 'unit_detail' unit.pk %}"
-                                   class="btn btn-sm btn-outline-primary"
+                                   class="btn-icon-modern primary"
                                    title="View Details">
                                     <i class="fas fa-eye"></i>
                                 </a>
                                 {% if perms.estate.can_manage_units %}
                                 <a href="{% url 'unit_update' unit.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
+                                   class="btn-icon-modern warning"
                                    title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
-<!--                                {% if perms.estate.can_record_payments %}-->
-<!--                                <a href="{% url 'unitpayment_create' unit_pk=unit.pk %}"-->
-<!--                                   class="btn btn-sm btn-outline-success"-->
-<!--                                   title="Record Payment">-->
-<!--                                    <i class="fas fa-money-bill-wave"></i>-->
-<!--                                </a>-->
-<!--                                {% endif %}-->
+                                {% if perms.estate.can_record_payments %}
+                                <a href="{% url 'unitpayment_create' unit_pk=unit.pk %}"
+                                   class="btn-icon-modern success"
+                                   title="Record Payment">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </a>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="9" class="text-center py-4">
+                        <td colspan="9" class="text-center py-5">
                             <i class="fas fa-home fa-3x text-muted mb-3"></i>
                             <h5>No units found</h5>
                             <p class="text-muted">Try adjusting your filters or add a new unit</p>
                             {% if project and perms.estate.can_manage_units %}
-                            <a href="{% url 'unit_create' project_pk=project.pk %}" class="btn btn-golden">
+                            <a href="{% url 'unit_create' project_pk=project.pk %}" class="btn-golden">
                                 <i class="fas fa-plus me-1"></i> Add First Unit
                             </a>
                             {% endif %}
@@ -260,113 +904,145 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination - Modern Style -->
         {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Previous
-                    </a>
-                </li>
-                {% endif %}
+        <div class="pagination-modern">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
 
-                {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                <li class="page-item active">
-                    <span class="page-link bg-golden border-golden">{{ num }}</span>
-                </li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        {{ num }}
-                    </a>
-                </li>
-                {% endif %}
-                {% endfor %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
 
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Next
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
         {% endif %}
     </div>
 </div>
 
-<style>
-    .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-primary, .btn-outline-secondary, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
     }
 
-    .text-golden {
-        color: var(--golden-primary) !important;
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern, .featured-badge');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to progress bars
+    const progressBars = document.querySelectorAll('.progress-bar-modern');
+    progressBars.forEach(bar => {
+        bar.addEventListener('mouseenter', function() {
+            this.style.opacity = '0.8';
+        });
+
+        bar.addEventListener('mouseleave', function() {
+            this.style.opacity = '1';
+        });
+    });
+
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('.filter-select-modern');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Debounced search input
+    let searchTimeout;
+    const searchInput = document.querySelector('input[name="search"]');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                this.form.submit();
+            }, 500);
+        });
     }
 
-    .border-golden {
-        border-color: var(--golden-primary) !important;
-    }
+    // Add tooltips to action buttons
+    const actionIcons = document.querySelectorAll('.btn-icon-modern');
+    actionIcons.forEach(icon => {
+        icon.setAttribute('data-bs-toggle', 'tooltip');
+        icon.setAttribute('data-bs-placement', 'top');
+    });
 
-    .page-link.active {
-        background-color: var(--golden-primary) !important;
-        border-color: var(--golden-primary) !important;
-        color: var(--dark-bg) !important;
-    }
-
-    /* Card colors */
-    .stats-card.blue {
-        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-        color: white;
-    }
-
-    .stats-card.green {
-        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
-        color: white;
-    }
-
-    .stats-card.golden {
-        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
-        color: white;
-    }
-
-    .stats-card.purple {
-        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
-        color: white;
-    }
-
-    /* Stats styling */
-    .stats-card {
-        min-height: 120px;
-        border: none;
-        border-radius: 10px;
-        transition: transform 0.3s;
-    }
-
-    .stats-card:hover {
-        transform: translateY(-5px);
-    }
-
-    .stats-label {
-        font-size: 0.85rem;
-        opacity: 0.9;
-        margin-bottom: 5px;
-    }
-
-    .stats-value {
-        font-size: 1.8rem;
-        font-weight: bold;
-    }
-</style>
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
 {% endblock %}

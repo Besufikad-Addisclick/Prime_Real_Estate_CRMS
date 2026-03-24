@@ -1,0 +1,804 @@
+{% extends 'estate/base.html' %}
+{% load static %}
+
+{% block title %}{{ agent.get_full_name|default:agent.username }} - Sales Agent{% endblock %}
+{% block header_title %}Sales Agents{% endblock %}
+{% block content_title %}
+<i class="fas fa-user-tie me-2"></i>
+{{ agent.get_full_name|default:agent.username }}
+{% endblock %}
+{% block page_subtitle %}{{ subtitle }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'sales_agent_list' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back to Agents
+    </a>
+    {% if perms.auth.change_user %}
+        <a href="{% url 'sales_agent_edit' agent.pk %}" class="btn btn-golden">
+            <i class="fas fa-edit me-1"></i> Edit Agent
+        </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Section Cards */
+    .section-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .section-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+    }
+
+    .section-card-header h5, .section-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .section-card-header i {
+        margin-right: 0.5rem;
+    }
+
+    .section-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Sub-card - Inner Cards */
+    .sub-card-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 16px;
+        overflow: hidden;
+        border: none;
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .sub-card-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.1);
+    }
+
+    .sub-card-header {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+    }
+
+    .sub-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .sub-card-header i {
+        color: #daa520;
+        margin-right: 0.5rem;
+    }
+
+    .sub-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Avatar Styles */
+    .agent-avatar-lg {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: var(--golden-gradient);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 2.5rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        box-shadow: 0 8px 25px rgba(218, 165, 32, 0.3);
+        border: 4px solid white;
+        transition: all 0.3s ease;
+    }
+
+    .agent-avatar-lg:hover {
+        transform: scale(1.05);
+        box-shadow: 0 12px 30px rgba(218, 165, 32, 0.4);
+    }
+
+    .agent-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+
+    .agent-username {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-bottom: 1rem;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Info Items */
+    .info-item {
+        display: flex;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+    }
+
+    .info-icon {
+        width: 24px;
+        color: #daa520;
+        margin-right: 0.75rem;
+        font-size: 1rem;
+    }
+
+    .info-content {
+        flex: 1;
+    }
+
+    .info-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.25rem;
+    }
+
+    .info-value {
+        font-size: 0.95rem;
+        color: #2c3e50;
+    }
+
+    .info-value a {
+        color: #daa520;
+        text-decoration: none;
+    }
+
+    .info-value a:hover {
+        text-decoration: underline;
+    }
+
+    /* Stat Boxes */
+    .stat-box-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(218, 165, 32, 0.1);
+    }
+
+    .stat-box-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(218, 165, 32, 0.15);
+        border-color: #daa520;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-value.primary { color: #4e73df; }
+    .stat-value.success { color: #1cc88a; }
+    .stat-value.info { color: #36b9cc; }
+
+    .stat-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Table Modern */
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    .table-modern tbody td a {
+        color: #daa520;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .table-modern tbody td a:hover {
+        text-decoration: underline;
+    }
+
+    /* Amount Styling */
+    .amount-positive {
+        color: #1cc88a;
+        font-weight: 600;
+    }
+
+    .amount-neutral {
+        color: #4e73df;
+        font-weight: 600;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .empty-state-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: rgba(218, 165, 32, 0.1);
+        color: #daa520;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+    }
+
+    .empty-state-text {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .section-card-body {
+            padding: 1rem;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+        }
+        
+        .agent-avatar-lg {
+            width: 80px;
+            height: 80px;
+            font-size: 2rem;
+        }
+        
+        .agent-name {
+            font-size: 1.25rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="row">
+        <!-- Agent Profile Card -->
+        <div class="col-lg-4">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-body text-center">
+                    <div class="agent-avatar-lg">
+                        {% if agent.first_name %}
+                            {{ agent.first_name.0|upper }}{{ agent.last_name.0|upper }}
+                        {% else %}
+                            {{ agent.username.0|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="agent-name">{{ agent.get_full_name|default:agent.username }}</div>
+                    <div class="agent-username">@{{ agent.username }}</div>
+                    
+                    <div class="mb-3">
+                        {% if agent.is_active %}
+                            <span class="badge-modern success">
+                                <i class="fas fa-check-circle me-1"></i>Active
+                            </span>
+                        {% else %}
+                            <span class="badge-modern secondary">
+                                <i class="fas fa-times-circle me-1"></i>Inactive
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="text-start mt-4">
+                        <div class="info-item">
+                            <i class="fas fa-envelope info-icon"></i>
+                            <div class="info-content">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">
+                                    <a href="mailto:{{ agent.email }}">{{ agent.email }}</a>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if agent.contact %}
+                        <div class="info-item">
+                            <i class="fas fa-phone info-icon"></i>
+                            <div class="info-content">
+                                <div class="info-label">Contact</div>
+                                <div class="info-value">
+                                    <a href="tel:{{ agent.contact }}">{{ agent.contact }}</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if agent.gender %}
+                        <div class="info-item">
+                            <i class="fas fa-venus-mars info-icon"></i>
+                            <div class="info-content">
+                                <div class="info-label">Gender</div>
+                                <div class="info-value">
+                                    {% if agent.gender == 'M' %}Male{% else %}Female{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="info-item">
+                            <i class="fas fa-calendar-alt info-icon"></i>
+                            <div class="info-content">
+                                <div class="info-label">Joined</div>
+                                <div class="info-value">{{ agent.date_joined|date:"F d, Y" }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Company Information -->
+            {% if agent.company_name %}
+            <div class="sub-card-modern fade-in-up">
+                <div class="sub-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-building"></i>
+                        Company Information
+                    </h6>
+                </div>
+                <div class="sub-card-body">
+                    <div class="info-item">
+                        <i class="fas fa-building info-icon"></i>
+                        <div class="info-content">
+                            <div class="info-label">Company Name</div>
+                            <div class="info-value">{{ agent.company_name }}</div>
+                        </div>
+                    </div>
+                    {% if agent.company_website %}
+                    <div class="info-item">
+                        <i class="fas fa-globe info-icon"></i>
+                        <div class="info-content">
+                            <div class="info-label">Website</div>
+                            <div class="info-value">
+                                <a href="{{ agent.company_website }}" target="_blank">{{ agent.company_website }}</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Location Information -->
+            {% if agent.city or agent.state or agent.country %}
+            <div class="sub-card-modern fade-in-up">
+                <div class="sub-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-map-marker-alt"></i>
+                        Location
+                    </h6>
+                </div>
+                <div class="sub-card-body">
+                    {% if agent.city %}
+                    <div class="info-item">
+                        <i class="fas fa-city info-icon"></i>
+                        <div class="info-content">
+                            <div class="info-label">City</div>
+                            <div class="info-value">{{ agent.city }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if agent.state %}
+                    <div class="info-item">
+                        <i class="fas fa-map info-icon"></i>
+                        <div class="info-content">
+                            <div class="info-label">State</div>
+                            <div class="info-value">{{ agent.state }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if agent.country %}
+                    <div class="info-item">
+                        <i class="fas fa-globe-americas info-icon"></i>
+                        <div class="info-content">
+                            <div class="info-label">Country</div>
+                            <div class="info-value">{{ agent.country }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Commission History -->
+        <div class="col-lg-8">
+            <!-- Commission Summary -->
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line"></i>
+                        Commission Summary
+                    </h5>
+                </div>
+                <div class="section-card-body">
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="stat-box-modern">
+                                <div class="stat-value primary">{{ commission_count }}</div>
+                                <div class="stat-label">Total Deals</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-box-modern">
+                                <div class="stat-value success">ETB {{ total_commission|floatformat:2|default:0 }}</div>
+                                <div class="stat-label">Net Earned</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-box-modern">
+                                <div class="stat-value info">ETB {{ avg_commission|floatformat:2|default:0 }}</div>
+                                <div class="stat-label">Avg Per Deal</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-box-modern">
+                                <div class="stat-value warning">{{ fully_collected_count }}</div>
+                                <div class="stat-label">Fully Collected</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Statistics Row -->
+                    <div class="row g-4 mt-2">
+                        <div class="col-md-4">
+                            <div class="info-item">
+                                <i class="fas fa-calculator info-icon"></i>
+                                <div class="info-content">
+                                    <div class="info-label">Total Calculated</div>
+                                    <div class="info-value">ETB {{ total_calculated|floatformat:2|default:0 }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-item">
+                                <i class="fas fa-receipt info-icon"></i>
+                                <div class="info-content">
+                                    <div class="info-label">Withholding Tax</div>
+                                    <div class="info-value">ETB {{ total_withholding|floatformat:2|default:0 }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-item">
+                                <i class="fas fa-clock info-icon"></i>
+                                <div class="info-content">
+                                    <div class="info-label">Pending Collection</div>
+                                    <div class="info-value">{{ pending_collection_count }} deals</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Commission Records -->
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i>
+                        Recent Commission Records
+                    </h5>
+                </div>
+                <div class="section-card-body">
+                    {% if agent_commissions %}
+                        <div class="table-responsive">
+                            <table class="table-modern table">
+                                <thead>
+                                    <tr>
+                                        <th>Unit</th>
+                                        <th>Commission Type</th>
+                                        <th class="text-center">%</th>
+                                        <th class="text-end">Calculated</th>
+                                        <th class="text-end">Withholding Tax</th>
+                                        <th class="text-end">Net Commission</th>
+                                        <th>Status</th>
+                                        <th>Sale Date</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for commission in agent_commissions %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'unit_detail' commission.unit.pk %}">
+                                                    {{ commission.unit.unit_number }}
+                                                </a>
+                                            </td>
+                                            <td>{{ commission.commission_type.name }}</td>
+                                            <td class="text-center">{{ commission.commission_percentage }}%</td>
+                                            <td class="text-end amount-neutral">ETB {{ commission.calculated_commission|floatformat:2 }}</td>
+                                            <td class="text-end">ETB {{ commission.withholding_tax_amount|floatformat:2 }}</td>
+                                            <td class="text-end amount-positive">ETB {{ commission.net_commission|floatformat:2 }}</td>
+                                            <td>
+                                                <span class="badge-modern {% if commission.status == 'fully_collected' %}success{% elif commission.status == 'partially_collected' %}warning{% else %}secondary{% endif %}">
+                                                    <i class="fas fa-{% if commission.status == 'fully_collected' %}check-circle{% elif commission.status == 'partially_collected' %}clock{% else %}circle{% endif %} me-1"></i>
+                                                    {{ commission.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if commission.sale_date %}
+                                                    {{ commission.sale_date|date:"M d, Y" }}
+                                                {% else %}
+                                                    <span class="text-muted">Not set</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ commission.created_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state-modern">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <h6 class="text-muted">No Commission Records</h6>
+                            <p class="empty-state-text">This agent hasn't earned any commissions yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to stat boxes
+    const statBoxes = document.querySelectorAll('.stat-box-modern');
+    statBoxes.forEach((box, index) => {
+        box.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to table rows
+    const tableRows = document.querySelectorAll('.table-modern tbody tr');
+    tableRows.forEach((row, index) => {
+        row.style.animation = `fadeInUp 0.6s ease-out ${index * 0.05}s both`;
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to info items
+    const infoItems = document.querySelectorAll('.info-item');
+    infoItems.forEach((item, index) => {
+        item.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+});
+</script>
+{% endblock %}

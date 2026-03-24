@@ -3,53 +3,831 @@
 {% load estate_tags %}
 {% load humanize %}
 
-{% block page_title %}<i class="fas fa-users me-2"></i>{{ object.get_name_display }}{% endblock %}
+{% block title %}{{ object.get_name_display }} - Sales Team{% endblock %}
+{% block header_title %}Sales Teams{% endblock %}
+{% block content_title %}<i class="fas fa-users me-2"></i>{{ object.get_name_display }}{% endblock %}
 {% block page_subtitle %}Sales Team Details & Performance{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
-        <i class="fas fa-arrow-left me-1"></i> Back to List
+    <a href="{% url 'sales_team_list' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back
     </a>
 
     {% if perms.estate.can_manage_sales_teams %}
-    <a href="{% url 'sales_team_update' object.pk %}" class="btn btn-warning">
-        <i class="fas fa-edit me-1"></i> Edit Team
+    <a href="{% url 'sales_team_update' object.pk %}" class="btn btn-outline-golden">
+        <i class="fas fa-edit me-1"></i> Edit
     </a>
     {% endif %}
 
     {% if perms.estate.can_assign_team_projects %}
-    <a href="{% url 'team_assignment_create' %}?team_id={{ object.pk }}" class="btn btn-primary">
+    <a href="{% url 'team_assignment_create' %}?team_id={{ object.pk }}" class="btn btn-golden">
         <i class="fas fa-project-diagram me-1"></i> Assign Project
     </a>
     {% endif %}
 
-    <button type="button" class="btn btn-info" onclick="window.print()">
+    <button type="button" class="btn btn-outline-golden" onclick="window.print()">
         <i class="fas fa-print me-1"></i> Print
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Section Cards */
+    .section-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .section-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .section-card-header h5, .section-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .section-card-header i {
+        margin-right: 0.5rem;
+    }
+
+    .section-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Info Table */
+    .info-table {
+        width: 100%;
+    }
+
+    .info-table tr {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .info-table tr:last-child {
+        border-bottom: none;
+    }
+
+    .info-table th {
+        width: 40%;
+        padding: 0.75rem 0;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-table td {
+        padding: 0.75rem 0;
+        color: #2c3e50;
+    }
+
+    /* Avatar Styles */
+    .avatar-circle-lg {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: 3px solid #daa520;
+        flex-shrink: 0;
+    }
+
+    .avatar-circle-md {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: 2px solid #daa520;
+        flex-shrink: 0;
+    }
+
+    .avatar-circle-xs {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: 1px solid #daa520;
+        flex-shrink: 0;
+    }
+
+    .avatar-placeholder-lg {
+        font-size: 20px;
+        font-weight: bold;
+        color: #daa520;
+        text-transform: uppercase;
+    }
+
+    .avatar-placeholder-md {
+        font-size: 16px;
+        font-weight: bold;
+        color: #daa520;
+        text-transform: uppercase;
+    }
+
+    .avatar-placeholder-sm {
+        font-size: 12px;
+        font-weight: bold;
+        color: #daa520;
+        text-transform: uppercase;
+    }
+
+    .avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Metric Cards */
+    .metric-card-modern {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 1px solid #e9ecef;
+        height: 100%;
+    }
+
+    .metric-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(218, 165, 32, 0.15);
+        border-color: #daa520;
+    }
+
+    .metric-card-modern.success {
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.1) 0%, rgba(28, 200, 138, 0.05) 100%);
+    }
+
+    .metric-card-modern.warning {
+        background: linear-gradient(135deg, rgba(246, 194, 62, 0.1) 0%, rgba(246, 194, 62, 0.05) 100%);
+    }
+
+    .metric-card-modern.danger {
+        background: linear-gradient(135deg, rgba(231, 74, 59, 0.1) 0%, rgba(231, 74, 59, 0.05) 100%);
+    }
+
+    .metric-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .metric-value.success { color: #1cc88a; }
+    .metric-value.warning { color: #f6c23e; }
+    .metric-value.danger { color: #e74a3b; }
+
+    /* Progress Bar */
+    .progress-modern {
+        height: 20px;
+        background: #e9ecef;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 0.5rem 0;
+    }
+
+    .progress-bar-modern {
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.6s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .progress-bar-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .progress-bar-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .progress-bar-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .progress-bar-modern.info {
+        background: var(--info-gradient);
+    }
+
+    /* Member Cards */
+    .member-card-modern {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e9ecef;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .member-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(218, 165, 32, 0.15);
+        border-color: #daa520;
+    }
+
+    .member-card-header {
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .member-card-header.leader {
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.05) 100%);
+    }
+
+    .member-card-header.member {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .member-info {
+        flex: 1;
+    }
+
+    .member-name {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .member-position {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .member-card-body {
+        padding: 1rem;
+    }
+
+    .member-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+
+    .member-detail i {
+        width: 16px;
+        color: #daa520;
+    }
+
+    .member-detail:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Alert Modern */
+    .alert-modern {
+        border-radius: 16px;
+        border: none;
+        padding: 1.25rem;
+        transition: all 0.3s ease;
+    }
+
+    .alert-modern.info {
+        background: linear-gradient(135deg, rgba(54, 185, 204, 0.1) 0%, rgba(54, 185, 204, 0.05) 100%);
+        border-left: 4px solid #36b9cc;
+    }
+
+    .alert-modern.success {
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.1) 0%, rgba(28, 200, 138, 0.05) 100%);
+        border-left: 4px solid #1cc88a;
+    }
+
+    .alert-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .alert-label {
+        text-align: center;
+        margin-bottom: 0;
+    }
+
+    /* Timeline Modern */
+    .timeline-modern {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .timeline-modern::before {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, #daa520, #e9ecef);
+    }
+
+    .timeline-item-modern {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .timeline-item-modern:last-child {
+        margin-bottom: 0;
+    }
+
+    .timeline-marker-modern {
+        position: absolute;
+        left: -30px;
+        top: 0;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px #dee2e6;
+    }
+
+    .timeline-marker-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .timeline-marker-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .timeline-marker-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .timeline-content-modern {
+        padding-left: 1rem;
+    }
+
+    .timeline-content-modern h6 {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .timeline-content-modern p {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    /* Table Modern */
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-primary {
+        background: transparent;
+        border: 2px solid #4e73df;
+        color: #4e73df;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4e73df;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-info {
+        background: transparent;
+        border: 2px solid #36b9cc;
+        color: #36b9cc;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-info:hover {
+        background: #36b9cc;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-warning {
+        background: transparent;
+        border: 2px solid #f6c23e;
+        color: #f6c23e;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-warning:hover {
+        background: #f6c23e;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-danger {
+        background: transparent;
+        border: 2px solid #e74a3b;
+        color: #e74a3b;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-danger:hover {
+        background: #e74a3b;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Quick Actions Card */
+    .quick-actions-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+    }
+
+    .quick-actions-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .quick-actions-header h6 {
+        margin: 0;
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .quick-actions-header i {
+        color: #daa520;
+        margin-right: 0.5rem;
+    }
+
+    .quick-actions-body {
+        padding: 1.5rem;
+    }
+
+    /* Action Button */
+    .action-button {
+        display: block;
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .action-button:last-child {
+        margin-bottom: 0;
+    }
+
+    .action-button.primary {
+        background: var(--blue-gradient);
+        color: white;
+    }
+
+    .action-button.primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(78, 115, 223, 0.3);
+    }
+
+    .action-button.warning {
+        background: var(--yellow-gradient);
+        color: white;
+    }
+
+    .action-button.warning:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(246, 194, 62, 0.3);
+    }
+
+    .action-button.danger {
+        background: var(--red-gradient);
+        color: white;
+    }
+
+    .action-button.danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(231, 74, 59, 0.3);
+    }
+
+    .action-button.info {
+        background: var(--info-gradient);
+        color: white;
+    }
+
+    .action-button.info:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(54, 185, 204, 0.3);
+    }
+
+    /* List Group Modern */
+    .list-group-modern .list-group-item {
+        background: transparent;
+        border: none;
+        border-bottom: 1px solid #e9ecef;
+        padding: 1rem 0;
+    }
+
+    .list-group-modern .list-group-item:last-child {
+        border-bottom: none;
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .empty-state-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: rgba(218, 165, 32, 0.1);
+        color: #daa520;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .metric-value {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container-fluid px-0">
+<div class="dashboard-container">
     <div class="row">
         <!-- Left Column - Team Details -->
         <div class="col-lg-8">
             <!-- Team Information Card -->
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-info-circle me-2"></i>Team Information
+                        <i class="fas fa-info-circle"></i>Team Information
                     </h5>
                 </div>
-                <div class="card-body">
+                <div class="section-card-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <table class="table table-borderless">
+                            <table class="info-table">
                                 <tr>
-                                    <th width="40%">Team Name:</th>
+                                    <th>Team Name:</th>
                                     <td>
-                                        <strong>{{ object.get_name_display }}</strong>
+                                        <span class="fw-bold">{{ object.get_name_display }}</span>
                                         <br><small class="text-muted">{{ object.code }}</small>
                                     </td>
                                 </tr>
@@ -58,24 +836,22 @@
                                     <td>
                                         {% if object.team_leader %}
                                         <div class="d-flex align-items-center">
-                                            <div class="avatar-circle-sm me-2">
+                                            <div class="avatar-circle-xs me-2">
                                                 {% if object.team_leader.profile_picture %}
                                                 <img src="{{ object.team_leader.profile_picture.url }}"
                                                      alt="{{ object.team_leader.get_full_name }}"
                                                      class="avatar-img">
                                                 {% else %}
-                                                <div class="avatar-placeholder">
+                                                <div class="avatar-placeholder-sm">
                                                     {{ object.team_leader.first_name|first }}{{ object.team_leader.last_name|first }}
                                                 </div>
                                                 {% endif %}
                                             </div>
                                             <div>
-                                                <strong>{{ object.team_leader.get_full_name }}</strong>
+                                                <span class="fw-bold">{{ object.team_leader.get_full_name }}</span>
                                                 <br>
                                                 <small class="text-muted">
                                                     {{ object.team_leader.position.name|default:"Sales Agent" }}
-                                                    <br>
-                                                    {{ object.team_leader.email }}
                                                 </small>
                                             </div>
                                         </div>
@@ -95,16 +871,16 @@
                         </div>
 
                         <div class="col-md-6">
-                            <table class="table table-borderless">
+                            <table class="info-table">
                                 <tr>
-                                    <th width="40%">Status:</th>
+                                    <th>Status:</th>
                                     <td>
                                         {% if object.is_active %}
-                                        <span class="badge bg-success">
+                                        <span class="badge-modern success">
                                             <i class="fas fa-check-circle me-1"></i> Active
                                         </span>
                                         {% else %}
-                                        <span class="badge bg-secondary">
+                                        <span class="badge-modern secondary">
                                             <i class="fas fa-times-circle me-1"></i> Inactive
                                         </span>
                                         {% endif %}
@@ -113,17 +889,17 @@
                                 <tr>
                                     <th>Team Size:</th>
                                     <td>
-                                        <strong>{{ object.total_members }}</strong> members
+                                        <span class="fw-bold">{{ object.total_members }}</span> members
                                         <br><small class="text-muted">{{ object.members.count }} members + 1 leader</small>
                                     </td>
                                 </tr>
                                 <tr>
                                     <th>Active Projects:</th>
                                     <td>
-                                        <strong>{{ object.active_projects_count }}</strong>
+                                        <span class="fw-bold">{{ object.active_projects_count }}</span>
                                         <br>
                                         <a href="{% url 'team_assignment_list' %}?sales_team={{ object.id }}"
-                                           class="small text-primary">
+                                           class="small text-golden">
                                             View all assignments
                                         </a>
                                     </td>
@@ -135,8 +911,8 @@
                     <!-- Description -->
                     {% if object.description %}
                     <div class="mt-4">
-                        <h6 class="text-golden"><i class="fas fa-align-left me-2"></i>Description</h6>
-                        <div class="alert alert-light">
+                        <h6 class="text-golden mb-3"><i class="fas fa-align-left me-2"></i>Description</h6>
+                        <div class="alert-modern info">
                             {{ object.description|linebreaks }}
                         </div>
                     </div>
@@ -145,32 +921,35 @@
             </div>
 
             <!-- Performance Metrics Card -->
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-chart-line me-2"></i>Performance Metrics
+                        <i class="fas fa-chart-line"></i>Performance Metrics
                     </h5>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-4 text-center">
-                            <div class="p-3 rounded" style="background: rgba(28, 200, 138, 0.1);">
-                                <h6 class="text-success">Target Sales Units</h6>
-                                <h3 class="fw-bold">{{ object.target_sales_units|intcomma }}</h3>
+                <div class="section-card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="metric-card-modern success">
+                                <div class="metric-label">Target Sales</div>
+                                <div class="metric-value success">{{ object.target_sales_units|intcomma }}</div>
+                                <small class="text-muted">Units</small>
                             </div>
                         </div>
 
-                        <div class="col-md-4 text-center">
-                            <div class="p-3 rounded" style="background: rgba(218, 165, 32, 0.1);">
-                                <h6 class="text-warning">Achieved Sales Units</h6>
-                                <h3 class="fw-bold">{{ object.achieved_sales_units|intcomma }}</h3>
+                        <div class="col-md-4">
+                            <div class="metric-card-modern warning">
+                                <div class="metric-label">Achieved Sales</div>
+                                <div class="metric-value warning">{{ object.achieved_sales_units|intcomma }}</div>
+                                <small class="text-muted">Units</small>
                             </div>
                         </div>
 
-                        <div class="col-md-4 text-center">
-                            <div class="p-3 rounded" style="background: rgba(231, 76, 60, 0.1);">
-                                <h6 class="text-danger">Success Rate</h6>
-                                <h3 class="fw-bold">{{ object.success_rate|floatformat:2 }}%</h3>
+                        <div class="col-md-4">
+                            <div class="metric-card-modern danger">
+                                <div class="metric-label">Success Rate</div>
+                                <div class="metric-value danger">{{ object.success_rate|floatformat:2 }}%</div>
+                                <small class="text-muted">Performance</small>
                             </div>
                         </div>
                     </div>
@@ -178,34 +957,35 @@
                     <!-- Progress Bar -->
                     <div class="mt-4">
                         <div class="d-flex justify-content-between mb-2">
-                            <span>Performance Progress</span>
-                            <span>{{ object.success_rate|floatformat:2 }}% ({{ object.get_performance_status|title }})</span>
+                            <span class="text-muted">Performance Progress</span>
+                            <span class="badge-modern {{ object.get_performance_color }}">{{ object.get_performance_status|title }}</span>
                         </div>
-                        <div class="progress" style="height: 20px;">
-                            <div class="progress-bar bg-{{ object.get_performance_color }}"
-                                 style="width: {{ object.success_rate }}%"
-                                 role="progressbar">
+                        <div class="progress-modern">
+                            <div class="progress-bar-modern {{ object.get_performance_color }}"
+                                 style="width: {{ object.success_rate }}%">
                                 {{ object.success_rate|floatformat:2 }}%
                             </div>
                         </div>
                     </div>
 
                     <!-- Sales Summary -->
-                    <div class="mt-4">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="alert alert-info">
-                                    <h6 class="mb-2"><i class="fas fa-building me-2"></i>Units Sold</h6>
-                                    <div class="display-4 text-center">{{ total_units_sold|intcomma }}</div>
-                                    <p class="text-center mb-0">Total units sold by team</p>
+                    <div class="row g-3 mt-4">
+                        <div class="col-md-6">
+                            <div class="alert-modern info">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0"><i class="fas fa-building me-2"></i>Units Sold</h6>
+                                    <span class="badge-modern info">{{ total_units_sold|intcomma }}</span>
                                 </div>
+                                <p class="text-muted small mb-0">Total units sold by team</p>
                             </div>
-                            <div class="col-md-6">
-                                <div class="alert alert-success">
-                                    <h6 class="mb-2"><i class="fas fa-money-bill-wave me-2"></i>Total Sales Value</h6>
-                                    <div class="display-4 text-center">ETB {{ total_sales_value|floatformat:0|intcomma }}</div>
-                                    <p class="text-center mb-0">Total sales value generated</p>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert-modern success">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>Total Sales Value</h6>
+                                    <span class="badge-modern success">ETB {{ total_sales_value|floatformat:0|intcomma }}</span>
                                 </div>
+                                <p class="text-muted small mb-0">Total sales value generated</p>
                             </div>
                         </div>
                     </div>
@@ -213,44 +993,44 @@
             </div>
 
             <!-- Team Members Card -->
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-user-friends me-2"></i>Team Members
+                        <i class="fas fa-user-friends"></i>Team Members
                     </h5>
                 </div>
-                <div class="card-body">
-                    <div class="row">
+                <div class="section-card-body">
+                    <div class="row g-3">
                         <!-- Team Leader -->
                         {% if object.team_leader %}
-                        <div class="col-md-6 mb-3">
-                            <div class="card border-primary">
-                                <div class="card-header bg-primary text-white">
-                                    <h6 class="mb-0"><i class="fas fa-crown me-2"></i>Team Leader</h6>
+                        <div class="col-md-6">
+                            <div class="member-card-modern">
+                                <div class="member-card-header leader">
+                                    <div class="avatar-circle-md">
+                                        {% if object.team_leader.profile_picture %}
+                                        <img src="{{ object.team_leader.profile_picture.url }}"
+                                             alt="{{ object.team_leader.get_full_name }}"
+                                             class="avatar-img">
+                                        {% else %}
+                                        <div class="avatar-placeholder-md">
+                                            {{ object.team_leader.first_name|first }}{{ object.team_leader.last_name|first }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="member-info">
+                                        <div class="member-name">{{ object.team_leader.get_full_name }}</div>
+                                        <div class="member-position">{{ object.team_leader.position.name|default:"Sales Agent" }}</div>
+                                        <span class="badge-modern primary"><i class="fas fa-crown me-1"></i>Leader</span>
+                                    </div>
                                 </div>
-                                <div class="card-body">
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle-lg me-3">
-                                            {% if object.team_leader.profile_picture %}
-                                            <img src="{{ object.team_leader.profile_picture.url }}"
-                                                 alt="{{ object.team_leader.get_full_name }}"
-                                                 class="avatar-img">
-                                            {% else %}
-                                            <div class="avatar-placeholder-lg">
-                                                {{ object.team_leader.first_name|first }}{{ object.team_leader.last_name|first }}
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                        <div>
-                                            <h6 class="mb-1">{{ object.team_leader.get_full_name }}</h6>
-                                            <p class="text-muted mb-1">{{ object.team_leader.position.name|default:"Sales Agent" }}</p>
-                                            <small class="d-block">
-                                                <i class="fas fa-envelope me-1"></i>{{ object.team_leader.email }}
-                                            </small>
-                                            <small class="d-block">
-                                                <i class="fas fa-phone me-1"></i>{{ object.team_leader.contact|default:"No contact" }}
-                                            </small>
-                                        </div>
+                                <div class="member-card-body">
+                                    <div class="member-detail">
+                                        <i class="fas fa-envelope"></i>
+                                        <span>{{ object.team_leader.email }}</span>
+                                    </div>
+                                    <div class="member-detail">
+                                        <i class="fas fa-phone"></i>
+                                        <span>{{ object.team_leader.contact|default:"No contact" }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -259,34 +1039,33 @@
 
                         <!-- Team Members -->
                         {% for member in object.members.all %}
-                        <div class="col-md-6 mb-3">
-                            <div class="card border-secondary">
-                                <div class="card-header bg-secondary text-white">
-                                    <h6 class="mb-0"><i class="fas fa-user me-2"></i>Team Member</h6>
+                        <div class="col-md-6">
+                            <div class="member-card-modern">
+                                <div class="member-card-header member">
+                                    <div class="avatar-circle-md">
+                                        {% if member.profile_picture %}
+                                        <img src="{{ member.profile_picture.url }}"
+                                             alt="{{ member.get_full_name }}"
+                                             class="avatar-img">
+                                        {% else %}
+                                        <div class="avatar-placeholder-md">
+                                            {{ member.first_name|first }}{{ member.last_name|first }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="member-info">
+                                        <div class="member-name">{{ member.get_full_name }}</div>
+                                        <div class="member-position">{{ member.position.name|default:"Sales Agent" }}</div>
+                                    </div>
                                 </div>
-                                <div class="card-body">
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle-md me-3">
-                                            {% if member.profile_picture %}
-                                            <img src="{{ member.profile_picture.url }}"
-                                                 alt="{{ member.get_full_name }}"
-                                                 class="avatar-img">
-                                            {% else %}
-                                            <div class="avatar-placeholder-md">
-                                                {{ member.first_name|first }}{{ member.last_name|first }}
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                        <div>
-                                            <h6 class="mb-1">{{ member.get_full_name }}</h6>
-                                            <p class="text-muted mb-1">{{ member.position.name|default:"Sales Agent" }}</p>
-                                            <small class="d-block">
-                                                <i class="fas fa-envelope me-1"></i>{{ member.email }}
-                                            </small>
-                                            <small class="d-block">
-                                                <i class="fas fa-phone me-1"></i>{{ member.contact|default:"No contact" }}
-                                            </small>
-                                        </div>
+                                <div class="member-card-body">
+                                    <div class="member-detail">
+                                        <i class="fas fa-envelope"></i>
+                                        <span>{{ member.email }}</span>
+                                    </div>
+                                    <div class="member-detail">
+                                        <i class="fas fa-phone"></i>
+                                        <span>{{ member.contact|default:"No contact" }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -296,12 +1075,14 @@
 
                     <!-- Empty state -->
                     {% if not object.team_leader and object.members.count == 0 %}
-                    <div class="text-center py-4">
-                        <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                    <div class="empty-state-modern">
+                        <div class="empty-state-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
                         <h5>No Team Members</h5>
                         <p class="text-muted">Add team leader and members to build your team</p>
                         {% if perms.estate.can_manage_sales_teams %}
-                        <a href="{% url 'sales_team_update' object.pk %}" class="btn btn-golden">
+                        <a href="{% url 'sales_team_update' object.pk %}" class="btn-golden">
                             <i class="fas fa-user-plus me-1"></i> Add Members
                         </a>
                         {% endif %}
@@ -312,48 +1093,47 @@
 
             <!-- Team Assignments Card -->
             {% if team_assignments %}
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-project-diagram me-2"></i>Assigned Projects
+                        <i class="fas fa-project-diagram"></i>Assigned Projects
                     </h5>
                 </div>
-                <div class="card-body">
+                <div class="section-card-body">
                     <div class="table-responsive">
-                        <table class="table table-hover">
+                        <table class="table-modern table">
                             <thead>
                                 <tr>
                                     <th>Project</th>
                                     <th>Assigned Date</th>
                                     <th>Status</th>
                                     <th>Progress</th>
-                                    <th>Actions</th>
+                                    <th class="text-center">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for assignment in team_assignments %}
                                 <tr>
                                     <td>
-                                        <strong>{{ assignment.project.name }}</strong>
+                                        <span class="fw-bold">{{ assignment.project.name }}</span>
                                         <br><small class="text-muted">{{ assignment.project.code }}</small>
                                     </td>
                                     <td>{{ assignment.assigned_date|date:"M d, Y" }}</td>
                                     <td>
-                                        <span class="badge bg-{% if assignment.status == 'active' %}success{% elif assignment.status == 'completed' %}info{% else %}warning{% endif %}">
+                                        <span class="badge-modern {% if assignment.status == 'active' %}success{% elif assignment.status == 'completed' %}info{% else %}warning{% endif %}">
                                             {{ assignment.get_status_display }}
                                         </span>
                                     </td>
                                     <td>
-                                        <div class="progress" style="height: 10px;">
-                                            <div class="progress-bar bg-{{ assignment.get_progress_color }}"
-                                                 style="width: {{ assignment.progress_percentage }}%">
-                                            </div>
+                                        <div class="progress-modern" style="height: 10px;">
+                                            <div class="progress-bar-modern {{ assignment.get_progress_color }}"
+                                                 style="width: {{ assignment.progress_percentage }}%"></div>
                                         </div>
                                         <small class="text-muted">{{ assignment.units_sold }}/{{ assignment.target_units }} units</small>
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <a href="{% url 'team_assignment_detail' assignment.pk %}"
-                                           class="btn btn-sm btn-outline-primary">
+                                           class="btn-icon-modern primary" title="View Details">
                                             <i class="fas fa-eye"></i>
                                         </a>
                                     </td>
@@ -370,43 +1150,51 @@
         <!-- Right Column - Performance & Stats -->
         <div class="col-lg-4">
             <!-- Quick Stats Card -->
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-chart-pie me-2"></i>Quick Stats
+                        <i class="fas fa-chart-pie"></i>Quick Stats
                     </h5>
                 </div>
-                <div class="card-body">
+                <div class="section-card-body">
                     <div class="text-center mb-4">
                         <div class="display-2 text-golden">{{ object.success_rate|floatformat:1 }}%</div>
-                        <div class="h5 mb-3">{{ object.get_performance_status|title }} Performance</div>
-                        <span class="badge bg-{{ object.get_performance_color }} p-2">
+                        <div class="h6 mb-3 text-muted">{{ object.get_performance_status|title }} Performance</div>
+                        <span class="badge-modern {{ object.get_performance_color }} p-2">
                             <i class="fas fa-{% if object.get_performance_status == 'excellent' %}trophy{% elif object.get_performance_status == 'good' %}award{% else %}chart-line{% endif %} me-1"></i>
                             {{ object.get_performance_status|title }}
                         </span>
                     </div>
 
-                    <div class="row text-center">
+                    <div class="row g-3 text-center">
                         <div class="col-6">
-                            <div class="h5 mb-1">{{ object.total_members }}</div>
-                            <small class="text-muted">Team Size</small>
+                            <div class="stat-card-modern">
+                                <div class="stat-value-modern">{{ object.total_members }}</div>
+                                <div class="stat-label-modern">Team Size</div>
+                            </div>
                         </div>
                         <div class="col-6">
-                            <div class="h5 mb-1">{{ total_units_sold }}</div>
-                            <small class="text-muted">Units Sold</small>
+                            <div class="stat-card-modern">
+                                <div class="stat-value-modern">{{ total_units_sold }}</div>
+                                <div class="stat-label-modern">Units Sold</div>
+                            </div>
                         </div>
                     </div>
 
                     <hr class="my-3">
 
-                    <div class="row text-center">
+                    <div class="row g-3 text-center">
                         <div class="col-6">
-                            <div class="h5 mb-1">{{ object.target_sales_units|intcomma }}</div>
-                            <small class="text-muted">Target Units</small>
+                            <div class="stat-card-modern">
+                                <div class="stat-value-modern">{{ object.target_sales_units|intcomma }}</div>
+                                <div class="stat-label-modern">Target Units</div>
+                            </div>
                         </div>
                         <div class="col-6">
-                            <div class="h5 mb-1">{{ object.achieved_sales_units|intcomma }}</div>
-                            <small class="text-muted">Achieved Units</small>
+                            <div class="stat-card-modern">
+                                <div class="stat-value-modern">{{ object.achieved_sales_units|intcomma }}</div>
+                                <div class="stat-label-modern">Achieved Units</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -414,41 +1202,39 @@
 
             <!-- Member Performance Card -->
             {% if member_performance %}
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-user-chart me-2"></i>Member Performance
+                        <i class="fas fa-user-chart"></i>Member Performance
                     </h5>
                 </div>
-                <div class="card-body">
-                    <div class="list-group list-group-flush">
+                <div class="section-card-body">
+                    <div class="list-group-modern">
                         {% for member_data in member_performance %}
                         <div class="list-group-item">
                             <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle-xs me-2">
-                                            {% if member_data.member.profile_picture %}
-                                            <img src="{{ member_data.member.profile_picture.url }}"
-                                                 alt="{{ member_data.member.get_full_name }}"
-                                                 class="avatar-img">
-                                            {% else %}
-                                            <div class="avatar-placeholder-sm">
-                                                {{ member_data.member.first_name|first }}{{ member_data.member.last_name|first }}
-                                            </div>
-                                            {% endif %}
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-circle-xs me-2">
+                                        {% if member_data.member.profile_picture %}
+                                        <img src="{{ member_data.member.profile_picture.url }}"
+                                             alt="{{ member_data.member.get_full_name }}"
+                                             class="avatar-img">
+                                        {% else %}
+                                        <div class="avatar-placeholder-sm">
+                                            {{ member_data.member.first_name|first }}{{ member_data.member.last_name|first }}
                                         </div>
-                                        <div>
-                                            <strong class="d-block">{{ member_data.member.get_full_name }}</strong>
-                                            {% if member_data.is_leader %}
-                                            <small class="text-primary"><i class="fas fa-crown me-1"></i>Leader</small>
-                                            {% endif %}
-                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold d-block">{{ member_data.member.get_full_name }}</span>
+                                        {% if member_data.is_leader %}
+                                        <small class="badge-modern primary"><i class="fas fa-crown me-1"></i>Leader</small>
+                                        {% endif %}
                                     </div>
                                 </div>
                                 <div class="text-end">
                                     <div class="h6 mb-1">{{ member_data.units_sold }} units</div>
-                                    <small class="text-muted">ETB {{ member_data.sales_value|floatformat:0|intcomma }}</small>
+                                    <small class="text-golden">ETB {{ member_data.sales_value|floatformat:0|intcomma }}</small>
                                 </div>
                             </div>
                         </div>
@@ -460,21 +1246,21 @@
 
             <!-- Recent Activity Card -->
             {% if performance_logs %}
-            <div class="card mb-4">
-                <div class="card-header bg-golden text-white">
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
                     <h5 class="mb-0">
-                        <i class="fas fa-history me-2"></i>Recent Activity
+                        <i class="fas fa-history"></i>Recent Activity
                     </h5>
                 </div>
-                <div class="card-body">
-                    <div class="timeline">
+                <div class="section-card-body">
+                    <div class="timeline-modern">
                         {% for log in performance_logs %}
-                        <div class="timeline-item">
-                            <div class="timeline-marker bg-{% if log.action == 'unit_sold' %}success{% elif log.action == 'project_assigned' %}primary{% else %}info{% endif %}"></div>
-                            <div class="timeline-content">
-                                <h6 class="mb-1">{{ log.get_action_display }}</h6>
-                                <p class="text-muted mb-1">{{ log.created_at|date:"M d, Y H:i" }}</p>
-                                <small>{{ log.description|truncatechars:60 }}</small>
+                        <div class="timeline-item-modern">
+                            <div class="timeline-marker-modern {% if log.action == 'unit_sold' %}success{% elif log.action == 'project_assigned' %}primary{% else %}info{% endif %}"></div>
+                            <div class="timeline-content-modern">
+                                <h6>{{ log.get_action_display }}</h6>
+                                <p>{{ log.created_at|date:"M d, Y H:i" }}</p>
+                                <small class="text-muted">{{ log.description|truncatechars:60 }}</small>
                             </div>
                         </div>
                         {% endfor %}
@@ -484,31 +1270,31 @@
             {% endif %}
 
             <!-- Actions Card -->
-            <div class="card">
-                <div class="card-header bg-light">
-                    <h6 class="mb-0"><i class="fas fa-cogs me-2 text-golden"></i>Quick Actions</h6>
+            <div class="quick-actions-modern fade-in-up">
+                <div class="quick-actions-header">
+                    <h6 class="mb-0"><i class="fas fa-cogs me-2"></i>Quick Actions</h6>
                 </div>
-                <div class="card-body">
+                <div class="quick-actions-body">
                     <div class="d-grid gap-2">
                         {% if perms.estate.can_assign_team_projects %}
-                        <a href="{% url 'team_assignment_create' %}?team_id={{ object.pk }}" class="btn btn-primary">
+                        <a href="{% url 'team_assignment_create' %}?team_id={{ object.pk }}" class="action-button primary">
                             <i class="fas fa-project-diagram me-1"></i> Assign New Project
                         </a>
                         {% endif %}
 
                         {% if perms.estate.can_manage_sales_teams %}
-                        <a href="{% url 'sales_team_update' object.pk %}" class="btn btn-warning">
+                        <a href="{% url 'sales_team_update' object.pk %}" class="action-button warning">
                             <i class="fas fa-edit me-1"></i> Edit Team
                         </a>
 
                         <a href="{% url 'sales_team_delete' object.pk %}"
-                           class="btn btn-danger"
+                           class="action-button danger"
                            onclick="return confirm('Are you sure you want to delete this team?');">
                             <i class="fas fa-trash me-1"></i> Delete Team
                         </a>
                         {% endif %}
 
-                        <button type="button" class="btn btn-info" onclick="window.print()">
+                        <button type="button" class="action-button info" onclick="window.print()">
                             <i class="fas fa-print me-1"></i> Print Report
                         </button>
                     </div>
@@ -518,105 +1304,57 @@
     </div>
 </div>
 
-<style>
-.avatar-circle-lg {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8f9fa;
-    border: 3px solid #dee2e6;
-}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-outline-primary, .btn-outline-info, .btn-outline-warning, .btn-outline-danger, .action-button, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
 
-.avatar-circle-md {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8f9fa;
-    border: 2px solid #dee2e6;
-}
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 
-.avatar-circle-xs {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    flex-shrink: 0;
-}
+    // Add animation to metric cards
+    const metricCards = document.querySelectorAll('.metric-card-modern');
+    metricCards.forEach((card, index) => {
+        card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
 
-.avatar-placeholder-lg {
-    font-size: 20px;
-    font-weight: bold;
-    color: #495057;
-}
+    // Add animation to member cards
+    const memberCards = document.querySelectorAll('.member-card-modern');
+    memberCards.forEach((card, index) => {
+        card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
 
-.avatar-placeholder-md {
-    font-size: 16px;
-    font-weight: bold;
-    color: #495057;
-}
+    // Add animation to stat cards
+    const statCards = document.querySelectorAll('.stat-card-modern');
+    statCards.forEach((card, index) => {
+        card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
 
-.avatar-placeholder-sm {
-    font-size: 12px;
-    font-weight: bold;
-    color: #495057;
-}
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
 
-.avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 
-.timeline {
-    position: relative;
-    padding-left: 30px;
-}
-
-.timeline::before {
-    content: '';
-    position: absolute;
-    left: 10px;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background-color: #e9ecef;
-}
-
-.timeline-item {
-    position: relative;
-    margin-bottom: 20px;
-}
-
-.timeline-item:last-child {
-    margin-bottom: 0;
-}
-
-.timeline-marker {
-    position: absolute;
-    left: -30px;
-    top: 0;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: 3px solid white;
-    box-shadow: 0 0 0 2px #dee2e6;
-}
-
-.timeline-content {
-    padding-left: 15px;
-}
-</style>
+    // Add animation to timeline items
+    const timelineItems = document.querySelectorAll('.timeline-item-modern');
+    timelineItems.forEach((item, index) => {
+        item.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+});
+</script>
 {% endblock %}

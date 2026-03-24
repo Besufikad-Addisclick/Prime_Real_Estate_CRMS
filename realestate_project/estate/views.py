@@ -8,11 +8,14 @@ from multiprocessing.sharedctypes import Value
 from django.conf import settings
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError
 from django.core.files.uploadedfile import UploadedFile
 from django.forms import DecimalField
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth import get_user_model
+from django.db import models
+from django.db.models import Sum, Case, When, Value, IntegerField
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import Http404
 from django.contrib import messages
@@ -56,7 +59,7 @@ from reportlab.lib.units import inch
 
 from .models import (
     CustomUser, Project, ProjectTask, TaskList, TaskTemplate,
-    ProjectDocument, ProjectPhoto, Country, City, Area, ProjectUnit, UnitStatusUpdate, UnitMedia, Position,
+    ProjectDocument, ProjectPhoto, Country, City, Area, ProjectUnit, UnitStatusUpdate, UnitMedia, UnitAmenity, Position,
     PaymentPlan, UnitType, UnitImportTemplate, PaymentTriggerTask, PaymentRequest, UnitPayment, ManualPaymentRequest,
     PaymentScheduleGenerator, PaymentPlan2, PaymentSchedule, ClientInterestRequest, SubContractorPayment,
     TeamProjectAssignment, SalesTeam, TeamPerformanceLog, SalesLead, LeadDocument, LeadActivityLog, LeadFollowUp,
@@ -71,8 +74,7 @@ from .forms import (
     InterestActionForm, UnitMediaSimpleForm, SubContractorPaymentFilterForm, SubContractorPaymentForm, SalesTeamForm,
     SalesTeamFilterForm, TeamProjectAssignmentForm, TeamAssignmentFilterForm, LeadDocumentForm, SalesLeadFilterForm,
     SalesLeadForm, LeadConvertForm, LeadFollowUpForm, LeadBulkAssignForm, TaskExpenseForm, UserProfileUpdateForm,
-    AddNewClientForm, UpdateClientForm
-
+    AddNewClientForm, UpdateClientForm, UnitAmenityForm, SalesAgentRegistrationForm
 )
 
 from django.contrib.auth.views import LoginView as BaseLoginView
@@ -108,8 +110,8 @@ class CustomLoginView(BaseLoginView):
         user = self.request.user
         
         # Debug: Print user info
-        print(f"User: {user.username}")
-        print(f"User groups: {[group.name for group in user.groups.all()]}")
+        # print(f"User: {user.username}")
+        # print(f"User groups: {[group.name for group in user.groups.all()]}")
         
         # Check if user is a client first
         if hasattr(user, 'is_client') and user.is_client:
@@ -121,9 +123,9 @@ class CustomLoginView(BaseLoginView):
         if user.groups.filter(name='Admin').exists():
             return reverse('dashboard')  # Main dashboard
         elif user.groups.filter(name='Manager').exists():
-            return reverse('sales_dashboard')  # Sales dashboard for managers
+            return reverse('dashboard')  # Sales dashboard for managers
         elif user.groups.filter(name='Supervisor').exists():
-            return reverse('sales_dashboard')  # Sales dashboard for supervisors
+            return reverse('dashboard')  # Sales dashboard for supervisors
         elif user.groups.filter(name='Projects').exists():
             return reverse('project_staff_dashboard')
         elif user.groups.filter(name='Finance').exists():
@@ -145,31 +147,6 @@ class CustomLoginView(BaseLoginView):
             else:
                 return reverse('dashboard')
 
-
-# Add this temporarily to your views.py
-from django.http import JsonResponse
-
-@login_required
-def debug_user_info(request):
-    """Debug view to check user permissions and groups"""
-    user = request.user
-    groups = [group.name for group in user.groups.all()]
-    
-    # Check permissions
-    permissions = {
-        'can_view_main_dashboard': user.has_perm('estate.can_view_main_dashboard'),
-        'can_view_sales_dashboard': user.has_perm('estate.can_view_sales_dashboard'),
-        'can_view_finance_dashboard': user.has_perm('estate.can_view_finance_dashboard'),
-        'can_view_project_staff_dashboard': user.has_perm('estate.can_view_project_staff_dashboard'),
-    }
-    
-    return JsonResponse({
-        'username': user.username,
-        'is_superuser': user.is_superuser,
-        'is_client': getattr(user, 'is_client', False),
-        'groups': groups,
-        'permissions': permissions,
-    })
 
 @login_required
 @permission_required('estate.can_view_main_dashboard')
@@ -320,16 +297,16 @@ def dashboard(request):
     converted_leads = SalesLead.objects.filter(status='won').count()
     lead_conversion_rate = round((converted_leads / total_leads * 100) if total_leads > 0 else 0, 1)
 
-    # 7. SALES VALUE and Sales Performance Chart Data
+    # 7. SALES VALUE and Sales Performance Chart Data (using m² calculations)
     total_sales_value = ProjectUnit.objects.filter(status='sold').aggregate(
-        total=Sum('base_price')
+        total=Sum(F('unit_area_sqft') * F('price_per_spft'))
     )['total'] or Decimal('0')
 
     monthly_sales = ProjectUnit.objects.filter(
         status='sold',
         sale_date__gte=month_ago
     ).aggregate(
-        total=Sum('base_price')
+        total=Sum(F('unit_area_sqft') * F('price_per_spft'))
     )['total'] or Decimal('0')
 
     # Sales Performance Chart Data - RESTORED
@@ -344,7 +321,7 @@ def dashboard(request):
         daily_sales = ProjectUnit.objects.filter(
             status='sold',
             sale_date=date
-        ).aggregate(total=Sum('base_price'))['total'] or Decimal('0')
+        ).aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or Decimal('0')
         sales_data.append(float(daily_sales))
 
     # Units sold statistics for chart sub-labels
@@ -553,7 +530,7 @@ class UserListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         if start_date_to:
             queryset = queryset.filter(start_date__lte=start_date_to)
 
-        return queryset.order_by('first_name', 'last_name')
+        return queryset.order_by('-id')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -624,9 +601,43 @@ class UserUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     success_url = reverse_lazy('user_list')
     permission_required = 'auth.change_user'
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        # For editing, we don't need to set password as required
+        kwargs['initial'] = {
+            'username': self.object.username,
+            'email': self.object.email,
+            'first_name': self.object.first_name,
+            'last_name': self.object.last_name,
+            'gender': getattr(self.object, 'gender', ''),
+            'contact': getattr(self.object, 'contact', ''),
+            'company_name': getattr(self.object, 'company_name', ''),
+            'company_website': getattr(self.object, 'company_website', ''),
+            'city': getattr(self.object, 'city', ''),
+            'state': getattr(self.object, 'state', ''),
+            'country': getattr(self.object, 'country', ''),
+            'position': self.object.position,
+            'salary': self.object.salary,
+            'working_hours_per_day': self.object.working_hours_per_day,
+            'working_days_per_week': self.object.working_days_per_week,
+            'start_date': self.object.start_date,
+            'contract_type': getattr(self.object, 'contract_type', ''),
+            'contract_notes': getattr(self.object, 'contract_notes', ''),
+            'is_sales': getattr(self.object, 'is_sales', False),
+            'location': getattr(self.object, 'location', ''),
+            'emergency_contact': getattr(self.object, 'emergency_contact', ''),
+            'emergency_details': getattr(self.object, 'emergency_details', ''),
+            'is_active_employee': getattr(self.object, 'is_active_employee', True),
+            'is_active': getattr(self.object, 'is_active', True),
+            'is_staff': getattr(self.object, 'is_staff', False),
+            'is_superuser': getattr(self.object, 'is_superuser', False),
+        }
+        return kwargs
+
     def form_valid(self, form):
-        messages.success(self.request, 'User updated successfully!')
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        messages.success(self.request, f'User {form.instance.get_full_name() or form.instance.username} has been updated successfully!')
+        return response
 
 
 class UserDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
@@ -696,12 +707,45 @@ class ProjectListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['filter_form'] = ProjectFilterForm(self.request.GET)
 
+        # Check if user has financial permissions (supervisor or manager)
+        user = self.request.user
+        can_view_financial_data = (
+            user.is_superuser or 
+            user.groups.filter(name__in=['Supervisor', 'Manager']).exists()
+        )
+        context['can_view_financial_data'] = can_view_financial_data
+
         # Summary statistics
         queryset = self.get_queryset()
         context['total_projects'] = queryset.count()
         context['total_value'] = Project.get_total_value_for_queryset(queryset)
         context['active_projects'] = queryset.filter(status='active').count()
         context['avg_progress'] = queryset.aggregate(Avg('overall_progress'))['overall_progress__avg'] or 0
+
+        # Add financial data to each project
+        projects_data = []
+        for project in context['projects']:
+            financial_summary = project.get_financial_summary()
+            calculated_total_value = financial_summary['total_value']
+            calculated_sales_value = financial_summary['total_sales']
+            
+            # Calculate sales progress percentage
+            if calculated_total_value > 0:
+                sales_progress = (calculated_sales_value / calculated_total_value) * 100
+            else:
+                sales_progress = 0
+            
+            # Store data in a dictionary to avoid model attribute issues
+            project_data = {
+                'project': project,
+                'calculated_total_value': calculated_total_value,
+                'calculated_sales_value': calculated_sales_value,
+                'sales_progress': sales_progress
+            }
+            projects_data.append(project_data)
+        
+        # Replace context['projects'] with our enhanced data
+        context['projects'] = projects_data
 
         # Get all project IDs in the queryset
         project_ids = queryset.values_list('id', flat=True)
@@ -858,6 +902,9 @@ class ProjectDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView)
         financial_summary = project.get_financial_summary()
         context.update(financial_summary)
 
+        # Budget Utilization Calculation: (Actual expense / total budget) * 100
+        # where Actual expense = project.spent_budget (total task expenses + subcontractor payments)
+        # and total budget = project.total_budget
         if project.total_budget > 0:
             context['budget_utilization'] = (project.spent_budget / project.total_budget * 100)
         else:
@@ -928,6 +975,21 @@ class UnitTypeCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView
         return super().form_valid(form)
 
 
+class UnitListByTypeView(ListView):
+    model = ProjectUnit
+    template_name = 'estate/units/unit_list.html'  # Reuse your existing unit list template
+    context_object_name = 'units'
+    paginate_by = 20
+    
+    def get_queryset(self):
+        return ProjectUnit.objects.filter(unit_type_ref_id=self.kwargs['pk'])
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['unit_type'] = UnitType.objects.get(pk=self.kwargs['pk'])
+        context['page_title'] = f"Units - {context['unit_type'].name}"
+        return context
+    
 class UnitTypeUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = UnitType
     form_class = UnitTypeForm
@@ -993,6 +1055,7 @@ class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         return queryset.order_by('project', 'floor_number', 'unit_number')
 
     def get_context_data(self, **kwargs):
+        from django.db.models import Sum, F
         context = super().get_context_data(**kwargs)
         project_pk = self.kwargs.get('project_pk')
 
@@ -1002,8 +1065,32 @@ class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         # Add statistics
         queryset = self.get_queryset()
         context['total_units'] = queryset.count()
-        context['total_value'] = queryset.aggregate(total=Sum('base_price'))['total'] or 0
-        context['sold_value'] = queryset.filter(status='sold').aggregate(total=Sum('base_price'))['total'] or 0
+        context['available_units'] = queryset.filter(status='available').count()
+        
+        # Calculate total value using unit_area_sqft * price_per_spft (m² values)
+        context['total_value'] = queryset.aggregate(
+            total=Sum(F('unit_area_sqft') * F('price_per_spft'))
+        )['total'] or 0
+        
+        # Calculate sold value based on actual collected payments ONLY
+        sold_units = queryset.filter(status='sold')
+        
+        # Get total collected from ManualPaymentRequest for sold units ONLY
+        collected_amount = ManualPaymentRequest.objects.filter(
+            unit__in=sold_units,
+            status__in=['paid', 'partially_paid']
+        ).aggregate(
+            total=Sum('collected_amount')
+        )['total'] or Decimal('0.00')
+        
+        # ALWAYS use collected amount for sold units (no fallback to full unit value)
+        # This ensures sold value represents actual cash received, not potential value
+        context['sold_value'] = collected_amount
+        
+        # Debug info (remove in production)
+        # print(f"DEBUG: Sold units count: {sold_units.count()}")
+        # print(f"DEBUG: Collected amount: {collected_amount}")
+        # print(f"DEBUG: Sold value context: {context['sold_value']}")
 
         # Add filter options
         context['unit_types'] = UnitType.objects.filter(is_active=True)
@@ -1036,34 +1123,20 @@ class UnitCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
         if form.instance.unit_area_sqft and form.instance.price_per_spft:
             form.instance.base_price = form.instance.unit_area_sqft * form.instance.price_per_spft
 
-        # Save the form first
-        response = super().form_valid(form)
+        try:
+            # Save the form first
+            response = super().form_valid(form)
+        except IntegrityError as e:
+            # Check if it's a duplicate unit number error
+            if 'projectunit_project_id_unit_number' in str(e):
+                form.add_error('unit_number', f'Unit number "{form.cleaned_data.get("unit_number", "")}" already exists for this project. Please choose a different unit number.')
+                return self.form_invalid(form)
+            else:
+                # For other integrity errors, re-raise
+                raise
 
-        # After saving, check if we need to create commission record
-        if form.instance.status == 'sold' and form.instance.commission_type and form.instance.sales_agent:
-            # Ensure commission is calculated
-            if form.instance.calculated_commission == 0 and form.instance.commission_percentage > 0 and form.instance.base_price > 0:
-                form.instance.calculated_commission = (
-                                                                  form.instance.base_price * form.instance.commission_percentage) / 100
-                form.instance.save()
-
-            # Create commission record
-            if form.instance.calculated_commission > 0:
-                try:
-                    CommissionRecord.objects.create(
-                        unit=form.instance,
-                        commission_type=form.instance.commission_type,
-                        agent=form.instance.sales_agent,
-                        unit_base_price=form.instance.base_price,
-                        commission_percentage=form.instance.commission_percentage,
-                        calculated_commission=form.instance.calculated_commission,
-                        outstanding_amount=form.instance.calculated_commission,
-                        sale_date=form.instance.sale_date or timezone.now().date(),
-                        created_by=self.request.user,
-                    )
-                    messages.success(self.request, f'Commission record created successfully!')
-                except Exception as e:
-                    messages.warning(self.request, f'Commission record creation failed: {str(e)}')
+        # Commission records are now created in the form's save() method
+        # This ensures all fields are properly saved and withholding tax is calculated
 
         messages.success(self.request, 'Unit created successfully!')
 
@@ -1107,8 +1180,8 @@ class UnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
         context['documents'] = unit.media.filter(media_type='document').order_by('sequence')
         context['other_media'] = unit.media.filter(media_type='other').order_by('sequence')
 
-        # Add amenities
-        context['amenities'] = unit.amenities.filter(is_available=True)
+        # Add amenities - use 'unit_amenities' as the context variable name
+        context['unit_amenities'] = unit.amenities.filter(is_available=True)
 
         # Calculate area conversions
         context['unit_area_sqm'] = unit.unit_area_sqm
@@ -1126,6 +1199,109 @@ class UnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
         context['total_media_count'] = unit.media.count()
 
         return context
+
+
+class UnitAmenityCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    """View for adding amenities to units via AJAX"""
+    model = UnitAmenity
+    form_class = UnitAmenityForm
+    permission_required = 'estate.can_manage_unit_amenities'
+    
+    def form_valid(self, form):
+        # Set the unit from the URL parameter
+        unit_id = self.kwargs.get('unit_pk')
+        unit = get_object_or_404(ProjectUnit, pk=unit_id)
+        form.instance.unit = unit
+        form.instance.is_available = True
+        
+        # Save the amenity
+        self.object = form.save()
+        
+        # Return JSON response for AJAX
+        if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'id': self.object.pk,
+                'name': self.object.name,
+                'description': self.object.description,
+                'icon': self.object.icon,
+                'is_available': self.object.is_available
+            })
+        
+        # If not AJAX, redirect as usual
+        return redirect('unit_detail', pk=unit_id)
+    
+    def form_invalid(self, form):
+        # Return JSON response for AJAX with errors
+        if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': False,
+                'errors': form.errors
+            }, status=400)
+        
+        # If not AJAX, render form with errors
+        return self.render_to_response(self.get_context_data(form=form))
+    
+    def get_success_url(self):
+        """Return URL for redirect when not AJAX"""
+        return reverse('unit_detail', kwargs={'pk': self.kwargs.get('unit_pk')})
+
+
+class UnitAmenityUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    """View for updating unit amenities via AJAX"""
+    model = UnitAmenity
+    form_class = UnitAmenityForm
+    permission_required = 'estate.can_manage_unit_amenities'
+    
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        
+        # Return JSON response for AJAX
+        if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'id': self.object.pk,
+                'name': self.object.name,
+                'description': self.object.description,
+                'icon': self.object.icon,
+                'is_available': self.object.is_available
+            })
+        
+        return response
+    
+    def form_invalid(self, form):
+        # Return JSON response for AJAX with errors
+        if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': False,
+                'errors': form.errors
+            }, status=400)
+        
+        return super().form_invalid(form)
+
+
+class UnitAmenityDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    """View for deleting unit amenities via AJAX"""
+    model = UnitAmenity
+    permission_required = 'estate.can_manage_unit_amenities'
+    
+    def delete(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        amenity_id = self.object.pk
+        
+        # Delete the amenity
+        self.object.delete()
+        
+        # Return JSON response for AJAX
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'id': amenity_id,
+                'message': 'Amenity deleted successfully'
+            })
+        
+        # For non-AJAX requests, redirect back to unit detail
+        return redirect('unit_detail', pk=self.object.unit.pk)
 
 
 class UnitUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
@@ -1209,6 +1385,100 @@ def get_commission_agents(request, commission_type_id):
             'error': str(e)
         })
 
+def get_all_sales_agents(request):
+    """Get all sales agents (both internal and external)"""
+    try:
+        # Get all users who are either internal sales or external sales agents
+        agents = CustomUser.objects.filter(
+            Q(is_sales=True) | Q(is_salesagent=True),
+            is_active=True
+        ).order_by('first_name', 'last_name')
+        
+        agents_data = []
+        for agent in agents:
+            agent_data = {
+                'id': agent.id,
+                'name': agent.get_full_name() or agent.username,
+                'email': agent.email,
+                'agent_type': 'internal' if agent.is_sales else 'external',
+                'type_display': 'Internal Sales' if agent.is_sales else 'External Sales Agent'
+            }
+            agents_data.append(agent_data)
+        
+        return JsonResponse({
+            'success': True,
+            'agents': agents_data,
+            'count': len(agents_data)
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=400)
+
+def get_commission_type(request, type_id):
+    """AJAX view to get commission type details"""
+    try:
+        commission_type = CommissionType.objects.get(id=type_id, is_active=True)
+        return JsonResponse({
+            'success': True,
+            'id': commission_type.id,
+            'name': commission_type.name,
+            'percentage': float(commission_type.percentage),
+            'commission_type': commission_type.commission_type
+        })
+    except CommissionType.DoesNotExist:
+        return JsonResponse({
+            'success': False, 
+            'error': 'Commission type not found'
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })
+
+def get_commission_agents(request, type_id):
+    """AJAX view to get agents based on commission type"""
+    try:
+        commission_type = CommissionType.objects.get(id=type_id, is_active=True)
+        
+        if commission_type.commission_type == 'internal_sales':
+            agents = CustomUser.objects.filter(
+                is_sales=True,
+                is_active=True,
+                is_active_employee=True
+            ).values('id', 'first_name', 'last_name', 'email')
+        else:  # sales_agent
+            agents = CustomUser.objects.filter(
+                is_salesagent=True,
+                is_active=True
+            ).values('id', 'first_name', 'last_name', 'email')
+        
+        agent_list = []
+        for agent in agents:
+            agent_list.append({
+                'id': agent['id'],
+                'name': f"{agent['first_name']} {agent['last_name']} ({agent['email']})"
+            })
+        
+        return JsonResponse({
+            'success': True,
+            'agents': agent_list,
+            'commission_type': commission_type.commission_type,
+            'count': len(agent_list)
+        })
+    except CommissionType.DoesNotExist:
+        return JsonResponse({
+            'success': False, 
+            'error': 'Commission type not found'
+        })
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })
+
 
 @require_GET
 @login_required
@@ -1258,6 +1528,14 @@ class CommissionRecordListView(LoginRequiredMixin, PermissionRequiredMixin, List
         if agent_id:
             queryset = queryset.filter(agent_id=agent_id)
 
+        # Filter by sales type if provided
+        sales_type = self.request.GET.get('sales_type')
+        if sales_type:
+            if sales_type == 'internal':
+                queryset = queryset.filter(agent__is_sales=True)
+            elif sales_type == 'external':
+                queryset = queryset.filter(agent__is_salesagent=True)
+
         # Filter by date range if provided
         start_date = self.request.GET.get('start_date')
         end_date = self.request.GET.get('end_date')
@@ -1294,6 +1572,7 @@ class CommissionRecordListView(LoginRequiredMixin, PermissionRequiredMixin, List
         # Pass filter values back to template
         context['current_status'] = self.request.GET.get('status', '')
         context['current_agent'] = self.request.GET.get('agent', '')
+        context['current_sales_type'] = self.request.GET.get('sales_type', '')
         context['start_date'] = self.request.GET.get('start_date', '')
         context['end_date'] = self.request.GET.get('end_date', '')
 
@@ -1314,50 +1593,84 @@ class CommissionRecordDetailView(LoginRequiredMixin, PermissionRequiredMixin, De
 
 # In views.py - Update CollectCommissionView:
 
-class CollectCommissionView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
-    """View to collect commission payment via modal"""
-    model = CommissionRecord
-    fields = []  # We'll handle form fields manually
-    template_name = 'estate/commissions/collect_commission_modal.html'
+class CollectCommissionView(LoginRequiredMixin, PermissionRequiredMixin, View):
     permission_required = 'estate.can_collect_commissions'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['max_amount'] = self.object.outstanding_amount
-        return context
-
-    def form_valid(self, form):
-        commission = self.get_object()
-
-        # Get form data
-        collected_amount = Decimal(self.request.POST.get('collected_amount', 0))
-        notes = self.request.POST.get('notes', '')
-
-        # Validate amount
-        if collected_amount <= 0:
-            messages.error(self.request, 'Amount must be greater than 0')
-            return redirect('commission_detail', pk=commission.pk)
-
-        if collected_amount > commission.outstanding_amount:
-            collected_amount = commission.outstanding_amount
-
-        # Collect payment
-        success = commission.collect_payment(
-            amount=collected_amount,
-            collection_date=None,
-            notes=notes,
-            collected_by=self.request.user
-        )
-
-        if success:
-            messages.success(self.request, f'Commission payment of ETB {collected_amount} collected successfully!')
-        else:
-            messages.error(self.request, 'Failed to collect commission payment.')
-
-        return redirect('commission_detail', pk=commission.pk)
-
-    def get_success_url(self):
-        return reverse_lazy('commission_detail', kwargs={'pk': self.object.pk})
+    
+    def post(self, request, pk):
+        try:
+            # Get the commission record
+            commission = get_object_or_404(CommissionRecord, pk=pk)
+            
+            # Get the amount from POST data
+            amount = request.POST.get('collected_amount')
+            notes = request.POST.get('notes', '')
+            
+            if not amount:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Amount is required'
+                }, status=400)
+            
+            try:
+                amount = Decimal(amount)
+            except:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Invalid amount format'
+                }, status=400)
+            
+            # Validate amount
+            if amount <= 0:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Amount must be greater than 0'
+                }, status=400)
+            
+            if amount > commission.outstanding_amount:
+                return JsonResponse({
+                    'success': False,
+                    'error': f'Amount exceeds outstanding balance. Maximum allowed: ETB {commission.outstanding_amount:,.2f}'
+                }, status=400)
+            
+            # Process the collection
+            success = commission.collect_payment(
+                amount=amount,
+                collection_date=None,  # Will use today's date
+                notes=notes,
+                collected_by=request.user
+            )
+            
+            if success:
+                return JsonResponse({
+                    'success': True,
+                    'message': f'Payment of ETB {amount:,.2f} collected successfully!',
+                    'data': {
+                        'collected_amount': float(commission.collected_amount),
+                        'outstanding_amount': float(commission.outstanding_amount),
+                        'status': commission.status
+                    }
+                })
+            else:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Failed to process payment'
+                }, status=400)
+                
+        except CommissionRecord.DoesNotExist:
+            return JsonResponse({
+                'success': False,
+                'error': 'Commission record not found'
+            }, status=404)
+        except Exception as e:
+            # Log the error for debugging
+            # print(f"Error in CollectCommissionView: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            
+            return JsonResponse({
+                'success': False,
+                'error': 'An error occurred while processing your request'
+            }, status=500)
 
 class UnitMediaCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     """Simple view for uploading media one by one"""
@@ -1744,7 +2057,7 @@ def mark_task_complete(request, pk):
             return redirect('task_detail', pk=task.pk)
 
         try:
-            print(f"DEBUG: Starting to mark task {task.id} as complete")
+            # print(f"DEBUG: Starting to mark task {task.id} as complete")
 
             # Mark task as completed
             task.mark_as_completed()
@@ -1763,9 +2076,9 @@ def mark_task_complete(request, pk):
 
         except Exception as e:
             # Log the error for debugging
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error marking task {task.id} as complete: {str(e)}", exc_info=True)
+            # import logging
+            # logger = logging.getLogger(__name__)
+            # logger.error(f"Error marking task {task.id} as complete: {str(e)}", exc_info=True)
 
             messages.error(request, f'Error marking task as complete: {str(e)}')
             return redirect('task_detail', pk=task.pk)
@@ -1795,10 +2108,20 @@ def unit_dashboard(request):
     sold_units = user_units.filter(status='sold').count()
     reserved_units = user_units.filter(status='reserved').count()
 
-    # Financial statistics
-    total_value = user_units.aggregate(total=Sum('base_price'))['total'] or Decimal('0.00')
-    sold_value = user_units.filter(status='sold').aggregate(total=Sum('base_price'))['total'] or Decimal('0.00')
-    available_value = user_units.filter(status='available').aggregate(total=Sum('base_price'))['total'] or Decimal(
+    # Financial statistics based on actual collected payments
+    total_value = user_units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or Decimal('0.00')
+    
+    # Calculate sold value based on actual collected payments from ManualPaymentRequest
+    sold_units = user_units.filter(status='sold')
+    collected_amount = ManualPaymentRequest.objects.filter(
+        unit__in=sold_units,
+        status__in=['paid', 'partially_paid']
+    ).aggregate(
+        total=Sum('collected_amount')
+    )['total'] or Decimal('0.00')
+    sold_value = collected_amount
+    
+    available_value = user_units.filter(status='available').aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or Decimal(
         '0.00')
 
     # Recent units
@@ -1846,7 +2169,7 @@ class UnitProjectSelectionView(LoginRequiredMixin, PermissionRequiredMixin, List
                 Q(units__sales_agent=self.request.user)
             ).distinct()
 
-        return queryset.order_by('-created_at')
+        return queryset.order_by('created_at')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1865,8 +2188,8 @@ class UnitProjectSelectionView(LoginRequiredMixin, PermissionRequiredMixin, List
                 'available': units.filter(status='available').count(),
                 'sold': units.filter(status='sold').count(),
                 'reserved': units.filter(status='reserved').count(),
-                'total_value': units.aggregate(total=Sum('base_price'))['total'] or Decimal('0'),
-                'avg_price': units.aggregate(avg=Avg('base_price'))['avg'] or Decimal('0'),
+                'total_value': units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or Decimal('0'),
+                'avg_price': units.aggregate(avg=Avg(F('unit_area_sqft') * F('price_per_spft')))['avg'] or Decimal('0'),
             }
 
             # Get manual payment requests for this project
@@ -1988,7 +2311,7 @@ class TaskListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             queryset = queryset.filter(assigned_to=self.request.user)
 
         # Order by ID descending (newest first)
-        return queryset.order_by('-id')
+        return queryset.order_by('id')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2033,6 +2356,13 @@ class TaskCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     form_class = ProjectTaskForm
     template_name = 'estate/tasks/task_form.html'
     permission_required = 'estate.add_projecttask'
+
+    def get_initial(self):
+        initial = super().get_initial()
+        # Set default values for new tasks
+        initial['hours_per_day'] = 8
+        initial['working_days_schedule'] = '6_day'
+        return initial
 
     def form_valid(self, form):
         form.instance.created_by = self.request.user
@@ -2699,7 +3029,7 @@ class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         queryset = CustomUser.objects.filter(
             is_client=True,
             is_active=True
-        ).select_related('referred_by').order_by('-date_joined')
+        ).select_related('referred_by').order_by('id')
 
         # Apply filters
         form = ClientFilterForm(self.request.GET)
@@ -3733,11 +4063,9 @@ class ClientDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
         user = self.request.user
         today = timezone.now().date()
 
-        # Get client's units
+        # Get client's units - Simple and direct filtering by client_id
         client_units = ProjectUnit.objects.filter(
-            Q(client_email=user.email) |
-            Q(client_name__icontains=user.first_name) |
-            Q(client=user)
+            client=user  # Direct client_id filtering
         ).select_related('project').order_by('-created_at')
 
         # Get ALL manual payment requests for this client
@@ -3766,9 +4094,9 @@ class ClientDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
 
             total_paid += amount
 
-        # Calculate totals
+        # Calculate totals - use base_price for consistency with table display
         total_units = client_units.count()
-        total_investment = sum(unit.base_price for unit in client_units)
+        total_investment = sum(unit.base_price for unit in client_units if unit.base_price)
 
         # Calculate payment progress percentage (same as your original calculation)
         if total_investment > 0:
@@ -3788,7 +4116,7 @@ class ClientDashboardView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
 
         # CORRECTED: Pre-calculate payment totals for each unit
         client_units_with_payments = []
-        for unit in client_units[:5]:
+        for unit in client_units:  # Remove [:5] limit to show ALL units
             # Get payment requests specifically for this unit
             unit_payment_requests = all_payment_requests.filter(
                 unit=unit,
@@ -3881,11 +4209,21 @@ class ClientPaymentHistoryView(LoginRequiredMixin, PermissionRequiredMixin, List
     def get_queryset(self):
         user = self.request.user
 
+        # Check if this is an export request
+        if self.request.GET.get('export'):
+            # For export, get all payments without pagination
+            return self._get_all_payments(user)
+        else:
+            # Regular view with pagination
+            return self._get_all_payments(user)
+
+    def _get_all_payments(self, user):
+        """Get all payments for the user"""
         # Get all paid payment requests for this client
         paid_requests = ManualPaymentRequest.objects.filter(
             client=user,
             status__in=['paid', 'partially_paid']
-        ).select_related('unit', 'project').order_by('-collected_date', '-created_at')
+        ).select_related('unit', 'unit__project', 'project').order_by('-collected_date', '-created_at')
 
         # Get actual payments from UnitPayment
         unit_payments = UnitPayment.objects.filter(
@@ -3906,7 +4244,408 @@ class ClientPaymentHistoryView(LoginRequiredMixin, PermissionRequiredMixin, List
             return timezone.now().date()
 
         all_payments.sort(key=get_payment_date, reverse=True)
+        
+        # Apply filters if any
+        all_payments = self._apply_filters(all_payments, user)
+        
         return all_payments
+
+    def _apply_filters(self, payments, user):
+        """Apply date and type filters to payments"""
+        # Date range filter
+        date_range = self.request.GET.get('date_range')
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+        payment_type = self.request.GET.get('payment_type')
+        property_id = self.request.GET.get('property')
+        sort = self.request.GET.get('sort', 'newest')
+
+        filtered_payments = payments
+
+        # Apply date range filter
+        if date_range == 'custom' and start_date and end_date:
+            try:
+                start = datetime.strptime(start_date, '%Y-%m-%d').date()
+                end = datetime.strptime(end_date, '%Y-%m-%d').date()
+                
+                def is_in_date_range(payment):
+                    payment_date = None
+                    if hasattr(payment, 'collected_date') and payment.collected_date:
+                        payment_date = payment.collected_date
+                    elif hasattr(payment, 'payment_date'):
+                        payment_date = payment.payment_date
+                    elif hasattr(payment, 'created_at'):
+                        payment_date = payment.created_at.date()
+                    
+                    return payment_date and start <= payment_date <= end if payment_date else False
+                
+                filtered_payments = [p for p in filtered_payments if is_in_date_range(p)]
+                
+            except (ValueError, TypeError):
+                pass
+        elif date_range and date_range != 'all' and date_range != 'custom':
+            today = timezone.now().date()
+            if date_range == 'today':
+                start_date = today
+                end_date = today
+            elif date_range == 'week':
+                start_date = today - timedelta(days=today.weekday())
+                end_date = start_date + timedelta(days=6)
+            elif date_range == 'month':
+                start_date = today.replace(day=1)
+                end_date = (start_date + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            elif date_range == 'year':
+                start_date = today.replace(month=1, day=1)
+                end_date = today.replace(month=12, day=31)
+            
+            if start_date and end_date:
+                def is_in_date_range(payment):
+                    payment_date = None
+                    if hasattr(payment, 'collected_date') and payment.collected_date:
+                        payment_date = payment.collected_date
+                    elif hasattr(payment, 'payment_date'):
+                        payment_date = payment.payment_date
+                    elif hasattr(payment, 'created_at'):
+                        payment_date = payment.created_at.date()
+                    
+                    return payment_date and start_date <= payment_date <= end_date if payment_date else False
+                
+                filtered_payments = [p for p in filtered_payments if is_in_date_range(p)]
+
+        # Apply payment type filter
+        if payment_type:
+            filtered_payments = [
+                p for p in filtered_payments 
+                if hasattr(p, 'get_payment_type_display') and 
+                p.get_payment_type_display() == payment_type
+            ]
+
+        # Apply property filter
+        if property_id:
+            try:
+                property_id = int(property_id)
+                filtered_payments = [
+                    p for p in filtered_payments 
+                    if hasattr(p, 'unit') and p.unit and p.unit.id == property_id
+                ]
+            except (ValueError, TypeError):
+                pass
+
+        # Apply sorting
+        if sort == 'oldest':
+            filtered_payments.reverse()
+        elif sort == 'amount_high':
+            filtered_payments.sort(key=lambda p: self._get_payment_amount(p), reverse=True)
+        elif sort == 'amount_low':
+            filtered_payments.sort(key=lambda p: self._get_payment_amount(p))
+
+        return filtered_payments
+
+    def _get_payment_amount(self, payment):
+        """Helper to get payment amount"""
+        if hasattr(payment, 'collected_amount') and payment.collected_amount:
+            return float(payment.collected_amount)
+        elif hasattr(payment, 'amount_paid') and payment.amount_paid:
+            return float(payment.amount_paid)
+        elif hasattr(payment, 'amount'):
+            return float(payment.amount)
+        return 0.0
+
+    def get(self, request, *args, **kwargs):
+        # Check if this is an export request
+        if request.GET.get('export'):
+            return self._handle_export(request)
+        return super().get(request, *args, **kwargs)
+
+    def _handle_export(self, request):
+        """Handle export requests"""
+        export_format = request.GET.get('export', 'csv')
+        payments = self._get_all_payments(request.user)
+        
+        # Apply any filters from the export request
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+        range_filter = request.GET.get('range')
+        columns_param = request.GET.get('columns', 'date,reference,description,property,amount,type')
+        
+        # Apply date filtering
+        if start_date and end_date:
+            try:
+                start = datetime.strptime(start_date, '%Y-%m-%d').date()
+                end = datetime.strptime(end_date, '%Y-%m-%d').date()
+                
+                def is_in_date_range(payment):
+                    payment_date = None
+                    if hasattr(payment, 'collected_date') and payment.collected_date:
+                        payment_date = payment.collected_date
+                    elif hasattr(payment, 'payment_date'):
+                        payment_date = payment.payment_date
+                    elif hasattr(payment, 'created_at'):
+                        payment_date = payment.created_at.date()
+                    
+                    return payment_date and start <= payment_date <= end if payment_date else False
+                
+                payments = [p for p in payments if is_in_date_range(p)]
+            except (ValueError, TypeError):
+                pass
+        elif range_filter == 'year':
+            today = timezone.now().date()
+            start = today.replace(month=1, day=1)
+            end = today.replace(month=12, day=31)
+            
+            def is_in_year(payment):
+                payment_date = None
+                if hasattr(payment, 'collected_date') and payment.collected_date:
+                    payment_date = payment.collected_date
+                elif hasattr(payment, 'payment_date'):
+                    payment_date = payment.payment_date
+                elif hasattr(payment, 'created_at'):
+                    payment_date = payment.created_at.date()
+                
+                return payment_date and start <= payment_date <= end if payment_date else False
+            
+            payments = [p for p in payments if is_in_year(p)]
+        elif range_filter == 'month':
+            today = timezone.now().date()
+            start = today.replace(day=1)
+            end = (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            
+            def is_in_month(payment):
+                payment_date = None
+                if hasattr(payment, 'collected_date') and payment.collected_date:
+                    payment_date = payment.collected_date
+                elif hasattr(payment, 'payment_date'):
+                    payment_date = payment.payment_date
+                elif hasattr(payment, 'created_at'):
+                    payment_date = payment.created_at.date()
+                
+                return payment_date and start <= payment_date <= end if payment_date else False
+            
+            payments = [p for p in payments if is_in_month(p)]
+
+        columns = columns_param.split(',') if columns_param else ['date', 'reference', 'description', 'property', 'amount', 'type']
+
+        if export_format == 'csv':
+            return self._export_csv(payments, columns)
+        elif export_format == 'pdf':
+            return self._export_pdf(payments, columns)
+        elif export_format == 'print':
+            return self._export_print(payments, columns)
+        
+        return redirect('client_payment_history')
+
+    def _export_csv(self, payments, columns):
+        """Export payments as CSV"""
+        import csv
+        from django.http import HttpResponse
+        
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="payment_history_{timezone.now().strftime("%Y%m%d_%H%M%S")}.csv"'
+        
+        writer = csv.writer(response)
+        
+        # Write headers
+        headers = []
+        header_map = {
+            'date': 'Date',
+            'reference': 'Reference Number',
+            'description': 'Description',
+            'property': 'Property',
+            'amount': 'Amount (ETB)',
+            'type': 'Payment Type'
+        }
+        
+        for col in columns:
+            if col in header_map:
+                headers.append(header_map[col])
+        writer.writerow(headers)
+        
+        # Write data
+        for payment in payments:
+            row = []
+            for col in columns:
+                if col == 'date':
+                    if hasattr(payment, 'collected_date') and payment.collected_date:
+                        row.append(payment.collected_date.strftime('%Y-%m-%d'))
+                    elif hasattr(payment, 'payment_date'):
+                        row.append(payment.payment_date.strftime('%Y-%m-%d'))
+                    elif hasattr(payment, 'created_at'):
+                        row.append(payment.created_at.strftime('%Y-%m-%d'))
+                    else:
+                        row.append('')
+                elif col == 'reference':
+                    row.append(payment.reference_number if hasattr(payment, 'reference_number') else f'#{payment.id}')
+                elif col == 'description':
+                    if hasattr(payment, 'title') and payment.title:
+                        row.append(payment.title)
+                    elif hasattr(payment, 'description') and payment.description:
+                        row.append(payment.description)
+                    else:
+                        row.append(f'Payment #{payment.id}')
+                elif col == 'property':
+                    if hasattr(payment, 'unit') and payment.unit:
+                        row.append(f"Unit {payment.unit.unit_number} - {payment.unit.project.name}")
+                    elif hasattr(payment, 'project') and payment.project:
+                        row.append(payment.project.name)
+                    else:
+                        row.append('')
+                elif col == 'amount':
+                    if hasattr(payment, 'collected_amount') and payment.collected_amount:
+                        row.append(f"{payment.collected_amount:.2f}")
+                    elif hasattr(payment, 'amount_paid') and payment.amount_paid:
+                        row.append(f"{payment.amount_paid:.2f}")
+                    elif hasattr(payment, 'amount'):
+                        row.append(f"{payment.amount:.2f}")
+                    else:
+                        row.append('0.00')
+                elif col == 'type':
+                    if hasattr(payment, 'get_payment_type_display'):
+                        row.append(payment.get_payment_type_display())
+                    else:
+                        row.append('Payment')
+            writer.writerow(row)
+        
+        # Add summary row
+        writer.writerow([])
+        writer.writerow(['SUMMARY', '', '', '', '', ''])
+        
+        total_amount = sum(self._get_payment_amount(p) for p in payments)
+        writer.writerow(['Total Payments:', len(payments), '', '', f'ETB {total_amount:.2f}', ''])
+        
+        return response
+
+    def _export_pdf(self, payments, columns):
+        """Export payments as PDF"""
+        from django.http import HttpResponse
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import letter, landscape
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import inch
+        from reportlab.pdfgen import canvas
+        import io
+        
+        # Create a file-like buffer to receive PDF data
+        buffer = io.BytesIO()
+        
+        # Create the PDF object, using the buffer as its "file"
+        doc = SimpleDocTemplate(buffer, pagesize=landscape(letter))
+        elements = []
+        
+        # Styles
+        styles = getSampleStyleSheet()
+        title_style = styles['Heading1']
+        normal_style = styles['Normal']
+        
+        # Title
+        title = Paragraph(f"Payment History - {timezone.now().strftime('%B %d, %Y')}", title_style)
+        elements.append(title)
+        elements.append(Spacer(1, 0.25*inch))
+        
+        # Prepare table data
+        header_map = {
+            'date': 'Date',
+            'reference': 'Reference',
+            'description': 'Description',
+            'property': 'Property',
+            'amount': 'Amount (ETB)',
+            'type': 'Type'
+        }
+        
+        # Headers
+        table_data = [[header_map.get(col, col) for col in columns]]
+        
+        # Data rows
+        for payment in payments:
+            row = []
+            for col in columns:
+                if col == 'date':
+                    if hasattr(payment, 'collected_date') and payment.collected_date:
+                        row.append(payment.collected_date.strftime('%Y-%m-%d'))
+                    elif hasattr(payment, 'payment_date'):
+                        row.append(payment.payment_date.strftime('%Y-%m-%d'))
+                    elif hasattr(payment, 'created_at'):
+                        row.append(payment.created_at.strftime('%Y-%m-%d'))
+                    else:
+                        row.append('')
+                elif col == 'reference':
+                    row.append(payment.reference_number if hasattr(payment, 'reference_number') else f'#{payment.id}')
+                elif col == 'description':
+                    if hasattr(payment, 'title') and payment.title:
+                        row.append(payment.title[:50])
+                    elif hasattr(payment, 'description') and payment.description:
+                        row.append(payment.description[:50])
+                    else:
+                        row.append(f'Payment #{payment.id}')
+                elif col == 'property':
+                    if hasattr(payment, 'unit') and payment.unit:
+                        row.append(f"Unit {payment.unit.unit_number}")
+                    elif hasattr(payment, 'project') and payment.project:
+                        row.append(payment.project.name[:30])
+                    else:
+                        row.append('')
+                elif col == 'amount':
+                    amount = 0
+                    if hasattr(payment, 'collected_amount') and payment.collected_amount:
+                        amount = payment.collected_amount
+                    elif hasattr(payment, 'amount_paid') and payment.amount_paid:
+                        amount = payment.amount_paid
+                    elif hasattr(payment, 'amount'):
+                        amount = payment.amount
+                    row.append(f"ETB {amount:,.2f}")
+                elif col == 'type':
+                    if hasattr(payment, 'get_payment_type_display'):
+                        row.append(payment.get_payment_type_display())
+                    else:
+                        row.append('Payment')
+            table_data.append(row)
+        
+        # Add summary row
+        total_amount = sum(self._get_payment_amount(p) for p in payments)
+        table_data.append([])
+        table_data.append(['', '', '', 'TOTAL:', f"ETB {total_amount:,.2f}", ''])
+        table_data.append(['', '', '', 'COUNT:', str(len(payments)), ''])
+        
+        # Create table
+        table = Table(table_data)
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 12),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('BACKGROUND', (0, 1), (-1, -3), colors.beige),
+            ('GRID', (0, 0), (-1, -3), 1, colors.black),
+            ('BACKGROUND', (2, -2), (-1, -1), colors.lightgrey),
+            ('FONTNAME', (2, -2), (-1, -1), 'Helvetica-Bold'),
+        ]))
+        
+        elements.append(table)
+        
+        # Build PDF
+        doc.build(elements)
+        
+        # Get the value of the buffer
+        pdf = buffer.getvalue()
+        buffer.close()
+        
+        # Create response
+        response = HttpResponse(content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="payment_history_{timezone.now().strftime("%Y%m%d_%H%M%S")}.pdf"'
+        response.write(pdf)
+        
+        return response
+
+    def _export_print(self, payments, columns):
+        """Return a print-friendly version"""
+        context = {
+            'payments': payments,
+            'columns': columns,
+            'export_date': timezone.now(),
+            'total_amount': sum(self._get_payment_amount(p) for p in payments),
+        }
+        return render(self.request, 'estate/clients/payment_history_print.html', context)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -3944,6 +4683,13 @@ class ClientPaymentHistoryView(LoginRequiredMixin, PermissionRequiredMixin, List
             payment_type_totals[payment_type]['count'] += 1
             payment_type_totals[payment_type]['total'] += amount
 
+        # Get all units for filter dropdown
+        units = ProjectUnit.objects.filter(
+            Q(client_email=user.email) |
+            Q(client_name__icontains=user.first_name) |
+            Q(client=user)
+        ).select_related('project')
+
         # Convert to list for template
         payment_types = [
             {
@@ -3961,6 +4707,7 @@ class ClientPaymentHistoryView(LoginRequiredMixin, PermissionRequiredMixin, List
             'total_paid': total_paid,
             'payment_count': paid_requests.count(),
             'payment_types': payment_types,
+            'units': units,
             'today': timezone.now().date(),
         })
 
@@ -3977,77 +4724,79 @@ class ClientPaymentScheduleListView(LoginRequiredMixin, PermissionRequiredMixin,
         user = self.request.user
         today = timezone.now().date()
 
-        # Get client's units
+        # Get client's units - Simple direct filtering
         client_units = ProjectUnit.objects.filter(
-            Q(client_email=user.email) |
-            Q(client_name__icontains=user.first_name) |
-            Q(client=user)
+            client=user
         ).select_related('project')
 
-        # Get payment schedules (excluding paid ones)
+        # Get ALL payment schedules (including paid ones) - order by sent status priority first
         payment_schedules = PaymentSchedule.objects.filter(
             client=user,
-            unit__in=client_units,
-            status__in=['pending', 'upcoming', 'due', 'overdue']
-        ).select_related('unit', 'unit__project').order_by('due_date')
+            unit__in=client_units
+        ).select_related('unit', 'unit__project', 'payment_request').order_by(
+            # First order by sent status (sent schedules first)
+            Case(
+                When(payment_request__status='sent', then=Value(0)),
+                When(payment_request__status='paid', then=Value(1)),
+                When(status='paid', then=Value(2)),
+                When(status='completed', then=Value(3)),
+                When(status='overdue', then=Value(4)),
+                default=Value(5),
+                output_field=IntegerField(),
+            ),
+            # Then order by due date
+            'due_date'
+        )
 
         # Get pending payment requests
         pending_requests = ManualPaymentRequest.objects.filter(
-            client=user,
-            status__in=['pending', 'sent', 'overdue']
+            client=user
         ).select_related('unit', 'project').order_by('original_due_date')
 
-        # Calculate totals
-        total_outstanding = Decimal('0')
-        upcoming_total = Decimal('0')
-        overdue_total = Decimal('0')
-
+        # Calculate percentage for each schedule and check payment request status
         for schedule in payment_schedules:
-            if schedule.status == 'overdue':
-                overdue_total += schedule.amount
+            if schedule.unit and schedule.unit.base_price:
+                schedule.percentage = (schedule.amount / schedule.unit.base_price) * 100
             else:
-                upcoming_total += schedule.amount
-            total_outstanding += schedule.amount
+                schedule.percentage = 0
+            
+            # Check if linked payment request is paid
+            if schedule.payment_request and schedule.payment_request.status == 'paid':
+                schedule.actual_status = 'paid'
+            elif schedule.status == 'completed':
+                schedule.actual_status = 'completed'
+            else:
+                schedule.actual_status = schedule.status
 
+        # Calculate percentage for payment requests
         for request in pending_requests:
-            total_outstanding += request.outstanding_amount
-            if request.is_overdue():
-                overdue_total += request.outstanding_amount
+            if request.unit and request.unit.base_price:
+                request.percentage = (request.amount / request.unit.base_price) * 100
             else:
-                upcoming_total += request.outstanding_amount
+                request.percentage = 0
 
-        # Group by due date (this month, next month, later)
-        this_month_end = today.replace(day=28) + timedelta(days=4)
-        this_month_end = this_month_end.replace(day=1) - timedelta(days=1)
-        next_month_end = (this_month_end.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-
-        schedules_by_period = {
-            'overdue': [],
-            'this_month': [],
-            'next_month': [],
-            'later': []
-        }
-
+        # Find current schedule (one with 'sent' payment request or next due)
+        current_schedule = None
+        sent_schedules = []
+        
+        # First check for schedules with sent payment requests
         for schedule in payment_schedules:
-            if schedule.status == 'overdue':
-                schedules_by_period['overdue'].append(schedule)
-            elif schedule.due_date <= this_month_end:
-                schedules_by_period['this_month'].append(schedule)
-            elif schedule.due_date <= next_month_end:
-                schedules_by_period['next_month'].append(schedule)
-            else:
-                schedules_by_period['later'].append(schedule)
+            if schedule.payment_request and schedule.payment_request.status == 'sent':
+                sent_schedules.append(schedule)
+        
+        # If no sent requests, find next due schedule
+        if not sent_schedules:
+            for schedule in payment_schedules:
+                if schedule.status not in ['paid', 'completed']:
+                    current_schedule = schedule
+                    break
 
         context.update({
             'payment_schedules': payment_schedules,
             'pending_requests': pending_requests,
-            'total_outstanding': total_outstanding,
-            'upcoming_total': upcoming_total,
-            'overdue_total': overdue_total,
-            'schedules_by_period': schedules_by_period,
+            'current_schedule': current_schedule,
+            'sent_schedules': sent_schedules,
             'today': today,
-            'this_month_end': this_month_end,
-            'next_month_end': next_month_end,
         })
 
         return context
@@ -4147,11 +4896,9 @@ class ClientUnitsView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
     def get_queryset(self):
         user = self.request.user
-        # Clients can only see their own units
+        # Clients can only see their own units - Simple direct filtering
         queryset = ProjectUnit.objects.filter(
-            Q(client_email=user.email) |
-            Q(client_name__icontains=user.first_name) |
-            Q(client=user)
+            client=user  # Direct client_id filtering
         ).select_related('project', 'unit_type_ref', 'payment_plan').order_by('-created_at')
 
         return queryset
@@ -4162,9 +4909,7 @@ class ClientUnitsView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
         # Get all units for this client (without pagination) - separate query
         all_units = ProjectUnit.objects.filter(
-            Q(client_email=user.email) |
-            Q(client_name__icontains=user.first_name) |
-            Q(client=user)
+            client=user  # Direct client_id filtering
         )
 
         # Calculate financial totals
@@ -4172,9 +4917,9 @@ class ClientUnitsView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         total_paid = Decimal('0')
 
         # Using aggregation for better performance
-        from django.db.models import Sum
+        from django.db.models import Sum, F
         financials = all_units.aggregate(
-            total_investment=Sum('base_price'),
+            total_investment=Sum(F('unit_area_sqft') * F('price_per_spft')),
             total_paid=Sum('total_paid')
         )
 
@@ -4240,51 +4985,43 @@ class ClientUnitDetailView2(LoginRequiredMixin, PermissionRequiredMixin, DetailV
         context = super().get_context_data(**kwargs)
         unit = self.object
 
-        # Calculate unit area in square meters
-        context['unit_area_sqm'] = unit.unit_area_sqm
-
-        # Calculate prices
-        context['price_per_sqft'] = unit.price_per_sqft
-        context['price_per_sqm'] = unit.price_per_sqm
-
-        # Get all media for the unit
-        from django.db.models import Q, Count, Sum, F, Avg
+        # Add all media grouped by type
         context['all_media'] = unit.media.all().order_by('-is_featured', 'sequence')
-
-        # Get featured photos
-        context['featured_photos'] = unit.media.filter(
-            media_type='photo',
-            is_featured=True
-        ).order_by('sequence')
-
-        # Get all photos
         context['photos'] = unit.media.filter(media_type='photo').order_by('-is_featured', 'sequence')
+        context['featured_photos'] = unit.media.filter(media_type='photo', is_featured=True).order_by('sequence')
+        context['floor_plans'] = unit.media.filter(is_floor_plan=True).order_by('sequence')
+        context['videos'] = unit.media.filter(media_type='video').order_by('sequence')
+        context['documents'] = unit.media.filter(media_type='document').order_by('sequence')
+        context['other_media'] = unit.media.filter(media_type='other').order_by('sequence')
 
-        # Get floor plans
-        context['floor_plans'] = unit.media.filter(
-            Q(media_type='floor_plan') | Q(is_floor_plan=True)
-        ).order_by('sequence')
+        # Add amenities
+        context['unit_amenities'] = unit.amenities.filter(is_available=True)
+        context['amenities'] = context['unit_amenities']  # For backward compatibility
 
-        # Get videos
-        context['videos'] = unit.media.filter(media_type='video').order_by('-is_featured', 'sequence')
+        # DIRECT VALUES - No conversion needed
+        # unit_area_sqft field actually stores area in m² (misnamed)
+        # price_per_spft field actually stores price per m² (misnamed)
+        context['unit_area_m2'] = unit.unit_area_sqft  # Direct value - already in m²
+        context['price_per_m2'] = unit.price_per_spft  # Direct value - already in m²
+        
+        # Keep these for backward compatibility
+        context['unit_area_sqm'] = unit.unit_area_sqft
+        context['price_per_sqm'] = unit.price_per_spft
+        context['price_per_sqft'] = unit.price_per_spft
 
-        # Get documents
-        context['documents'] = unit.media.filter(media_type='document').order_by('-is_featured', 'sequence')
-
-        # Get unit amenities
-        context['amenities'] = unit.amenities.all()
-
-        # Get project amenities (from project)
+        # Get project features
         if unit.project.amenities:
             import json
             try:
                 context['project_amenities'] = json.loads(unit.project.amenities)
             except:
-                context['project_amenities'] = [unit.project.amenities]
+                context['project_amenities'] = [a.strip() for a in unit.project.amenities.split(',') if a.strip()]
+        else:
+            context['project_amenities'] = []
 
-        # Count total media
-        context['total_media_count'] = context['all_media'].count()
-        context['featured_media_count'] = context['all_media'].filter(is_featured=True).count()
+        # Get featured media count
+        context['featured_media_count'] = unit.media.filter(is_featured=True).count()
+        context['total_media_count'] = unit.media.count()
 
         # Get payment progress
         if unit.base_price > 0:
@@ -4690,42 +5427,30 @@ class ClientExploreProjectsView(LoginRequiredMixin, PermissionRequiredMixin, Lis
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
-        # Get project types as tuples (code, display_name)
-        context['project_types'] = Project.PROJECT_TYPE_CHOICES
-
-        # Get unique cities for filter
-        context['cities'] = City.objects.filter(
-            projects__is_active=True
-        ).distinct().order_by('name')
-
-        # Add filter values for template
-        context['current_filters'] = {
-            'project_type': self.request.GET.get('project_type', ''),
-            'location': self.request.GET.get('location', ''),
-            'min_price': self.request.GET.get('min_price', ''),
-            'max_price': self.request.GET.get('max_price', ''),
-        }
-
-        # Get statistics for display
-        total_projects = self.get_queryset().count()
-        total_available_units = ProjectUnit.objects.filter(
-            project__in=self.get_queryset(),
-            status='available'
-        ).count()
-
-        context.update({
-            'total_projects': total_projects,
-            'total_available_units': total_available_units,
-        })
-
+        
+        # Annotate projects with available and sold units count
+        from django.db.models import Count, Case, When, IntegerField, F
+        
+        projects = context['projects']
+        
+        # Calculate available and sold units for each project
+        for project in projects:
+            # Get all units for this project
+            total_units = project.units.all()
+            available_units = total_units.filter(status='available').count()
+            sold_units = total_units.filter(status='sold').count()
+            
+            # Add annotations to project object
+            project.available_units = available_units
+            project.sold_units = sold_units
+        
         return context
 
 
 class ClientProjectUnitsView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     """View for clients to see units in a specific project"""
     model = Project
-    template_name = 'estate/clients/project_units.html'
+    template_name = 'estate/clients/project_units_new.html'
     permission_required = 'estate.can_explore_projects'  # Same permission
     context_object_name = 'project'
 
@@ -4748,69 +5473,8 @@ class ClientProjectUnitsView(LoginRequiredMixin, PermissionRequiredMixin, Detail
         context = super().get_context_data(**kwargs)
         project = self.get_object()
 
-        # Get available units for this project
-        units = project.units.filter(
-            status='available'
-        ).select_related('unit_type_ref').order_by('floor_number', 'unit_number')
-
-        # Apply filters if any
-        unit_type = self.request.GET.get('unit_type')
-        min_price = self.request.GET.get('min_price')
-        max_price = self.request.GET.get('max_price')
-        floor = self.request.GET.get('floor')
-
-        if unit_type and unit_type != 'all':
-            units = units.filter(unit_type_ref_id=unit_type)
-
-        if min_price:
-            try:
-                min_price_decimal = Decimal(min_price)
-                units = units.filter(base_price__gte=min_price_decimal)
-            except (ValueError, InvalidOperation):
-                pass
-
-        if max_price:
-            try:
-                max_price_decimal = Decimal(max_price)
-                units = units.filter(base_price__lte=max_price_decimal)
-            except (ValueError, InvalidOperation):
-                pass
-
-        if floor and floor != 'all':
-            units = units.filter(floor_number=floor)
-
-        context['units'] = units
-        context['total_units'] = units.count()
-
-        # Get unique unit types for filter
-        context['unit_types'] = UnitType.objects.filter(
-            units__project=project,
-            units__status='available'
-        ).distinct().order_by('name')
-
-        # Get unique floors for filter
-        context['floors'] = project.units.filter(
-            status='available'
-        ).values_list('floor_number', flat=True).distinct().order_by('floor_number')
-
-        # Get project amenities
-        context['project_amenities'] = project.amenities.split(',') if project.amenities else []
-
-        # Get project photos
-        context['project_photos'] = project.photos.all()[:5]
-
-        # Get project documents
-        context['project_documents'] = project.documents.filter(
-            document_type__in=['plan', 'permit']
-        )[:3]
-
-        # Add current filters
-        context['current_filters'] = {
-            'unit_type': self.request.GET.get('unit_type', ''),
-            'min_price': self.request.GET.get('min_price', ''),
-            'max_price': self.request.GET.get('max_price', ''),
-            'floor': self.request.GET.get('floor', ''),
-        }
+        # Get project photos for gallery
+        context['project_photos'] = project.photos.all()
 
         return context
 
@@ -4819,7 +5483,7 @@ class ClientUnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailVi
     """Detailed view of a unit for clients"""
     model = ProjectUnit
     template_name = 'estate/clients/unit_detail.html'
-    permission_required = 'estate.can_view_unit_details'  # Different permission for details
+    permission_required = 'estate.can_view_unit_details'
     context_object_name = 'unit'
 
     @method_decorator(login_required)
@@ -4841,31 +5505,54 @@ class ClientUnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailVi
         context = super().get_context_data(**kwargs)
         unit = self.get_object()
 
-        # Get all media for the unit
-        context['unit_photos'] = unit.media.filter(
-            media_type='photo'
-        ).order_by('sequence', '-uploaded_at')
-
-        context['floor_plans'] = unit.media.filter(
-            is_floor_plan=True
-        ).order_by('sequence')
-
-        context['unit_videos'] = unit.media.filter(
-            media_type='video'
-        ).order_by('sequence')
+        # Add all media grouped by type
+        context['all_media'] = unit.media.all().order_by('-is_featured', 'sequence')
+        context['unit_photos'] = unit.media.filter(media_type='photo').order_by('-is_featured', 'sequence')
+        context['featured_photos'] = unit.media.filter(media_type='photo', is_featured=True).order_by('sequence')
+        context['floor_plans'] = unit.media.filter(is_floor_plan=True).order_by('sequence')
+        context['unit_videos'] = unit.media.filter(media_type='video').order_by('sequence')
+        context['documents'] = unit.media.filter(media_type='document').order_by('sequence')
+        context['other_media'] = unit.media.filter(media_type='other').order_by('sequence')
 
         # Get unit amenities
-        context['unit_amenities'] = unit.amenities.filter(
-            is_available=True
-        ).order_by('name')
+        context['unit_amenities'] = unit.amenities.filter(is_available=True).order_by('name')
+        # Keep 'amenities' for backward compatibility with template
+        context['amenities'] = context['unit_amenities']
 
-        # Calculate price per square meter
-        if unit.unit_area_sqft:
-            context['price_per_sqm'] = unit.price_per_sqft * Decimal('10.7639')
-            context['unit_area_sqm'] = unit.unit_area_sqft * Decimal('0.092903')
+        # Get project amenities
+        if unit.project.amenities:
+            import json
+            try:
+                # Try to parse as JSON first
+                context['project_amenities'] = json.loads(unit.project.amenities)
+            except (json.JSONDecodeError, TypeError):
+                # Fall back to comma-separated string
+                context['project_amenities'] = [a.strip() for a in unit.project.amenities.split(',') if a.strip()]
         else:
-            context['price_per_sqm'] = Decimal('0')
-            context['unit_area_sqm'] = Decimal('0')
+            context['project_amenities'] = []
+
+        # IMPORTANT: unit_area_sqft field actually stores area in m² (misnamed field)
+        # So we use it directly as the area in m²
+        context['unit_area_m2'] = unit.unit_area_sqft
+        
+        # IMPORTANT: price_per_spft field actually stores price per m² (misnamed field)
+        # Use it directly as price per m²
+        context['price_per_m2'] = unit.price_per_spft
+        
+        # Keep these for backward compatibility but they're the same values
+        context['unit_area_sqm'] = unit.unit_area_sqft
+        context['price_per_sqm'] = unit.price_per_spft
+        context['price_per_sqft'] = unit.price_per_spft
+
+        # Get featured media count
+        context['featured_media_count'] = unit.media.filter(is_featured=True).count()
+        context['total_media_count'] = unit.media.count()
+
+        # Get payment progress (if applicable)
+        if unit.base_price > 0:
+            context['payment_progress'] = (unit.total_paid / unit.base_price) * 100
+        else:
+            context['payment_progress'] = 0
 
         # Get similar units in the same project
         context['similar_units'] = ProjectUnit.objects.filter(
@@ -4873,6 +5560,10 @@ class ClientUnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailVi
             status='available',
             unit_type_ref=unit.unit_type_ref
         ).exclude(id=unit.id)[:4]
+
+        # Add today's date for reference
+        from django.utils import timezone
+        context['today'] = timezone.now().date()
 
         return context
 
@@ -5406,7 +6097,7 @@ def get_units_by_project2(request):
 
             return JsonResponse(units_list, safe=False)
         except Exception as e:
-            print(f"Error loading units: {e}")  # Debug log
+            # print(f"Error loading units: {e}")  # Debug log
             return JsonResponse({'error': str(e)}, status=500)
     return JsonResponse([], safe=False)
 
@@ -5560,7 +6251,7 @@ class SalesTeamDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailVie
             sales_value = ProjectUnit.objects.filter(
                 sales_agent=member,
                 status='sold'
-            ).aggregate(total=Sum('base_price'))['total'] or 0
+            ).aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
 
             context['member_performance'].append({
                 'member': member,
@@ -6045,7 +6736,7 @@ class SalesLeadListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
             if data.get('show_active_only', True):
                 queryset = queryset.filter(is_active=True)
 
-        return queryset.order_by('-id')
+        return queryset.order_by('id')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -6854,9 +7545,9 @@ def update_lead_status(request, pk):
 
         except Exception as e:
             # Log the error for debugging
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error in update_lead_status: {str(e)}")
+            # import logging
+            # logger = logging.getLogger(__name__)
+            # logger.error(f"Error in update_lead_status: {str(e)}")
             
             return JsonResponse({'error': f'Server error: {str(e)}'}, status=500)
 
@@ -6919,7 +7610,7 @@ def followup_reminders(request):
         
         # Get leads assigned to current user or their teams
         user_leads = SalesLead.objects.filter(
-            Q(assigned_to=request.user) | Q(assigned_team__in=request.user.teams.all()),
+            Q(assigned_to=request.user) | Q(assigned_team__in=request.user.sales_teams.all()),
             is_active=True,
             followup_date__gte=today  # Only upcoming follow-ups
         ).select_related('assigned_to').prefetch_related('followups')
@@ -7019,7 +7710,7 @@ class SalesPerformanceDashboard(LoginRequiredMixin, PermissionRequiredMixin, Tem
             sale_date__range=[start_date, end_date]
         )
         stats['total_units_sold'] = units_sold.count()
-        stats['total_sales_value'] = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+        stats['total_sales_value'] = units_sold.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
 
         # Total leads
         leads = SalesLead.objects.filter(created_date__date__range=[start_date, end_date])
@@ -7058,7 +7749,7 @@ class SalesPerformanceDashboard(LoginRequiredMixin, PermissionRequiredMixin, Tem
             )
 
             total_units = units_sold.count()
-            total_value = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+            total_value = units_sold.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
 
             # Leads assigned
             leads_assigned = SalesLead.objects.filter(
@@ -7107,7 +7798,7 @@ class SalesPerformanceDashboard(LoginRequiredMixin, PermissionRequiredMixin, Tem
             )
 
             total_units = team_units.count()
-            total_value = team_units.aggregate(total=Sum('base_price'))['total'] or 0
+            total_value = team_units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
 
             # Team leads
             team_leads = SalesLead.objects.filter(
@@ -7237,7 +7928,7 @@ class IndividualSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         )
 
         performance['total_units'] = units_sold.count()
-        performance['total_value'] = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+        performance['total_value'] = units_sold.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
         performance['average_deal_size'] = performance['total_value'] / performance['total_units'] if performance[
                                                                                                           'total_units'] > 0 else 0
 
@@ -7265,7 +7956,7 @@ class IndividualSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, Tem
             'project__name'
         ).annotate(
             count=Count('id'),
-            value=Sum('base_price')
+            value=Sum(F('unit_area_sqft') * F('price_per_spft'))
         ).order_by('-count')
 
         return performance
@@ -7340,7 +8031,7 @@ class IndividualSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, Tem
             'month'
         ).annotate(
             units_sold=Count('id'),
-            sales_value=Sum('base_price')
+            sales_value=Sum(F('unit_area_sqft') * F('price_per_spft'))
         ).order_by('month')
 
         return timeline
@@ -7494,7 +8185,7 @@ class TeamSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
         )
 
         performance['total_units'] = units_sold.count()
-        performance['total_value'] = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+        performance['total_value'] = units_sold.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
         performance['average_deal_size'] = performance['total_value'] / performance['total_units'] if performance[
                                                                                                           'total_units'] > 0 else 0
 
@@ -7548,7 +8239,7 @@ class TeamSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
             )
 
             total_units = units_sold.count()
-            total_value = units_sold.aggregate(total=Sum('base_price'))['total'] or 0
+            total_value = units_sold.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
 
             # Lead metrics
             leads = SalesLead.objects.filter(
@@ -7682,8 +8373,8 @@ class TeamSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
             'project__code'
         ).annotate(
             units_sold=Count('id'),
-            sales_value=Sum('base_price'),
-            avg_deal_size=Avg('base_price')
+            sales_value=Sum(F('unit_area_sqft') * F('price_per_spft')),
+            avg_deal_size=Avg(F('unit_area_sqft') * F('price_per_spft'))
         ).order_by('-sales_value')
 
         return project_performance
@@ -8018,7 +8709,7 @@ class SalesPerformanceAPIView(LoginRequiredMixin, PermissionRequiredMixin, View)
             'month'
         ).annotate(
             units=Count('id'),
-            value=Sum('base_price')
+            value=Sum(F('unit_area_sqft') * F('price_per_spft'))
         ).order_by('month')
 
         data['monthly_sales'] = {
@@ -8034,7 +8725,7 @@ class SalesPerformanceAPIView(LoginRequiredMixin, PermissionRequiredMixin, View)
         ).values(
             'project__name'
         ).annotate(
-            value=Sum('base_price')
+            value=Sum(F('unit_area_sqft') * F('price_per_spft'))
         ).order_by('-value')[:10]
 
         data['project_sales'] = {
@@ -8074,7 +8765,7 @@ class SalesPerformanceAPIView(LoginRequiredMixin, PermissionRequiredMixin, View)
             'week'
         ).annotate(
             units=Count('id'),
-            value=Sum('base_price')
+            value=Sum(F('unit_area_sqft') * F('price_per_spft'))
         ).order_by('week')
 
         data['weekly_performance'] = {
@@ -8119,7 +8810,7 @@ class SalesPerformanceAPIView(LoginRequiredMixin, PermissionRequiredMixin, View)
                 sales_agent=member,
                 status='sold',
                 sale_date__range=[start_date, end_date]
-            ).aggregate(total=Sum('base_price'))['total'] or 0
+            ).aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total'] or 0
 
             member_performance.append({
                 'name': member.get_full_name(),
@@ -8241,7 +8932,7 @@ class FinancialSalesReportView(LoginRequiredMixin, PermissionRequiredMixin, Temp
 
         # Calculate financial metrics
         total_sales = sold_units.aggregate(
-            total=Sum('base_price'),
+            total=Sum(F('unit_area_sqft') * F('price_per_spft')),
             paid=Sum('total_paid'),
             outstanding=Sum('balance_due')
         )
@@ -8393,7 +9084,7 @@ class ExportFinancialSalesReportView(LoginRequiredMixin, PermissionRequiredMixin
         # Write summary
         writer.writerow([])
         writer.writerow(['SUMMARY'])
-        total_sales = sold_units.aggregate(total=Sum('base_price'), paid=Sum('total_paid'))
+        total_sales = sold_units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')), paid=Sum('total_paid'))
         writer.writerow(['Total Sales Value:', f"{total_sales['total'] or 0:.2f}"])
         writer.writerow(['Total Amount Paid:', f"{total_sales['paid'] or 0:.2f}"])
         writer.writerow(['Total Outstanding:', f"{(total_sales['total'] or 0) - (total_sales['paid'] or 0):.2f}"])
@@ -8433,7 +9124,7 @@ class ExportFinancialSalesReportView(LoginRequiredMixin, PermissionRequiredMixin
 
         # Calculate totals
         totals = sold_units.aggregate(
-            total_sales=Sum('base_price'),
+            total_sales=Sum(F('unit_area_sqft') * F('price_per_spft')),
             total_paid=Sum('total_paid'),
             total_outstanding=Sum('balance_due')
         )
@@ -8617,7 +9308,7 @@ class SalesReportAPIView(LoginRequiredMixin, PermissionRequiredMixin, View):
             date=TruncDate('sale_date')
         ).values('date').annotate(
             units=Count('id'),
-            revenue=Sum('base_price'),
+            revenue=Sum(F('unit_area_sqft') * F('price_per_spft')),
             collections=Sum('total_paid')
         ).order_by('date')
 
@@ -8652,7 +9343,7 @@ class SalesReportAPIView(LoginRequiredMixin, PermissionRequiredMixin, View):
             sale_date__range=[start_date, end_date]
         ).values('project__name').annotate(
             units=Count('id'),
-            revenue=Sum('base_price'),
+            revenue=Sum(F('unit_area_sqft') * F('price_per_spft')),
             collections=Sum('total_paid'),
             outstanding=Sum('balance_due')
         ).order_by('-revenue')[:10]
@@ -8676,7 +9367,7 @@ class SalesReportAPIView(LoginRequiredMixin, PermissionRequiredMixin, View):
         ).annotate(
             month=TruncMonth('sale_date')
         ).values('month').annotate(
-            revenue=Sum('base_price'),
+            revenue=Sum(F('unit_area_sqft') * F('price_per_spft')),
             collections=Sum('total_paid')
         ).order_by('month')
 
@@ -8700,7 +9391,7 @@ class InventoryReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
         unit_type_id = self.request.GET.get('unit_type')
         floor_number = self.request.GET.get('floor_number')
         status = self.request.GET.get('status')
-        block_number = self.request.GET.get('block_number')
+        client_name = self.request.GET.get('client_name')  # Add client name filter
 
         # Build filter query
         filters = Q()
@@ -8711,14 +9402,24 @@ class InventoryReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
         if unit_type_id:
             filters &= Q(unit_type_ref_id=unit_type_id)
 
-        if floor_number:
-            filters &= Q(floor_number=floor_number)
+        if floor_number and floor_number.strip():  # Only filter if floor_number is not empty
+            try:
+                floor_int = int(floor_number)
+                filters &= Q(floor_number=floor_int)
+            except ValueError:
+                pass  # Skip invalid floor numbers
 
         if status:
             filters &= Q(status=status)
 
-        if block_number:
-            filters &= Q(block_number__icontains=block_number)
+        # Add client name filtering
+        if client_name:
+            filters &= Q(
+                Q(client__first_name__icontains=client_name) |
+                Q(client__last_name__icontains=client_name) |
+                Q(client_email__icontains=client_name) |
+                Q(client_name__icontains=client_name)
+            )
 
         # Get all units with filters
         units = ProjectUnit.objects.filter(filters).select_related(
@@ -8731,15 +9432,19 @@ class InventoryReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
         sold_units = units.filter(status='sold').count()
         reserved_units = units.filter(status='reserved').count()
 
-        # Get unique floor numbers for filter dropdown
-        floor_numbers = ProjectUnit.objects.filter(
-            project_id=project_id if project_id else None
-        ).values_list('floor_number', flat=True).distinct().order_by('floor_number')
-
-        # Get unique block numbers for filter dropdown
-        block_numbers = ProjectUnit.objects.filter(
-            project_id=project_id if project_id else None
-        ).exclude(block_number='').values_list('block_number', flat=True).distinct().order_by('block_number')
+        # Get unique floor numbers for filter dropdown - Show ALL floors from ALL projects
+        floor_numbers_query = ProjectUnit.objects.all()
+        
+        # Apply project filter if specified
+        if project_id:
+            floor_numbers_query = floor_numbers_query.filter(project_id=project_id)
+            
+        # Get floor numbers safely - avoid empty string issues
+        floor_numbers = list(floor_numbers_query
+            .filter(floor_number__isnull=False)
+            .values_list('floor_number', flat=True)
+            .distinct()
+            .order_by('floor_number'))
 
         # Get all projects for filter dropdown
         context['all_projects'] = Project.objects.filter(
@@ -8758,12 +9463,11 @@ class InventoryReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
         context['sold_units'] = sold_units
         context['reserved_units'] = reserved_units
         context['floor_numbers'] = floor_numbers
-        context['block_numbers'] = block_numbers
         context['selected_project'] = project_id
         context['selected_unit_type'] = unit_type_id
         context['selected_floor'] = floor_number
         context['selected_status'] = status
-        context['selected_block'] = block_number
+        context['selected_client_name'] = client_name  # Add selected client name to context
 
         # Status options for filter
         context['status_options'] = [
@@ -8969,7 +9673,6 @@ class UserProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMess
 from decimal import Decimal, InvalidOperation
 from datetime import datetime
 
-
 class BulkTaskCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     template_name = 'estate/tasks/task_bulk_create.html'
     permission_required = 'estate.add_projecttask'
@@ -8977,10 +9680,27 @@ class BulkTaskCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVi
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['projects'] = Project.objects.filter(is_active=True).order_by('name')
-        # Only show staff users (exclude clients)
+        
+        # Only show staff users (exclude clients and sales people)
         context['users'] = CustomUser.objects.filter(
-            is_active=True, is_client=False
+            is_active=True, 
+            is_client=False,
+            is_sales=False,
+            is_salesagent=False
         ).order_by('first_name', 'last_name')
+        
+        # Add working hours choices for display in template
+        context['hours_per_day_choices'] = [
+            (8, '8 Hours (Standard)'),
+            (12, '12 Hours (Extended)'),
+            (24, '24 Hours (Round-the-clock)')
+        ]
+        
+        context['working_days_choices'] = [
+            ('6_day', '6 Days/Week (Excluding Sunday)'),
+            ('7_day', '7 Days/Week (Full Week)')
+        ]
+        
         return context
 
     def post(self, request, *args, **kwargs):
@@ -9006,48 +9726,35 @@ class BulkTaskCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVi
             description = request.POST.get(f'{prefix}description', '').strip()
             start_date = request.POST.get(f'{prefix}start_date')
             expected_completion_date = request.POST.get(f'{prefix}expected_completion_date')
+            hours_per_day = request.POST.get(f'{prefix}hours_per_day', 8)
+            working_days_schedule = request.POST.get(f'{prefix}working_days_schedule', '6_day')
             priority = request.POST.get(f'{prefix}priority', 'medium')
             status = request.POST.get(f'{prefix}status', 'not_started')
             assigned_to_id = request.POST.get(f'{prefix}assigned_to') or None
 
-            # Calculate planned_man_hours automatically from dates
-            planned_man_hours = Decimal('0')
-            if start_date and expected_completion_date:
-                try:
-                    start = datetime.strptime(start_date, '%Y-%m-%d').date()
-                    end = datetime.strptime(expected_completion_date, '%Y-%m-%d').date()
-                    if end >= start:
-                        days_diff = (end - start).days + 1  # Include both start and end dates
-                        planned_man_hours = Decimal(str(days_diff * 8))  # 8 hours per day
-                    else:
-                        errors.append(f'Task {i + 1}: Expected completion date cannot be before start date.')
-                        continue
-                except ValueError:
-                    errors.append(f'Task {i + 1}: Invalid date format.')
-                    continue
-
-            try:
-                allocated_budget = Decimal(request.POST.get(f'{prefix}allocated_budget', '0') or '0')
-            except (InvalidOperation, ValueError):
-                allocated_budget = Decimal('0')
-
+            # Let the model calculate planned_man_hours using the new flexible settings
             if not name or not start_date or not expected_completion_date:
                 errors.append(f'Task {i + 1}: Name, Start Date, and Expected Completion Date are required.')
                 continue
 
             try:
+                # Create task instance first (not saved yet)
                 task = ProjectTask(
                     project=project,
                     name=name,
                     description=description,
-                    start_date=start_date,  # Use the string directly, let the model handle conversion
-                    expected_completion_date=expected_completion_date,  # Use the string directly
-                    planned_man_hours=planned_man_hours,  # Set the calculated value to override model calculation
-                    allocated_budget=allocated_budget,
+                    start_date=start_date,
+                    expected_completion_date=expected_completion_date,
+                    hours_per_day=int(hours_per_day) if hours_per_day else 8,
+                    working_days_schedule=working_days_schedule,
+                    allocated_budget=Decimal(request.POST.get(f'{prefix}allocated_budget', '0') or '0'),
                     priority=priority,
                     status=status,
                     created_by=request.user,
                 )
+
+                # The planned_man_hours will be automatically calculated in the model's save method
+                # using the new hours_per_day and working_days_schedule fields
 
                 if assigned_to_id:
                     task.assigned_to_id = int(assigned_to_id)
@@ -9082,7 +9789,8 @@ class StaffListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     def get_queryset(self):
         queryset = CustomUser.objects.filter(
             is_active=True,
-            is_client=False
+            is_client=False,
+            is_salesagent=False
         ).select_related('position')
 
         search = self.request.GET.get('search')
@@ -9156,36 +9864,70 @@ class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         week_ago = today - timedelta(days=7)
         month_ago = today - timedelta(days=30)
         user = self.request.user
+        
+        # DEBUG: Print user info
+        # print(f"DEBUG: ProjectStaff User = {user.username}, ID = {user.id}")
+        # print(f"DEBUG: User is_superuser = {user.is_superuser}")
+        # print(f"DEBUG: User groups = {[group.name for group in user.groups.all()]}")
+        
+        # Check if user should see all data (superuser, supervisor, or manager)
+        can_view_all_data = (
+            user.is_superuser or 
+            user.groups.filter(name__in=['Supervisor', 'Manager']).exists()
+        )
+        
+        # print(f"DEBUG: Can view all project data = {can_view_all_data}")
 
-        # Get all tasks assigned to the logged-in user
-        user_tasks_queryset = ProjectTask.objects.filter(
-            assigned_to=user
-        ).select_related('project').order_by('-created_at')
+        # Get tasks and projects based on user permissions
+        if can_view_all_data:
+            # Show all tasks for superusers, supervisors, and managers
+            user_tasks_queryset = ProjectTask.objects.select_related('project').order_by('-created_at')
+            
+            # Get all active projects
+            user_projects = Project.objects.filter(
+                is_active=True
+            ).distinct().select_related('country', 'city')
+            
+            # Get all units from all projects
+            user_project_units = ProjectUnit.objects.select_related('project', 'client')
+            
+            # print(f"DEBUG: Showing ALL tasks - Count: {user_tasks_queryset.count()}")
+            # print(f"DEBUG: Showing ALL projects - Count: {user_projects.count()}")
+            # print(f"DEBUG: Showing ALL units - Count: {user_project_units.count()}")
+        else:
+            # Show only assigned tasks/projects for regular users
+            user_tasks_queryset = ProjectTask.objects.filter(
+                assigned_to=user
+            ).select_related('project').order_by('-created_at')
 
-        # Get projects that the user has tasks assigned to
-        user_projects = Project.objects.filter(
-            tasks__assigned_to=user,
-            is_active=True
-        ).distinct().select_related('country', 'city')
+            # Get projects that the user has tasks assigned to
+            user_projects = Project.objects.filter(
+                tasks__assigned_to=user,
+                is_active=True
+            ).distinct().select_related('country', 'city')
 
-        # Get units from user's projects
-        user_project_units = ProjectUnit.objects.filter(
-            project__in=user_projects
-        ).select_related('project', 'client')
+            # Get units from user's projects
+            user_project_units = ProjectUnit.objects.filter(
+                project__in=user_projects
+            ).select_related('project', 'client')
+            
+            # print(f"DEBUG: Showing assigned tasks only - Count: {user_tasks_queryset.count()}")
+            # print(f"DEBUG: Showing user's projects only - Count: {user_projects.count()}")
+            # print(f"DEBUG: Showing units from user's projects only - Count: {user_project_units.count()}")
 
-        # 1. PROJECT STATISTICS (filtered for user's projects)
+        # 1. PROJECT STATISTICS (all projects or user's projects based on permissions)
         context['total_projects'] = user_projects.count()
         context['active_projects'] = user_projects.filter(status='active').count()
         context['completed_projects'] = user_projects.filter(status='completed').count()
 
-        # 2. UNIT STATISTICS (filtered for user's projects)
+        # 2. UNIT STATISTICS (all units or user's project units based on permissions)
         context['total_units'] = user_project_units.count()
         context['sold_units'] = user_project_units.filter(status='sold').count()
         context['available_units'] = user_project_units.filter(status='available').count()
         context['reserved_units'] = user_project_units.filter(status='reserved').count()
         context['under_construction_units'] = user_project_units.filter(status='under_construction').count()
 
-        # Unit status for chart (user's projects only)
+        # Unit status for chart (all units or user's project units based on permissions)
         unit_status_distribution = user_project_units.values('status').annotate(
             count=Count('id')
         ).order_by('-count')
@@ -9201,7 +9943,7 @@ class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         context['unit_status_labels'] = unit_status_labels
         context['unit_status_data'] = unit_status_data
 
-        # 3. TASK STATISTICS (user's tasks only)
+        # 3. TASK STATISTICS (all tasks or user's tasks based on permissions)
         context['active_tasks'] = user_tasks_queryset.filter(status='in_progress').count()
         context['completed_tasks'] = user_tasks_queryset.filter(status='completed').count()
         context['in_progress_tasks'] = user_tasks_queryset.filter(status='in_progress').count()
@@ -9210,13 +9952,13 @@ class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, Tem
             status__in=['not_started', 'in_progress']
         ).count()
 
-        # 4. RECENT PROJECTS (user's projects only)
+        # 4. RECENT PROJECTS (all projects or user's projects based on permissions)
         context['recent_projects'] = user_projects.annotate(
             units_sold_count=Count('units', filter=Q(units__status='sold')),
             total_units_count=Count('units')
         ).order_by('-created_at')[:5]
 
-        # 5. MY ASSIGNED TASKS (user's tasks only - not completed only)
+        # 5. TASKS SUMMARY (all tasks or user's tasks based on permissions)
         # Get counts before slicing
         context['my_tasks_count'] = user_tasks_queryset.count()
         context['my_completed_tasks'] = user_tasks_queryset.filter(status='completed').count()
@@ -9226,10 +9968,10 @@ class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         not_completed_tasks = user_tasks_queryset.exclude(status='completed').order_by('-start_date')[:5]
         context['my_tasks'] = not_completed_tasks
 
-        # 6. UNITS RECENTLY UPDATED (user's projects only)
+        # 6. UNITS RECENTLY UPDATED (all units or user's project units based on permissions)
         context['recent_units'] = user_project_units.order_by('-updated_at')[:10]
 
-        # 7. UPCOMING DEADLINES (user's tasks only)
+        # 7. UPCOMING DEADLINES (all tasks or user's tasks based on permissions)
         upcoming_deadlines = user_tasks_queryset.filter(
             expected_completion_date__range=[today, today + timedelta(days=7)],
             status__in=['not_started', 'in_progress']
@@ -9249,7 +9991,7 @@ class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         context['upcoming_deadlines'] = upcoming_deadlines
         context['upcoming_deadlines_count'] = upcoming_deadlines.count()
 
-        # 8. OVERDUE TASKS (user's tasks only)
+        # 8. OVERDUE TASKS (all tasks or user's tasks based on permissions)
         overdue_tasks = user_tasks_queryset.filter(
             expected_completion_date__lt=today,
             status__in=['not_started', 'in_progress']
@@ -9267,7 +10009,7 @@ class ProjectStaffDashboardView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         context['overdue_tasks'] = overdue_tasks
         context['overdue_tasks_count'] = overdue_tasks.count()
 
-        # 9. OVER BUDGET TASKS (user's tasks only)
+        # 9. OVER BUDGET TASKS (all tasks or user's tasks based on permissions)
         over_budget_tasks = user_tasks_queryset.filter(
             allocated_budget__lt=F('completed_hours') * 50,  # Assuming 50 ETB per hour as standard rate
             status__in=['in_progress', 'completed']
@@ -9293,14 +10035,36 @@ class SalesDashboardView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         
+        # DEBUG: Print user info
+        # print(f"DEBUG: User = {user.username}, ID = {user.id}")
+        # print(f"DEBUG: User is_superuser = {user.is_superuser}")
+        # print(f"DEBUG: User groups = {[group.name for group in user.groups.all()]}")
+        
         # Get current date
         today = timezone.now().date()
         
-        # 1. LEADS STATISTICS (user's leads only)
-        user_leads = SalesLead.objects.filter(
-            assigned_to=user,
-            is_active=True
-        ).select_related('interested_in', 'interested_unit_type', 'converted_unit')
+        # Check if user should see all leads (superuser, supervisor, or manager)
+        can_view_all_leads = (
+            user.is_superuser or 
+            user.groups.filter(name__in=['Supervisor', 'Manager']).exists()
+        )
+        
+        # print(f"DEBUG: Can view all leads = {can_view_all_leads}")
+        
+        # 1. LEAD STATISTICS
+        if can_view_all_leads:
+            # Show all leads for superusers, supervisors, and managers
+            user_leads = SalesLead.objects.filter(
+                is_active=True
+            ).select_related('interested_in', 'interested_unit_type', 'converted_unit')
+            # print(f"DEBUG: Showing ALL leads - Count: {user_leads.count()}")
+        else:
+            # Show only assigned leads for regular sales users
+            user_leads = SalesLead.objects.filter(
+                assigned_to=user,
+                is_active=True
+            ).select_related('interested_in', 'interested_unit_type', 'converted_unit')
+            # print(f"DEBUG: Showing assigned leads only - Count: {user_leads.count()}")
         
         # Lead counts by status
         context['total_leads'] = user_leads.count()
@@ -9311,6 +10075,9 @@ class SalesDashboardView(LoginRequiredMixin, TemplateView):
         context['negotiation_leads'] = user_leads.filter(status='negotiation').count()
         context['won_leads'] = user_leads.filter(status='won').count()
         context['lost_leads'] = user_leads.filter(status='lost').count()
+        
+        # DEBUG: Print status counts
+        # print(f"DEBUG: Status counts - New: {context['new_leads']}, Contacted: {context['contacted_leads']}, Qualified: {context['qualified_leads']}")
         
         # Lead counts by priority
         context['high_priority_leads'] = user_leads.filter(priority='high').count()
@@ -9324,10 +10091,17 @@ class SalesDashboardView(LoginRequiredMixin, TemplateView):
             converted_to_client__isnull=False
         ).aggregate(total=Sum('conversion_value'))['total'] or 0
         
-        # 2. FOLLOW-UP STATISTICS (user's follow-ups only)
-        user_followups = LeadFollowUp.objects.filter(
-            lead__assigned_to=user
-        ).select_related('lead')
+        # 2. FOLLOW-UP STATISTICS
+        if can_view_all_leads:
+            # Show all follow-ups for superusers, supervisors, and managers
+            user_followups = LeadFollowUp.objects.all().select_related('lead')
+            # print(f"DEBUG: Showing ALL follow-ups - Count: {user_followups.count()}")
+        else:
+            # Show only user's follow-ups for regular sales users
+            user_followups = LeadFollowUp.objects.filter(
+                lead__assigned_to=user
+            ).select_related('lead')
+            # print(f"DEBUG: Showing assigned follow-ups only - Count: {user_followups.count()}")
         
         context['total_followups'] = user_followups.count()
         context['followups_today'] = user_followups.filter(followup_date__date=today).count()
@@ -9698,3 +10472,263 @@ class FinanceDashboardView(LoginRequiredMixin, TemplateView):
         context['project_financial_summary'] = project_financial_summary
         
         return context
+
+
+class ProjectProgressView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    """View for project progress with gallery, progress bars, and completed tasks"""
+    model = ProjectTask
+    template_name = 'estate/clients/project_progress.html'
+    context_object_name = 'tasks'
+    paginate_by = 20
+    permission_required = 'estate.can_view_own_units'
+    
+    def dispatch(self, request, *args, **kwargs):
+        # Additional check to ensure user is a client
+        if not request.user.is_client:
+            messages.error(request, 'This page is for clients only.')
+            return redirect('client_dashboard')
+        return super().dispatch(request, *args, **kwargs)
+    
+    def get_queryset(self):
+        """Get tasks for the specific project"""
+        project_pk = self.kwargs.get('pk')
+        self.project = get_object_or_404(Project, pk=project_pk)
+        
+        # Check if client has any units in this project
+        user = self.request.user
+        has_access = ProjectUnit.objects.filter(
+            Q(project=self.project) & 
+            (Q(client_email=user.email) | 
+             Q(client_name__icontains=user.first_name) | 
+             Q(client=user))
+        ).exists()
+        
+        if not has_access:
+            messages.error(self.request, 'You do not have access to this project.')
+            return ProjectTask.objects.none()
+        
+        # Get tasks for this project, ordered by priority and start date
+        queryset = ProjectTask.objects.filter(
+            project=self.project
+        ).select_related(
+            'task_template', 'assigned_to', 'created_by', 'payment_trigger'
+        ).order_by('-is_completed', 'priority', 'start_date')
+        
+        return queryset
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        project = self.project
+        
+        # Basic project info
+        context['project'] = project
+        
+        # Project photos for gallery
+        context['photos'] = ProjectPhoto.objects.filter(
+            project=project
+        ).order_by('-uploaded_at')
+        
+        # Get overall progress from project
+        context['overall_progress'] = float(project.overall_progress or 0)
+        
+        # Get tasks for statistics (using the queryset)
+        tasks_queryset = self.get_queryset()
+        
+        # Task statistics
+        total_tasks = tasks_queryset.count()
+        completed_tasks = tasks_queryset.filter(is_completed=True).count()
+        in_progress_tasks = tasks_queryset.filter(status='in_progress').count()
+        on_hold_tasks = tasks_queryset.filter(status='on_hold').count()
+        not_started_tasks = tasks_queryset.filter(status='not_started').count()
+        
+        # Calculate completion percentage
+        completion_percentage = 0
+        if total_tasks > 0:
+            completion_percentage = (completed_tasks / total_tasks) * 100
+        
+        context.update({
+            'total_tasks': total_tasks,
+            'completed_tasks': completed_tasks,
+            'in_progress_tasks': in_progress_tasks,
+            'on_hold_tasks': on_hold_tasks,
+            'not_started_tasks': not_started_tasks,
+            'completion_percentage': completion_percentage,
+        })
+        
+        # Task breakdown by priority
+        priority_stats = {}
+        for priority in ['critical', 'high', 'medium', 'low']:
+            count = tasks_queryset.filter(priority=priority).count()
+            priority_stats[priority] = count
+        
+        context['priority_stats'] = priority_stats
+        
+        # Budget information
+        total_budget = Decimal(str(project.total_budget or 0))
+        spent_budget = Decimal(str(project.spent_budget or 0))
+        allocated_budget = Decimal(str(project.allocated_budget or 0))
+        
+        # Calculate budget utilization
+        budget_utilization = 0
+        if total_budget > 0:
+            budget_utilization = (spent_budget / total_budget * 100)
+        
+        context.update({
+            'total_budget': total_budget,
+            'spent_budget': spent_budget,
+            'allocated_budget': allocated_budget,
+            'budget_utilization': budget_utilization,
+            'remaining_budget': total_budget - spent_budget,
+        })
+        
+        # Get completed tasks for display (already in context['tasks'])
+        
+        return context
+
+
+# Sales Agent Management Views
+class SalesAgentRegistrationView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    """View for registering new sales agents"""
+    model = CustomUser
+    form_class = SalesAgentRegistrationForm
+    template_name = 'estate/users/sales_agent_form.html'
+    success_url = reverse_lazy('sales_agent_list')
+    permission_required = 'auth.add_user'
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # Add sales agent to sales group if it exists
+        try:
+            from django.contrib.auth.models import Group
+            sales_group = Group.objects.get(name='Sales Agents')
+            form.instance.groups.add(sales_group)
+            messages.success(self.request, f'Sales agent {form.instance.get_full_name()} has been registered successfully!')
+        except Group.DoesNotExist:
+            messages.warning(self.request, 'Sales agent created but no "Sales Agents" group found. Please create the group and assign permissions.')
+        except Exception as e:
+            messages.warning(self.request, f'Sales agent created but group assignment failed: {str(e)}')
+        
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = 'Register Sales Agent'
+        context['subtitle'] = 'Create a new sales agent account'
+        return context
+
+
+class SalesAgentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    """View for listing all sales agents"""
+    model = CustomUser
+    template_name = 'estate/users/sales_agent_list.html'
+    context_object_name = 'sales_agents'
+    permission_required = 'auth.view_user'
+    paginate_by = 20
+
+    def get_queryset(self):
+        return CustomUser.objects.filter(is_salesagent=True).order_by('-date_joined')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = 'Sales Agents'
+        context['subtitle'] = 'Manage sales agents'
+        context['total_agents'] = self.get_queryset().count()
+        return context
+
+
+class SalesAgentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    """View for viewing sales agent details"""
+    model = CustomUser
+    template_name = 'estate/users/sales_agent_detail.html'
+    context_object_name = 'agent'
+    permission_required = 'auth.view_user'
+
+    def get_queryset(self):
+        return CustomUser.objects.filter(is_salesagent=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        agent = self.get_object()
+        
+        # Get agent's commission records
+        from estate.models import CommissionRecord
+        agent_commissions = CommissionRecord.objects.filter(agent=agent).order_by('-created_at')
+        
+        # Calculate commission statistics
+        total_commission = agent_commissions.aggregate(
+            total=Sum('net_commission'))['total'] or Decimal('0')
+        total_calculated = agent_commissions.aggregate(
+            total=Sum('calculated_commission'))['total'] or Decimal('0')
+        total_withholding = agent_commissions.aggregate(
+            total=Sum('withholding_tax_amount'))['total'] or Decimal('0')
+        
+        # Status breakdown
+        fully_collected = agent_commissions.filter(status='fully_collected').count()
+        partially_collected = agent_commissions.filter(status='partially_collected').count()
+        pending_collection = agent_commissions.filter(status='pending_collection').count()
+        
+        # Average commission per deal
+        avg_commission = agent_commissions.aggregate(
+            avg=Sum('net_commission'))['avg'] or Decimal('0')
+        
+        context['title'] = f'Sales Agent - {agent.get_full_name()}'
+        context['subtitle'] = 'Agent details and commission history'
+        context['agent_commissions'] = agent_commissions
+        context['total_commission'] = total_commission
+        context['total_calculated'] = total_calculated
+        context['total_withholding'] = total_withholding
+        context['commission_count'] = agent_commissions.count()
+        context['fully_collected_count'] = fully_collected
+        context['partially_collected_count'] = partially_collected
+        context['pending_collection_count'] = pending_collection
+        context['avg_commission'] = avg_commission
+        return context
+
+
+class SalesAgentUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    """View for updating sales agent information"""
+    model = CustomUser
+    form_class = SalesAgentRegistrationForm
+    template_name = 'estate/users/sales_agent_form.html'
+    success_url = reverse_lazy('sales_agent_list')
+    permission_required = 'auth.change_user'
+
+    def get_queryset(self):
+        return CustomUser.objects.filter(is_salesagent=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = 'Update Sales Agent'
+        context['subtitle'] = 'Edit sales agent information'
+        context['is_edit'] = True
+        return context
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        # For editing, we don't need to set password as required
+        kwargs['initial'] = {
+            'username': self.object.username,
+            'email': self.object.email,
+            'first_name': self.object.first_name,
+            'last_name': self.object.last_name,
+            'gender': getattr(self.object, 'gender', ''),
+            'contact': getattr(self.object, 'contact', ''),
+            'company_name': getattr(self.object, 'company_name', ''),
+            'company_website': getattr(self.object, 'company_website', ''),
+            'city': getattr(self.object, 'city', ''),
+            'state': getattr(self.object, 'state', ''),
+            'country': getattr(self.object, 'country', ''),
+        }
+        return kwargs
+
+    def form_valid(self, form):
+        # Don't update password if it's not provided
+        if form.cleaned_data.get('password1') and form.cleaned_data.get('password2'):
+            form.instance.set_password(form.cleaned_data['password1'])
+        else:
+            # Keep existing password
+            form.instance.password = self.object.password
+        
+        response = super().form_valid(form)
+        messages.success(self.request, f'Sales agent {form.instance.get_full_name()} has been updated successfully!')
+        return response

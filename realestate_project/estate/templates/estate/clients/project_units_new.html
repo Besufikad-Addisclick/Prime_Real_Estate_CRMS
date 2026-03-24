@@ -1,0 +1,2058 @@
+<!-- estate/clients/project_units_new.html -->
+{% extends 'estate/base.html' %}
+{% load custom_filters %}
+{% load humanize %}
+
+{% block title %}{{ project.name }} - Project Details{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_explore_projects' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+    {% if project.video_url %}
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="modal" data-bs-target="#videoModal">
+        <i class="fas fa-play me-1"></i> Watch Video
+    </button>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS for Map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+    /* Golden Brand Theme - Exactly matching explore_projects.html */
+    :root {
+        --gold-primary: #ffd700;           /* Bright Gold from explore_projects */
+        --gold-secondary: #B8860B;     /* Rich Brown */
+        --gold-light: #FFD700;           /* Light Gold */
+        --gold-dark: #996515;            /* Dark Gold */
+        --gold-gradient: linear-gradient(45deg, #ffd700, #ffed4e);  /* Golden gradient from explore_projects */
+        --gold-subtle: linear-gradient(135deg, #FFF8DC 0%, #FAF3E0 100%);
+        --light-bg: #f8f9fa;             /* Light background from explore_projects */
+        --card-bg: #ffffff;              /* White card background */
+        --card-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);  /* Card shadow from explore_projects */
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);  /* Hover shadow from explore_projects */
+    }
+
+    body {
+        background: var(--light-bg);
+        min-height: 100vh;
+    }
+
+    /* Full Page Container */
+    .project-detail-full {
+        background: var(--light-bg);
+        min-height: calc(100vh - 160px);
+        padding: 1.5rem 2rem;
+    }
+
+    .container-fluid-custom {
+        max-width: 1600px;
+        margin: 0 auto;
+    }
+
+    /* Golden Header Card */
+    .project-header-golden {
+        background: var(--card-bg);
+        border-radius: 20px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        margin-bottom: 2rem;
+        transition: all 0.3s ease;
+        position: relative;
+        animation: slideInDown 0.6s ease-out;
+    }
+
+    .project-header-golden:hover {
+        box-shadow: var(--card-hover-shadow);
+        transform: translateY(-2px);
+        border-color: rgba(212, 175, 55, 0.4);
+    }
+
+    .project-header-golden::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gold-gradient);
+    }
+
+    .header-content {
+        display: flex;
+        padding: 1.5rem;
+        gap: 2rem;
+    }
+
+    /* Compact Image */
+    .header-image-compact {
+        width: 200px;
+        height: 150px;
+        border-radius: 15px;
+        overflow: hidden;
+        flex-shrink: 0;
+        position: relative;
+        box-shadow: 0 10px 20px rgba(212, 175, 55, 0.2);
+    }
+
+    .header-image-compact img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .header-image-compact:hover img {
+        transform: scale(1.1);
+    }
+
+    .image-placeholder-compact {
+        width: 100%;
+        height: 100%;
+        background: var(--gold-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #333333;
+        font-size: 3rem;
+    }
+
+    /* Compact Info Grid */
+    .header-info-compact {
+        flex: 1;
+    }
+
+    .title-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .title-section h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        margin: 0;
+        position: relative;
+        display: inline-block;
+    }
+
+    .title-section h1::after {
+        content: '';
+        position: absolute;
+        bottom: -5px;
+        left: 0;
+        width: 60px;
+        height: 3px;
+        background: var(--gold-gradient);
+        border-radius: 3px;
+    }
+
+    .badge-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .golden-badge {
+        padding: 0.4rem 1rem;
+        border-radius: 25px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: var(--gold-subtle);
+        color: var(--gold-dark);
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        animation: pulse 2s infinite;
+    }
+
+    .golden-badge i {
+        color: var(--gold-primary);
+    }
+
+    /* Compact Stats Grid */
+    .compact-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .compact-stat-item {
+        background: var(--gold-subtle);
+        border-radius: 12px;
+        padding: 0.6rem 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(212, 175, 55, 0.1);
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    .compact-stat-item:hover {
+        background: var(--gold-gradient);
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+    }
+
+    .compact-stat-item:hover .compact-stat-value,
+    .compact-stat-item:hover .compact-stat-label {
+        color: #333333;
+    }
+
+    .compact-stat-icon {
+        width: 30px;
+        height: 30px;
+        background: var(--gold-gradient);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #333333;
+        font-size: 0.8rem;
+    }
+
+    .compact-stat-content {
+        flex: 1;
+    }
+
+    .compact-stat-value {
+        font-weight: 700;
+        color: var(--gold-dark);
+        font-size: 0.9rem;
+        line-height: 1.2;
+    }
+
+    .compact-stat-label {
+        font-size: 0.6rem;
+        color: #666666;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    /* Location Row */
+    .location-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        padding: 1rem;
+        background: var(--gold-subtle);
+        border-radius: 15px;
+        border: 1px solid rgba(212, 175, 55, 0.15);
+    }
+
+    .location-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3rem 0.8rem;
+        background: white;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        color: #555555;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        transition: all 0.3s ease;
+        animation: slideInRight 0.5s ease-out;
+    }
+
+    .location-chip:hover {
+        background: var(--gold-gradient);
+        color: #333333;
+        transform: translateX(5px) scale(1.05);
+        border-color: transparent;
+        box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+    }
+
+    .location-chip i {
+        color: var(--gold-primary);
+        font-size: 0.7rem;
+        transition: transform 0.3s ease;
+    }
+
+    .location-chip:hover i {
+        color: #333333;
+        transform: rotate(360deg);
+    }
+
+    .address-chip {
+        flex: 1;
+        background: var(--gold-gradient);
+        color: #333333;
+        border: none;
+    }
+
+    .address-chip i {
+        color: #333333;
+    }
+
+    /* Split Card Layout */
+    .split-card-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Golden Cards */
+    .golden-card {
+        background: var(--card-bg);
+        border-radius: 20px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        position: relative;
+        height: 100%;
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .golden-card:hover {
+        box-shadow: var(--card-hover-shadow);
+        transform: translateY(-5px);
+        border-color: rgba(212, 175, 55, 0.4);
+    }
+
+    /* Moving Bubbles Around Cards */
+    .golden-card::before {
+        content: '';
+        position: absolute;
+        top: -15px;
+        left: -15px;
+        right: -15px;
+        bottom: -15px;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .golden-card::after {
+        content: '';
+        position: absolute;
+        top: -10px;
+        left: -10px;
+        right: -10px;
+        bottom: -10px;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .bubble-decoration {
+        position: absolute;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));  /* Purple-blue gradient from explore_projects */
+        backdrop-filter: blur(2px);
+        animation: floatBubbleDecoration 10s ease-in-out infinite;
+    }
+
+    .bubble-1 {
+        width: 15px;
+        height: 15px;
+        top: 10%;
+        left: 5%;
+        animation-delay: 0s;
+    }
+
+    .bubble-2 {
+        width: 20px;
+        height: 20px;
+        top: 20%;
+        right: 8%;
+        animation-delay: 2s;
+    }
+
+    .bubble-3 {
+        width: 12px;
+        height: 12px;
+        bottom: 15%;
+        left: 10%;
+        animation-delay: 4s;
+    }
+
+    .bubble-4 {
+        width: 18px;
+        height: 18px;
+        bottom: 25%;
+        right: 5%;
+        animation-delay: 6s;
+    }
+
+    @keyframes floatBubbleDecoration {
+        0%, 100% {
+            transform: translateY(0) scale(1);
+            opacity: 0.4;
+        }
+        50% {
+            transform: translateY(-20px) scale(1.2);
+            opacity: 0.7;
+        }
+    }
+
+    /* Floating Icons Around Cards */
+    .floating-icon-decoration {
+        position: absolute;
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.6);  /* White icons from explore_projects */
+        animation: floatIconDecoration 12s linear infinite;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .floating-icon-1 {
+        top: 5%;
+        left: 8%;
+        animation-delay: 0s;
+    }
+
+    .floating-icon-2 {
+        top: 15%;
+        right: 10%;
+        animation-delay: 3s;
+    }
+
+    .floating-icon-3 {
+        bottom: 10%;
+        left: 12%;
+        animation-delay: 6s;
+    }
+
+    @keyframes floatIconDecoration {
+        0% {
+            transform: translate(0, 0) rotate(0deg);
+            opacity: 0.3;
+        }
+        25% {
+            transform: translate(15px, -10px) rotate(90deg);
+            opacity: 0.6;
+        }
+        50% {
+            transform: translate(-10px, -20px) rotate(180deg);
+            opacity: 0.4;
+        }
+        75% {
+            transform: translate(-20px, 10px) rotate(270deg);
+            opacity: 0.7;
+        }
+        100% {
+            transform: translate(0, 0) rotate(360deg);
+            opacity: 0.3;
+        }
+    }
+
+    /* Enhanced Hover Effects */
+    .golden-card:hover .bubble-decoration {
+        animation-duration: 5s;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));  /* Enhanced purple-blue from explore_projects */
+    }
+
+    .golden-card:hover .floating-icon-decoration {
+        animation-duration: 6s;
+        color: rgba(255, 255, 255, 0.9);  /* Bright white from explore_projects */
+    }
+
+    .golden-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gold-gradient);
+    }
+
+    .card-header-golden {
+        padding: 1.2rem 1.5rem;
+        background: var(--gold-subtle);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .card-header-golden h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .card-header-golden i {
+        color: var(--gold-primary);
+        font-size: 1rem;
+        animation: spin 10s linear infinite;
+    }
+
+    .card-body-golden {
+        padding: 1.5rem;
+    }
+
+    /* Animated Description */
+    .animated-description {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: #555555;
+        position: relative;
+        padding-left: 1rem;
+        border-left: 3px solid var(--gold-primary);
+        margin: 0;
+        animation: slideInRight 0.8s ease-out;
+    }
+
+    .animated-description::first-letter {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        float: left;
+        line-height: 1;
+        margin-right: 0.5rem;
+        animation: bounce 2s infinite;
+    }
+
+    /* Enhanced Amenities Grid */
+    .amenities-grid-enhanced {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .amenity-item-enhanced {
+        background: var(--gold-subtle);
+        border-radius: 12px;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        border: 1px solid rgba(212, 175, 55, 0.15);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        overflow: hidden;
+        animation: fadeInUp 0.5s ease-out;
+        animation-fill-mode: both;
+    }
+
+    .amenity-item-enhanced::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s ease;
+        z-index: 1;
+    }
+
+    .amenity-item-enhanced:hover::before {
+        left: 100%;
+    }
+
+    .amenity-item-enhanced:hover {
+        background: var(--gold-gradient);
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3);
+        border-color: transparent;
+    }
+
+    .amenity-icon-enhanced {
+        width: 40px;
+        height: 40px;
+        background: white;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--gold-primary);
+        font-size: 1rem;
+        transition: all 0.4s ease;
+        box-shadow: 0 4px 10px rgba(212, 175, 55, 0.2);
+        z-index: 2;
+    }
+
+    .amenity-item-enhanced:hover .amenity-icon-enhanced {
+        background: var(--gold-dark);
+        color: white;
+        transform: rotate(360deg) scale(1.1);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+
+    .amenity-content-enhanced {
+        flex: 1;
+        z-index: 2;
+    }
+
+    .amenity-name-enhanced {
+        font-weight: 700;
+        color: var(--gold-dark);
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .amenity-item-enhanced:hover .amenity-name-enhanced {
+        color: #333333;
+        transform: translateX(5px);
+    }
+
+    .amenity-desc-enhanced {
+        font-size: 0.7rem;
+        color: #666666;
+        margin-top: 0.2rem;
+        transition: all 0.3s ease;
+    }
+
+    .amenity-item-enhanced:hover .amenity-desc-enhanced {
+        color: #333333;
+    }
+
+    /* Horizontal Image Strip Slider Styles */
+    .gallery-horizontal-slider {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 15px;
+        background: rgba(212, 175, 55, 0.05);
+        padding: 1rem 0;
+    }
+
+    .gallery-horizontal-wrapper {
+        display: flex;
+        transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        gap: 1rem;
+        padding: 0 1rem;
+    }
+
+    .gallery-horizontal-item {
+        flex: 0 0 auto;
+        width: 350px;
+        height: 250px;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        position: relative;
+        transition: all 0.3s ease;
+        border: 3px solid transparent;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.1);
+    }
+
+    .gallery-horizontal-item:hover {
+        transform: translateY(-8px) scale(1.05);
+        border-color: var(--gold-primary);
+        box-shadow: 0 12px 30px rgba(212, 175, 55, 0.3);
+        z-index: 10;
+    }
+
+    .gallery-horizontal-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .gallery-horizontal-item:hover img {
+        transform: scale(1.1);
+    }
+
+    .gallery-horizontal-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+        color: white;
+        padding: 1rem 0.8rem 0.8rem;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .gallery-horizontal-item:hover .gallery-horizontal-overlay {
+        opacity: 1;
+    }
+
+    .gallery-horizontal-overlay h4 {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.2rem;
+        color: var(--gold-light);
+    }
+
+    .gallery-horizontal-overlay small {
+        font-size: 0.7rem;
+        opacity: 0.8;
+    }
+
+    /* Slider Controls for Horizontal Strip */
+    .gallery-horizontal-controls {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 0.5rem;
+        pointer-events: none;
+        z-index: 20;
+    }
+
+    .gallery-horizontal-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--gold-gradient);
+        border: 2px solid rgba(255, 255, 255, 0.5);
+        color: #333333;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        pointer-events: all;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+    }
+
+    .gallery-horizontal-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+        color: #ffffff;
+    }
+
+    .gallery-horizontal-btn:active {
+        transform: scale(0.95);
+    }
+
+    /* Auto-play Controls */
+    .gallery-horizontal-autoplay {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        display: flex;
+        gap: 0.5rem;
+        z-index: 20;
+    }
+
+    .gallery-horizontal-play-btn {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.7);
+        border: 2px solid var(--gold-primary);
+        color: var(--gold-primary);
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .gallery-horizontal-play-btn:hover {
+        background: var(--gold-primary);
+        color: #333333;
+        transform: scale(1.1);
+    }
+
+    /* Progress Indicator */
+    .gallery-horizontal-progress {
+        position: absolute;
+        bottom: 0.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 0.3rem;
+        z-index: 20;
+    }
+
+    .gallery-horizontal-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.3);
+        border: 1px solid rgba(212, 175, 55, 0.5);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .gallery-horizontal-dot.active {
+        background: var(--gold-primary);
+        border-color: rgba(255, 255, 255, 0.8);
+        transform: scale(1.3);
+    }
+
+    /* Lightbox Modal */
+    .gallery-lightbox {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.95);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .gallery-lightbox.active {
+        display: flex;
+        opacity: 1;
+    }
+
+    .gallery-lightbox-content {
+        position: relative;
+        max-width: 90vw;
+        max-height: 90vh;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .gallery-lightbox-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #000;
+    }
+
+    .gallery-lightbox-close {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.9);
+        border: none;
+        color: #333333;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        z-index: 10000;
+    }
+
+    .gallery-lightbox-close:hover {
+        background: var(--gold-primary);
+        color: #ffffff;
+        transform: scale(1.1);
+    }
+
+    .gallery-lightbox-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 1rem;
+        pointer-events: none;
+    }
+
+    .gallery-lightbox-nav-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.9);
+        border: none;
+        color: #333333;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        pointer-events: all;
+    }
+
+    .gallery-lightbox-nav-btn:hover {
+        background: var(--gold-primary);
+        color: #ffffff;
+        transform: scale(1.1);
+    }
+
+    .gallery-lightbox-info {
+        position: absolute;
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 1rem 2rem;
+        border-radius: 30px;
+        text-align: center;
+        backdrop-filter: blur(10px);
+    }
+
+    .gallery-lightbox-info h4 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+        color: var(--gold-light);
+    }
+
+    .gallery-lightbox-info p {
+        font-size: 0.9rem;
+        margin: 0;
+        opacity: 0.9;
+    }
+
+    .gallery-lightbox-info small {
+        font-size: 0.8rem;
+        opacity: 0.7;
+    }
+
+    /* Map Container - Enhanced */
+    .map-container-enhanced {
+        height: 450px;
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        border: 3px solid transparent;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.7s ease-out;
+    }
+
+    .map-container-enhanced:hover {
+        border-color: var(--gold-primary);
+        box-shadow: 0 10px 30px rgba(212, 175, 55, 0.3);
+    }
+
+    .map-frame-enhanced {
+        width: 100%;
+        height: 100%;
+    }
+
+    .map-coordinates-enhanced {
+        position: absolute;
+        bottom: 1rem;
+        left: 1rem;
+        background: var(--gold-gradient);
+        padding: 0.5rem 1.2rem;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #333333;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        z-index: 1000;
+        animation: pulse 2s infinite;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+
+    @keyframes bounce {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-5px);
+        }
+    }
+
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    @keyframes shimmer {
+        0% {
+            background-position: -200% 0;
+        }
+        100% {
+            background-position: 200% 0;
+        }
+    }
+
+    @keyframes glow {
+        0%, 100% {
+            box-shadow: 0 0 5px rgba(212, 175, 55, 0.3);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.6);
+        }
+    }
+
+    /* Animation Delays for Amenities */
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    .delay-5 { animation-delay: 0.5s; }
+    .delay-6 { animation-delay: 0.6s; }
+    .delay-7 { animation-delay: 0.7s; }
+    .delay-8 { animation-delay: 0.8s; }
+
+    /* Empty States */
+    .empty-state-golden {
+        text-align: center;
+        padding: 3rem;
+        background: var(--gold-subtle);
+        border-radius: 15px;
+        border: 2px dashed rgba(212, 175, 55, 0.3);
+    }
+
+    .empty-state-golden i {
+        font-size: 3rem;
+        color: var(--gold-primary);
+        margin-bottom: 1rem;
+        animation: bounce 2s infinite;
+    }
+
+    /* Video Card Styles */
+    .video-card-enhanced {
+        background: var(--card-bg);
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: 2px solid rgba(212, 175, 55, 0.1);
+        overflow: hidden;
+        position: relative;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .video-card-enhanced:hover {
+        box-shadow: var(--card-hover-shadow);
+        border-color: var(--gold-primary);
+        transform: translateY(-3px);
+    }
+
+    .video-container-enhanced {
+        position: relative;
+        width: 100%;
+        height: 0;
+        padding-bottom: 56.25%; /* 16:9 aspect ratio */
+        background: #000;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+
+    .video-container-enhanced iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 15px;
+    }
+
+    .video-placeholder-enhanced {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        color: white;
+        font-size: 1.2rem;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+    }
+
+    .video-placeholder-enhanced:hover {
+        background: linear-gradient(135deg, #2d2d2d 0%, #3a3a3a 100%);
+    }
+
+    .video-placeholder-enhanced i {
+        font-size: 3rem;
+        color: var(--gold-primary);
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+    }
+
+    /* Location Side by Side Styles */
+    .location-side-by-side {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .location-item-side {
+        display: flex;
+        align-items: center;
+        background: rgba(212, 175, 55, 0.1);
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        color: var(--gold-dark);
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .location-item-side:hover {
+        background: var(--gold-gradient);
+        color: #333333;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(212, 175, 55, 0.2);
+    }
+
+    .location-item-side i {
+        margin-right: 0.5rem;
+        color: var(--gold-primary);
+    }
+
+    .location-item-side:hover i {
+        color: #333333;
+    }
+
+    /* Enhanced About Card with Amenities */
+    .about-card-enhanced {
+        background: var(--card-bg);
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: 2px solid rgba(212, 175, 55, 0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    .about-card-enhanced:hover {
+        box-shadow: var(--card-hover-shadow);
+        border-color: var(--gold-primary);
+        transform: translateY(-3px);
+    }
+
+    .about-section {
+        margin-bottom: 2rem;
+    }
+
+    .about-section:last-child {
+        margin-bottom: 0;
+    }
+
+    .about-section h4 {
+        color: var(--gold-dark);
+        font-weight: 700;
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .about-section h4 i {
+        color: var(--gold-primary);
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .compact-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .gallery-grid-enhanced {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        
+        .amenities-grid-enhanced {
+            grid-template-columns: 1fr;
+        }
+        
+        .location-side-by-side {
+            flex-direction: column;
+        }
+        
+        .location-item-side {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 992px) {
+        .split-card-container {
+            grid-template-columns: 1fr;
+        }
+        
+        .header-content {
+            flex-direction: column;
+        }
+        
+        .header-image-compact {
+            width: 100%;
+            height: 200px;
+        }
+        
+        .gallery-slider-container {
+            max-height: 450px;
+        }
+        
+        .gallery-thumbnail-strip {
+            display: none; /* Hide thumbnails on mobile */
+        }
+    }
+
+    @media (max-width: 768px) {
+        .project-detail-full {
+            padding: 1rem;
+        }
+        
+        .compact-stats-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .gallery-grid-enhanced {
+            grid-template-columns: 1fr;
+        }
+        
+        .location-row {
+            flex-direction: column;
+        }
+        
+        .title-section {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="project-detail-full">
+    <div class="container-fluid-custom">
+        <!-- Header Card - All project info in compact form -->
+        <div class="project-header-golden">
+            <!-- Bubbles and Floating Icons -->
+            <div class="bubble-decoration bubble-1"></div>
+            <div class="bubble-decoration bubble-2"></div>
+            <div class="bubble-decoration bubble-3"></div>
+            <div class="bubble-decoration bubble-4"></div>
+            
+            <div class="floating-icon-decoration floating-icon-1">
+                <i class="fas fa-building"></i>
+            </div>
+            <div class="floating-icon-decoration floating-icon-2">
+                <i class="fas fa-home"></i>
+            </div>
+            <div class="floating-icon-decoration floating-icon-3">
+                <i class="fas fa-star"></i>
+            </div>
+            
+            <div class="header-content">
+                <!-- Compact Image -->
+                <div class="header-image-compact">
+                    {% if project.main_image %}
+                    <img src="{{ project.main_image.url }}" alt="{{ project.name }}">
+                    {% else %}
+                    <div class="image-placeholder-compact">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Compact Info -->
+                <div class="header-info-compact">
+                    <div class="title-section">
+                        <h1>{{ project.name }}</h1>
+                        <div class="badge-group">
+                            <span class="golden-badge">
+                                <i class="fas fa-tag"></i> {{ project.get_project_type_display }}
+                            </span>
+                            <span class="golden-badge">
+                                <i class="fas fa-{% if project.status == 'active' %}play{% else %}clock{% endif %}"></i>
+                                {{ project.get_status_display|title }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Location Side by Side -->
+                    <div class="location-side-by-side">
+                        <div class="location-item-side">
+                            <i class="fas fa-flag"></i>
+                            <span>{{ project.country.name|default:"Ethiopia" }}</span>
+                        </div>
+                        <div class="location-item-side">
+                            <i class="fas fa-city"></i>
+                            <span>{{ project.city.name|default:"Addis Ababa" }}</span>
+                        </div>
+                        <div class="location-item-side">
+                            <i class="fas fa-map"></i>
+                            <span>{{ project.area.name|default:"Bole" }}</span>
+                        </div>
+                        <div class="location-item-side">
+                            <i class="fas fa-building"></i>
+                            <span>{{ project.sub_city|default:"Addis Ababa" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Location Row - Address and Stats -->
+                    <div class="location-row">
+                        <div class="location-chip address-chip">
+                            <i class="fas fa-road"></i> {{ project.address|default:"Addis Ababa, Bole" }}
+                        </div>
+                        <div class="location-chip">
+                            <i class="fas fa-layer-group"></i> {{ project.total_blocks|default:"1" }} Blocks
+                        </div>
+                        <div class="location-chip">
+                            <i class="fas fa-chart-line"></i> {{ project.number_of_floors|default:"10" }} Floors
+                        </div>
+                        <div class="location-chip">
+                            <i class="fas fa-home"></i> {{ project.number_of_units|default:"40" }} Units
+                        </div>
+                    </div>
+
+                    <!-- Progress Info Only -->
+                    <div class="location-row mt-2" style="padding: 0.5rem;">
+                        <div class="location-chip address-chip">
+                            <i class="fas fa-chart-pie"></i> Progress: {{ project.overall_progress|floatformat:0 }}% · Phase {{ project.construction_phase|default:"1" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Split Cards: Left - About This Project with Amenities, Right - Video Display -->
+        <div class="split-card-container">
+            <!-- Left Card: About This Project with Amenities -->
+            <div class="about-card-enhanced">
+                <!-- Bubbles and Floating Icons -->
+                <div class="bubble-decoration bubble-1"></div>
+                <div class="bubble-decoration bubble-2"></div>
+                <div class="bubble-decoration bubble-3"></div>
+                <div class="bubble-decoration bubble-4"></div>
+                
+                <div class="floating-icon-decoration floating-icon-1">
+                    <i class="fas fa-info"></i>
+                </div>
+                <div class="floating-icon-decoration floating-icon-2">
+                    <i class="fas fa-heart"></i>
+                </div>
+                <div class="floating-icon-decoration floating-icon-3">
+                    <i class="fas fa-crown"></i>
+                </div>
+                
+                <div class="card-header-golden">
+                    <h3>
+                        <i class="fas fa-info-circle"></i>
+                        About This Project
+                    </h3>
+                </div>
+                <div class="card-body-golden">
+                    <!-- Description Section -->
+                    <div class="about-section">
+                        <h4>
+                            <i class="fas fa-file-alt"></i>
+                            Project Description
+                        </h4>
+                        <p class="animated-description">
+                            {{ project.description|default:"Experience luxury living at its finest with this exceptional property. Designed with modern architecture and premium finishes, this project offers the perfect blend of comfort and sophistication." }}
+                        </p>
+                    </div>
+                    
+                    <!-- Amenities Section -->
+                    {% if project.amenities %}
+                    <div class="about-section">
+                        <h4>
+                            <i class="fas fa-star"></i>
+                            Features & Amenities
+                            <span class="badge bg-golden ms-2">{{ project.amenities_list|length }} Features</span>
+                        </h4>
+                        <div class="amenities-grid-enhanced">
+                            {% for amenity in project.amenities_list %}
+                            <div class="amenity-item-enhanced delay-{{ forloop.counter }}">
+                                <div class="amenity-icon-enhanced">
+                                    <i class="fas fa-{% if forloop.counter|divisibleby:2 %}wifi{% elif forloop.counter|divisibleby:3 %}car{% elif forloop.counter|divisibleby:5 %}tree{% else %}check-circle{% endif %}"></i>
+                                </div>
+                                <div class="amenity-content-enhanced">
+                                    <div class="amenity-name-enhanced">{{ amenity|title }}</div>
+                                    <div class="amenity-desc-enhanced">Premium feature</div>
+                                </div>
+                                <i class="fas fa-chevron-right" style="color: var(--gold-primary); font-size: 0.7rem; opacity: 0.5; transition: all 0.3s ease;"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Card: Video Display -->
+            {% if project.video_url %}
+            <div class="video-card-enhanced">
+                <!-- Bubbles and Floating Icons -->
+                <div class="bubble-decoration bubble-1"></div>
+                <div class="bubble-decoration bubble-2"></div>
+                <div class="bubble-decoration bubble-3"></div>
+                <div class="bubble-decoration bubble-4"></div>
+                
+                <div class="floating-icon-decoration floating-icon-1">
+                    <i class="fas fa-play"></i>
+                </div>
+                <div class="floating-icon-decoration floating-icon-2">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div class="floating-icon-decoration floating-icon-3">
+                    <i class="fas fa-film"></i>
+                </div>
+                
+                <div class="card-header-golden">
+                    <h3>
+                        <i class="fas fa-play"></i>
+                        Project Video
+                    </h3>
+                </div>
+                <div class="card-body-golden">
+                    <div class="video-container-enhanced">
+                        {% if 'youtube.com' in project.video_url or 'youtu.be' in project.video_url %}
+                            {% get_youtube_video_id project.video_url as video_id %}
+                            {% if video_id %}
+                            <iframe src="https://www.youtube.com/embed/{{ video_id }}?rel=0&modestbranding=1" 
+                                    allowfullscreen 
+                                    loading="lazy">
+                            </iframe>
+                            {% else %}
+                            <div class="video-placeholder-enhanced">
+                                <div class="text-center">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <div>Invalid YouTube URL</div>
+                                    <small>Please check the video URL</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% else %}
+                            <div class="video-placeholder-enhanced">
+                                <div class="text-center">
+                                    <i class="fas fa-play-circle"></i>
+                                    <div>Video Preview</div>
+                                    <small>Click Watch Video button to view</small>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Gallery Card - Horizontal Strip Slider -->
+        <div class="golden-card" style="margin-bottom: 1.5rem;">
+            <!-- Bubbles and Floating Icons -->
+            <div class="bubble-decoration bubble-1"></div>
+            <div class="bubble-decoration bubble-2"></div>
+            <div class="bubble-decoration bubble-3"></div>
+            <div class="bubble-decoration bubble-4"></div>
+            
+            <div class="floating-icon-decoration floating-icon-1">
+                <i class="fas fa-camera"></i>
+            </div>
+            <div class="floating-icon-decoration floating-icon-2">
+                <i class="fas fa-image"></i>
+            </div>
+            <div class="floating-icon-decoration floating-icon-3">
+                <i class="fas fa-images"></i>
+            </div>
+            
+            <div class="card-header-golden">
+                <h3>
+                    <i class="fas fa-camera"></i>
+                    Project Gallery
+                    <span class="badge bg-golden ms-2">{{ project.photos.count }} Photos</span>
+                </h3>
+            </div>
+            <div class="card-body-golden">
+                {% if project.photos.exists %}
+                <div class="gallery-horizontal-slider" id="galleryHorizontalSlider">
+                    <div class="gallery-horizontal-wrapper" id="galleryHorizontalWrapper">
+                        {% for photo in project.photos.all %}
+                        <div class="gallery-horizontal-item" 
+                             data-photo-index="{{ forloop.counter0 }}"
+                             data-photo-url="{{ photo.image.url }}"
+                             data-photo-title="{{ photo.title|default:'Project Photo' }}"
+                             data-photo-description="{{ photo.description|default:'' }}"
+                             data-photo-date="{{ photo.taken_at|date:'F Y'|default:'' }}">
+                            <img src="{{ photo.image.url }}" alt="{{ photo.title|default:'Project Photo' }}">
+                            <div class="gallery-horizontal-overlay">
+                                <h4>{{ photo.title|default:'Project Photo' }}</h4>
+                                {% if photo.taken_at %}
+                                <small><i class="fas fa-calendar"></i> {{ photo.taken_at|date:"M Y" }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Slider Controls -->
+                    <div class="gallery-horizontal-controls">
+                        <button class="gallery-horizontal-btn" id="horizontalPrevBtn" aria-label="Scroll left">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button class="gallery-horizontal-btn" id="horizontalNextBtn" aria-label="Scroll right">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Auto-play Controls -->
+                    <div class="gallery-horizontal-autoplay">
+                        <button class="gallery-horizontal-play-btn" id="horizontalPlayBtn" aria-label="Auto-scroll">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Progress Indicator -->
+                    <div class="gallery-horizontal-progress" id="horizontalProgress">
+                        {% for photo in project.photos.all %}
+                        <button class="gallery-horizontal-dot {% if forloop.first %}active{% endif %}" 
+                                data-index="{{ forloop.counter0 }}" 
+                                aria-label="Go to photo {{ forloop.counter }}"></button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state-golden">
+                    <i class="fas fa-camera"></i>
+                    <h4>No Photos Yet</h4>
+                    <p>Project photos will be added soon. Stay tuned!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Lightbox Modal -->
+        <div class="gallery-lightbox" id="galleryLightbox">
+            <div class="gallery-lightbox-content">
+                <img class="gallery-lightbox-img" id="lightboxImg" src="" alt="">
+                <button class="gallery-lightbox-close" id="lightboxClose" aria-label="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div class="gallery-lightbox-nav">
+                    <button class="gallery-lightbox-nav-btn" id="lightboxPrev" aria-label="Previous photo">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="gallery-lightbox-nav-btn" id="lightboxNext" aria-label="Next photo">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="gallery-lightbox-info" id="lightboxInfo">
+                    <h4 id="lightboxTitle"></h4>
+                    <p id="lightboxDescription"></p>
+                    <small id="lightboxDate"></small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Card - Enhanced -->
+        <div class="golden-card">
+            <!-- Bubbles and Floating Icons -->
+            <div class="bubble-decoration bubble-1"></div>
+            <div class="bubble-decoration bubble-2"></div>
+            <div class="bubble-decoration bubble-3"></div>
+            <div class="bubble-decoration bubble-4"></div>
+            
+            <div class="floating-icon-decoration floating-icon-1">
+                <i class="fas fa-map-marker-alt"></i>
+            </div>
+            <div class="floating-icon-decoration floating-icon-2">
+                <i class="fas fa-compass"></i>
+            </div>
+            <div class="floating-icon-decoration floating-icon-3">
+                <i class="fas fa-globe"></i>
+            </div>
+            
+            <div class="card-header-golden">
+                <h3>
+                    <i class="fas fa-map"></i>
+                    Location Map
+                </h3>
+            </div>
+            <div class="card-body-golden">
+                <div class="map-container-enhanced">
+                    {% if project.latitude and project.longitude %}
+                    <div id="project-map" class="map-frame-enhanced"></div>
+                    <div class="map-coordinates-enhanced">
+                        <i class="fas fa-map-pin"></i>
+                        {{ project.latitude|default:"9.0244" }}, {{ project.longitude|default:"38.7469" }}
+                    </div>
+                    {% else %}
+                    <div class="empty-state-golden" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+                        <div>
+                            <i class="fas fa-map-location-dot fa-3x mb-2"></i>
+                            <p>Map coordinates not available</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Video Modal -->
+{% if project.video_url %}
+<div class="modal fade video-modal" id="videoModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="background: transparent; border: none;">
+            <div class="modal-header border-0" style="justify-content: flex-end;">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="background-color: var(--gold-primary); opacity: 1;"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="video-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 15px; box-shadow: 0 20px 40px rgba(212, 175, 55, 0.3);">
+                    <iframe src="{{ project.video_url }}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Leaflet JS for Map -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize map if coordinates are available
+    {% if project.latitude and project.longitude %}
+    const lat = parseFloat("{{ project.latitude }}");
+    const lng = parseFloat("{{ project.longitude }}");
+    
+    const map = L.map('project-map').setView([lat, lng], 15);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Custom gold marker
+    const goldIcon = L.divIcon({
+        className: 'custom-div-icon',
+        html: '<div style="background: var(--gold-gradient); width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 5px 15px rgba(212,175,55,0.5); display: flex; align-items: center; justify-content: center;"><i class="fas fa-map-pin" style="color: #333333; font-size: 14px;"></i></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+    });
+    
+    L.marker([lat, lng], { icon: goldIcon }).addTo(map)
+        .bindPopup('<b style="color: var(--gold-dark);">{{ project.name|escapejs }}</b>')
+        .openPopup();
+    
+    // Animated circle
+    const circle = L.circle([lat, lng], {
+        color: '#D4AF37',
+        fillColor: '#D4AF37',
+        fillOpacity: 0.1,
+        radius: 200
+    }).addTo(map);
+    
+    // Pulse animation for circle
+    let opacity = 0.1;
+    let increasing = true;
+    setInterval(() => {
+        if (increasing) {
+            opacity += 0.02;
+            if (opacity >= 0.3) increasing = false;
+        } else {
+            opacity -= 0.02;
+            if (opacity <= 0.1) increasing = true;
+        }
+        circle.setStyle({ fillOpacity: opacity });
+    }, 100);
+    {% endif %}
+
+    // Golden hover effects
+    const cards = document.querySelectorAll('.golden-card, .project-header-golden');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 12px 30px rgba(212, 175, 55, 0.2)';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = 'var(--card-shadow)';
+        });
+    });
+
+    // Additional animation for amenity items
+    const amenityItems = document.querySelectorAll('.amenity-item-enhanced');
+    amenityItems.forEach((item, index) => {
+        item.style.animationDelay = (index * 0.1) + 's';
+        
+        item.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('.amenity-icon-enhanced i');
+            if (icon) {
+                icon.style.transform = 'rotate(360deg)';
+            }
+        });
+
+        item.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('.amenity-icon-enhanced i');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+    });
+
+    // Animate gallery items with delay
+    const galleryItems = document.querySelectorAll('.gallery-item-enhanced');
+    galleryItems.forEach((item, index) => {
+        item.style.animationDelay = (index * 0.1) + 's';
+    });
+
+    // Animate location chips with delay
+    const locationChips = document.querySelectorAll('.location-chip');
+    locationChips.forEach((chip, index) => {
+        chip.style.animationDelay = (index * 0.1) + 's';
+    });
+
+    // Horizontal Gallery Strip with Lightbox
+    class HorizontalGallerySlider {
+        constructor() {
+            console.log('HorizontalGallerySlider: Initializing...');
+            
+            this.photos = [];
+            this.currentIndex = 0;
+            this.scrollPosition = 0;
+            this.autoPlayInterval = null;
+            this.autoPlayDelay = 3000; // 3 seconds
+            
+            // Elements
+            this.wrapper = document.getElementById('galleryHorizontalWrapper');
+            this.slider = document.getElementById('galleryHorizontalSlider');
+            this.prevBtn = document.getElementById('horizontalPrevBtn');
+            this.nextBtn = document.getElementById('horizontalNextBtn');
+            this.playBtn = document.getElementById('horizontalPlayBtn');
+            this.progressDots = document.querySelectorAll('.gallery-horizontal-dot');
+            this.galleryItems = document.querySelectorAll('.gallery-horizontal-item');
+            
+            // Lightbox elements
+            this.lightbox = document.getElementById('galleryLightbox');
+            this.lightboxImg = document.getElementById('lightboxImg');
+            this.lightboxClose = document.getElementById('lightboxClose');
+            this.lightboxPrev = document.getElementById('lightboxPrev');
+            this.lightboxNext = document.getElementById('lightboxNext');
+            this.lightboxTitle = document.getElementById('lightboxTitle');
+            this.lightboxDescription = document.getElementById('lightboxDescription');
+            this.lightboxDate = document.getElementById('lightboxDate');
+            
+            // Collect photo data
+            this.galleryItems.forEach((item, index) => {
+                this.photos.push({
+                    index: index,
+                    url: item.dataset.photoUrl,
+                    title: item.dataset.photoTitle,
+                    description: item.dataset.photoDescription,
+                    date: item.dataset.photoDate
+                });
+            });
+            
+            console.log('HorizontalGallerySlider: Found', this.photos.length, 'photos');
+            
+            if (this.photos.length > 0) {
+                this.init();
+            } else {
+                console.warn('HorizontalGallerySlider: No photos found');
+            }
+        }
+
+        init() {
+            console.log('HorizontalGallerySlider: Initializing event listeners...');
+            
+            // Gallery item clicks - open lightbox
+            this.galleryItems.forEach((item, index) => {
+                item.addEventListener('click', () => {
+                    console.log('HorizontalGallerySlider: Opening lightbox for photo', index);
+                    this.openLightbox(index);
+                });
+            });
+
+            // Slider controls
+            if (this.prevBtn) {
+                this.prevBtn.addEventListener('click', () => {
+                    console.log('HorizontalGallerySlider: Scroll left');
+                    this.scrollLeft();
+                });
+            }
+            
+            if (this.nextBtn) {
+                this.nextBtn.addEventListener('click', () => {
+                    console.log('HorizontalGallerySlider: Scroll right');
+                    this.scrollRight();
+                });
+            }
+
+            // Auto-play control
+            if (this.playBtn) {
+                this.playBtn.addEventListener('click', () => {
+                    console.log('HorizontalGallerySlider: Toggle auto-play');
+                    this.toggleAutoPlay();
+                });
+            }
+
+            // Progress dots
+            this.progressDots.forEach((dot, index) => {
+                dot.addEventListener('click', () => {
+                    console.log('HorizontalGallerySlider: Go to photo', index);
+                    this.scrollToPhoto(index);
+                });
+            });
+
+            // Lightbox controls
+            if (this.lightboxClose) {
+                this.lightboxClose.addEventListener('click', () => this.closeLightbox());
+            }
+            
+            if (this.lightboxPrev) {
+                this.lightboxPrev.addEventListener('click', () => this.lightboxPrevPhoto());
+            }
+            
+            if (this.lightboxNext) {
+                this.lightboxNext.addEventListener('click', () => this.lightboxNextPhoto());
+            }
+
+            // Close lightbox on background click
+            this.lightbox?.addEventListener('click', (e) => {
+                if (e.target === this.lightbox) {
+                    this.closeLightbox();
+                }
+            });
+
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (this.lightbox.classList.contains('active')) {
+                    if (e.key === 'Escape') this.closeLightbox();
+                    if (e.key === 'ArrowLeft') this.lightboxPrevPhoto();
+                    if (e.key === 'ArrowRight') this.lightboxNextPhoto();
+                } else {
+                    if (e.key === 'ArrowLeft') this.scrollLeft();
+                    if (e.key === 'ArrowRight') this.scrollRight();
+                    if (e.key === ' ') {
+                        e.preventDefault();
+                        this.toggleAutoPlay();
+                    }
+                }
+            });
+
+            // Touch support for mobile
+            this.initTouchSupport();
+
+            // Start auto-play
+            this.startAutoPlay();
+
+            // Pause on hover
+            this.slider?.addEventListener('mouseenter', () => this.stopAutoPlay());
+            this.slider?.addEventListener('mouseleave', () => this.startAutoPlay());
+        }
+
+        scrollLeft() {
+            const itemWidth = 366; // 350px width + 16px gap
+            const maxScroll = (this.photos.length - 1) * itemWidth;
+            this.scrollPosition = Math.max(0, this.scrollPosition - itemWidth);
+            this.updateScroll();
+        }
+
+        scrollRight() {
+            const itemWidth = 366; // 350px width + 16px gap
+            const maxScroll = (this.photos.length - 1) * itemWidth;
+            this.scrollPosition = Math.min(maxScroll, this.scrollPosition + itemWidth);
+            this.updateScroll();
+        }
+
+        scrollToPhoto(index) {
+            const itemWidth = 366;
+            this.scrollPosition = index * itemWidth;
+            this.updateScroll();
+            this.currentIndex = index;
+            this.updateProgress();
+        }
+
+        updateScroll() {
+            if (this.wrapper) {
+                this.wrapper.style.transform = `translateX(-${this.scrollPosition}px)`;
+                console.log('HorizontalGallerySlider: Scrolling to position', this.scrollPosition);
+                
+                // Update current index based on scroll position
+                this.currentIndex = Math.round(this.scrollPosition / 366);
+                this.updateProgress();
+            }
+        }
+
+        updateProgress() {
+            this.progressDots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === this.currentIndex);
+            });
+        }
+
+        startAutoPlay() {
+            this.stopAutoPlay();
+            this.autoPlayInterval = setInterval(() => {
+                if (this.scrollPosition >= (this.photos.length - 1) * 366) {
+                    this.scrollPosition = 0;
+                } else {
+                    this.scrollRight();
+                }
+            }, this.autoPlayDelay);
+            this.updatePlayButton(true);
+        }
+
+        stopAutoPlay() {
+            if (this.autoPlayInterval) {
+                clearInterval(this.autoPlayInterval);
+                this.autoPlayInterval = null;
+            }
+            this.updatePlayButton(false);
+        }
+
+        toggleAutoPlay() {
+            if (this.autoPlayInterval) {
+                this.stopAutoPlay();
+            } else {
+                this.startAutoPlay();
+            }
+        }
+
+        updatePlayButton(isPlaying) {
+            if (this.playBtn) {
+                const icon = this.playBtn.querySelector('i');
+                if (isPlaying) {
+                    icon.className = 'fas fa-pause';
+                    this.playBtn.setAttribute('aria-label', 'Pause auto-scroll');
+                } else {
+                    icon.className = 'fas fa-play';
+                    this.playBtn.setAttribute('aria-label', 'Start auto-scroll');
+                }
+            }
+        }
+
+        // Lightbox methods
+        openLightbox(index) {
+            this.currentIndex = index;
+            const photo = this.photos[index];
+            
+            if (this.lightboxImg) this.lightboxImg.src = photo.url;
+            if (this.lightboxTitle) this.lightboxTitle.textContent = photo.title;
+            if (this.lightboxDescription) this.lightboxDescription.textContent = photo.description;
+            if (this.lightboxDate) this.lightboxDate.textContent = photo.date;
+            
+            this.lightbox?.classList.add('active');
+            document.body.style.overflow = 'hidden'; // Prevent background scroll
+            
+            console.log('HorizontalGallerySlider: Lightbox opened for photo', index);
+        }
+
+        closeLightbox() {
+            this.lightbox?.classList.remove('active');
+            document.body.style.overflow = ''; // Restore background scroll
+            console.log('HorizontalGallerySlider: Lightbox closed');
+        }
+
+        lightboxPrevPhoto() {
+            this.currentIndex = (this.currentIndex - 1 + this.photos.length) % this.photos.length;
+            this.updateLightboxPhoto();
+        }
+
+        lightboxNextPhoto() {
+            this.currentIndex = (this.currentIndex + 1) % this.photos.length;
+            this.updateLightboxPhoto();
+        }
+
+        updateLightboxPhoto() {
+            const photo = this.photos[this.currentIndex];
+            if (this.lightboxImg) this.lightboxImg.src = photo.url;
+            if (this.lightboxTitle) this.lightboxTitle.textContent = photo.title;
+            if (this.lightboxDescription) this.lightboxDescription.textContent = photo.description;
+            if (this.lightboxDate) this.lightboxDate.textContent = photo.date;
+            
+            console.log('HorizontalGallerySlider: Lightbox photo updated to', this.currentIndex);
+        }
+
+        initTouchSupport() {
+            if (!this.slider) return;
+
+            let startX = 0;
+            let endX = 0;
+            let isDragging = false;
+
+            this.slider.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+                isDragging = true;
+            });
+
+            this.slider.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                endX = e.touches[0].clientX;
+            });
+
+            this.slider.addEventListener('touchend', () => {
+                if (!isDragging) return;
+                isDragging = false;
+
+                const diff = startX - endX;
+                const threshold = 50;
+
+                if (Math.abs(diff) > threshold) {
+                    if (diff > 0) {
+                        this.scrollRight();
+                    } else {
+                        this.scrollLeft();
+                    }
+                }
+            });
+        }
+    }
+
+    // Initialize horizontal gallery slider when DOM is ready
+    new HorizontalGallerySlider();
+});
+</script>
+{% endblock %}

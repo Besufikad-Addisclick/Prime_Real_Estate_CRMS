@@ -1,79 +1,679 @@
-              <!-- estate/templates/estate/units/unittype_list.html -->
+<!-- estate/templates/estate/units/unittype_list.html -->
 {% extends 'estate/base.html' %}
 {% load humanize %}
 {% load estate_tags %}
 
-{% block title %}Unit Types{% endblock %}
-{% block page_title %}Unit Types{% endblock %}
-{% block page_subtitle %}Manage different types of units (1BHK, 2BHK, Type A, etc.){% endblock %}
+{% block title %}Unit Types - Real Estate Management System{% endblock %}
+{% block header_title %}Unit Types{% endblock %}
+{% block content_title %}Unit Types{% endblock %}
 
 {% block page_actions %}
 {% if perms.estate.can_manage_unit_types %}
-<a href="{% url 'unittype_create' %}" class="btn btn-golden">
-    <i class="fas fa-plus me-1"></i> Add Unit Type
-</a>
+<div class="btn-group" role="group">
+    <a href="{% url 'unittype_create' %}" class="btn btn-golden">
+        <i class="fas fa-plus me-1"></i> Add Unit Type
+    </a>
+</div>
 {% endif %}
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.dark {
+        background: rgba(52, 58, 64, 0.1);
+        color: #343a40;
+    }
+
+    /* Room Badge */
+    .room-badge-modern {
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        border: 1px solid #e9ecef;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+    .room-badge-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .room-badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .room-badge-modern.bedroom {
+        color: #4e73df;
+        border-color: #4e73df;
+    }
+
+    .room-badge-modern.bathroom {
+        color: #36b9cc;
+        border-color: #36b9cc;
+    }
+
+    .room-badge-modern.living {
+        color: #1cc88a;
+        border-color: #1cc88a;
+    }
+
+    .room-badge-modern.kitchen {
+        color: #f6c23e;
+        border-color: #f6c23e;
+    }
+
+    .room-badge-modern.store {
+        color: #6c757d;
+        border-color: #6c757d;
+    }
+
+    /* Action Buttons */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    /* Code Styling */
+    .code-modern {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 0.25rem 0.5rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.85rem;
+        color: #e83e8c;
+        border: 1px solid #e9ecef;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    /* Modal Modern */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-header-modern .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Room Config Card */
+    .room-config-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        text-align: center;
+        border: 1px solid #e9ecef;
+    }
+
+    .room-config-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .room-config-number {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .room-config-icon {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .room-config-label {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Empty State */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Statistics Card */
+    .stats-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .stats-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+    }
+
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        transition: all 0.3s ease;
+    }
+
+    .stat-number:hover {
+        transform: scale(1.1);
+        color: #daa520;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="card">
-    <div class="card-body">
+<div class="dashboard-container">
+    <!-- Unit Types Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-layer-group me-2"></i>
+                Unit Types
+                <span class="badge bg-white text-dark ms-2">{{ unit_types|length }}</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table-modern table">
                 <thead>
                     <tr>
                         <th>Name</th>
                         <th>Code</th>
                         <th>Description</th>
-                        <th>Units</th>
-                        <th>Available</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>Room Configuration</th>
+                        <th class="text-center">Units</th>
+                        <th class="text-center">Available</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for unit_type in unit_types %}
                     <tr>
                         <td>
-                            <strong>{{ unit_type.name }}</strong>
+                            <span class="fw-bold">{{ unit_type.name }}</span>
                         </td>
                         <td>
-                            <code>{{ unit_type.code }}</code>
+                            <span class="code-modern">{{ unit_type.code }}</span>
                         </td>
                         <td>
-                            {{ unit_type.description|truncatechars:50|default:"-" }}
+                            <span class="text-muted">{{ unit_type.description|truncatechars:50|default:"—" }}</span>
                         </td>
                         <td>
-                            <span class="badge bg-info">{{ unit_type.unit_count }}</span>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% if unit_type.bedrooms > 0 %}
+                                <span class="room-badge-modern bedroom" title="Bedrooms">
+                                    <i class="fas fa-bed me-1"></i>{{ unit_type.bedrooms }}
+                                </span>
+                                {% endif %}
+                                
+                                {% if unit_type.bathrooms > 0 %}
+                                <span class="room-badge-modern bathroom" title="Bathrooms">
+                                    <i class="fas fa-bath me-1"></i>{{ unit_type.bathrooms }}
+                                </span>
+                                {% endif %}
+                                
+                                {% if unit_type.living_rooms > 0 %}
+                                <span class="room-badge-modern living" title="Living Rooms">
+                                    <i class="fas fa-couch me-1"></i>{{ unit_type.living_rooms }}
+                                </span>
+                                {% endif %}
+                                
+                                {% if unit_type.kitchens > 0 %}
+                                <span class="room-badge-modern kitchen" title="Kitchens">
+                                    <i class="fas fa-utensils me-1"></i>{{ unit_type.kitchens }}
+                                </span>
+                                {% endif %}
+                                
+                                {% if unit_type.stores > 0 %}
+                                <span class="room-badge-modern store" title="Stores">
+                                    <i class="fas fa-archive me-1"></i>{{ unit_type.stores }}
+                                </span>
+                                {% endif %}
+                                
+                                {% if unit_type.get_total_rooms == 0 %}
+                                <span class="text-muted">No rooms configured</span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted d-block mt-1">
+                                <i class="fas fa-door-open me-1"></i>
+                                Total: {{ unit_type.get_total_rooms }} room{{ unit_type.get_total_rooms|pluralize }}
+                            </small>
                         </td>
-                        <td>
-                            <span class="badge bg-success">{{ unit_type.available_count }}</span>
+                        <td class="text-center">
+                            <span class="badge-modern info">{{ unit_type.unit_count }}</span>
                         </td>
-                        <td>
+                        <td class="text-center">
+                            <span class="badge-modern success">{{ unit_type.available_count }}</span>
+                        </td>
+                        <td class="text-center">
                             {% if unit_type.is_active %}
-                            <span class="badge bg-success">Active</span>
+                            <span class="badge-modern success">
+                                <i class="fas fa-check-circle me-1"></i>Active
+                            </span>
                             {% else %}
-                            <span class="badge bg-secondary">Inactive</span>
+                            <span class="badge-modern secondary">
+                                <i class="fas fa-times-circle me-1"></i>Inactive
+                            </span>
                             {% endif %}
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
-                                <a href="#"
-                                   class="btn btn-sm btn-outline-primary"
-                                   title="View Units"
-                                   data-bs-toggle="tooltip">
+                            <div class="action-buttons-group">
+                                <a href="{% url 'unit_list_by_type' unit_type.pk %}"
+                                   class="btn-icon-modern primary"
+                                   title="View Units of this Type">
                                     <i class="fas fa-eye"></i>
                                 </a>
+                                <button type="button" 
+                                        class="btn-icon-modern info" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#roomConfigModal{{ unit_type.pk }}"
+                                        title="View Room Configuration">
+                                    <i class="fas fa-door-open"></i>
+                                </button>
                                 {% if perms.estate.can_manage_unit_types %}
                                 <a href="{% url 'unittype_update' unit_type.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
+                                   class="btn-icon-modern warning"
                                    title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
                                 {% if perms.estate.can_manage_unit_types and unit_type.unit_count == 0 %}
                                 <a href="{% url 'unittype_delete' unit_type.pk %}"
-                                   class="btn btn-sm btn-outline-danger"
+                                   class="btn-icon-modern danger"
                                    title="Delete">
                                     <i class="fas fa-trash"></i>
                                 </a>
@@ -83,15 +683,19 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center py-4">
-                            <i class="fas fa-layer-group fa-3x text-muted mb-3"></i>
-                            <h5>No unit types found</h5>
-                            <p class="text-muted">Add your first unit type to get started</p>
-                            {% if perms.estate.can_manage_unit_types %}
-                            <a href="{% url 'unittype_create' %}" class="btn btn-golden">
-                                <i class="fas fa-plus me-1"></i> Add First Unit Type
-                            </a>
-                            {% endif %}
+                        <td colspan="8" class="text-center py-5">
+                            <div class="empty-state-modern">
+                                <div class="empty-state-icon">
+                                    <i class="fas fa-layer-group"></i>
+                                </div>
+                                <h5>No unit types found</h5>
+                                <p class="text-muted">Add your first unit type to get started</p>
+                                {% if perms.estate.can_manage_unit_types %}
+                                <a href="{% url 'unittype_create' %}" class="btn btn-golden">
+                                    <i class="fas fa-plus me-1"></i> Add First Unit Type
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -99,15 +703,230 @@
             </table>
         </div>
     </div>
+
+    <!-- Room Configuration Modals - Modern Style -->
+    {% for unit_type in unit_types %}
+    <div class="modal fade" id="roomConfigModal{{ unit_type.pk }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-content-modern">
+                <div class="modal-header-modern">
+                    <h5 class="modal-title">
+                        <i class="fas fa-door-open me-2"></i>
+                        Room Configuration: {{ unit_type.name }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body-modern">
+                    <div class="text-center mb-4">
+                        <span class="code-modern">{{ unit_type.code }}</span>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="room-config-card">
+                                <div class="room-config-number text-primary">{{ unit_type.bedrooms }}</div>
+                                <div class="room-config-icon text-primary">
+                                    <i class="fas fa-bed"></i>
+                                </div>
+                                <div class="room-config-label">Bedroom{{ unit_type.bedrooms|pluralize }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="room-config-card">
+                                <div class="room-config-number text-info">{{ unit_type.bathrooms }}</div>
+                                <div class="room-config-icon text-info">
+                                    <i class="fas fa-bath"></i>
+                                </div>
+                                <div class="room-config-label">Bathroom{{ unit_type.bathrooms|pluralize }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="room-config-card">
+                                <div class="room-config-number text-success">{{ unit_type.living_rooms }}</div>
+                                <div class="room-config-icon text-success">
+                                    <i class="fas fa-couch"></i>
+                                </div>
+                                <div class="room-config-label">Living Room{{ unit_type.living_rooms|pluralize }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="room-config-card">
+                                <div class="room-config-number text-warning">{{ unit_type.kitchens }}</div>
+                                <div class="room-config-icon text-warning">
+                                    <i class="fas fa-utensils"></i>
+                                </div>
+                                <div class="room-config-label">Kitchen{{ unit_type.kitchens|pluralize }}</div>
+                            </div>
+                        </div>
+                        {% if unit_type.stores > 0 %}
+                        <div class="col-12">
+                            <div class="room-config-card">
+                                <div class="room-config-number text-secondary">{{ unit_type.stores }}</div>
+                                <div class="room-config-icon text-secondary">
+                                    <i class="fas fa-archive"></i>
+                                </div>
+                                <div class="room-config-label">Store{{ unit_type.stores|pluralize }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold">Total Rooms:</span>
+                        <span class="badge-modern golden p-2 fs-6">
+                            <i class="fas fa-door-open me-1"></i>
+                            {{ unit_type.get_total_rooms }} room{{ unit_type.get_total_rooms|pluralize }}
+                        </span>
+                    </div>
+                    
+                    {% if unit_type.description %}
+                    <div class="mt-3">
+                        <span class="fw-bold d-block mb-2">Description:</span>
+                        <p class="text-muted mb-0">{{ unit_type.description }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="alert alert-warning d-flex align-items-center mt-3 mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <small>These room configurations will be used as defaults when creating new units of this type.</small>
+                    </div>
+                </div>
+                <div class="modal-footer-modern">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Close
+                    </button>
+                    <a href="{% url 'unittype_update' unit_type.pk %}" class="btn btn-golden">
+                        <i class="fas fa-edit me-1"></i> Edit Configuration
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Statistics Summary Card - Modern Style -->
+    <div class="stats-card-modern fade-in-up mt-4">
+        <div class="stats-card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-chart-pie me-2"></i>
+                Unit Type Statistics
+            </h6>
+        </div>
+        <div class="modal-body-modern">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <div class="stat-number text-primary">{{ unit_types|length }}</div>
+                        <div class="stat-label">Total Types</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <div class="stat-number text-success">{{ unit_types|length }}</div>
+                        <div class="stat-label">Active Types</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <div class="stat-number text-info">{{ total_units|default:"0" }}</div>
+                        <div class="stat-label">Total Units</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <div class="stat-number text-warning">{{ total_available|default:"0" }}</div>
+                        <div class="stat-label">Available Units</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Room Configuration Summary -->
+            <hr class="my-4">
+            <div class="row mt-3">
+                <div class="col-12">
+                    <h6 class="mb-3">
+                        <i class="fas fa-door-open me-2 text-golden"></i>
+                        Average Room Configuration
+                    </h6>
+                    <div class="d-flex flex-wrap gap-4 justify-content-center">
+                        <div class="text-center">
+                            <div class="room-badge-modern bedroom p-2 mb-2">
+                                <i class="fas fa-bed me-1"></i> Bedrooms
+                            </div>
+                            <h5 class="mt-2">{{ avg_bedrooms|floatformat:1|default:"1.0" }}</h5>
+                        </div>
+                        <div class="text-center">
+                            <div class="room-badge-modern bathroom p-2 mb-2">
+                                <i class="fas fa-bath me-1"></i> Bathrooms
+                            </div>
+                            <h5 class="mt-2">{{ avg_bathrooms|floatformat:1|default:"1.0" }}</h5>
+                        </div>
+                        <div class="text-center">
+                            <div class="room-badge-modern living p-2 mb-2">
+                                <i class="fas fa-couch me-1"></i> Living Rooms
+                            </div>
+                            <h5 class="mt-2">{{ avg_living_rooms|floatformat:1|default:"1.0" }}</h5>
+                        </div>
+                        <div class="text-center">
+                            <div class="room-badge-modern kitchen p-2 mb-2">
+                                <i class="fas fa-utensils me-1"></i> Kitchens
+                            </div>
+                            <h5 class="mt-2">{{ avg_kitchens|floatformat:1|default:"1.0" }}</h5>
+                        </div>
+                        <div class="text-center">
+                            <div class="room-badge-modern store p-2 mb-2">
+                                <i class="fas fa-archive me-1"></i> Stores
+                            </div>
+                            <h5 class="mt-2">{{ avg_stores|floatformat:1|default:"0.0" }}</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
     // Initialize tooltips
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
     var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl)
-    })
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern, .room-badge-modern, .stat-number');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Initialize modals
+    var modalTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="modal"]'));
+    var modalList = modalTriggerList.map(function (modalTriggerEl) {
+        return new bootstrap.Modal(modalTriggerEl);
+    });
 });
 </script>
 {% endblock %}

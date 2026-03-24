@@ -371,7 +371,7 @@ class Project(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ['created_at']
         permissions = [
             ('can_manage_project', 'Can manage project'),
             ('can_view_project_financials', 'Can view project financials'),
@@ -388,7 +388,14 @@ class Project(models.Model):
                 self.code = f"PRO_{str(last_num + 1).zfill(3)}"
             else:
                 self.code = "PRO_001"
-
+        
+        # Auto-calculate allocated budget from tasks if not set
+        # Only do this if the project already exists (has primary key)
+        if (not self.allocated_budget or self.allocated_budget == 0) and self.pk:
+            task_budget_total = self.tasks.aggregate(total=Sum('allocated_budget'))['total'] or 0
+            if task_budget_total > 0:
+                self.allocated_budget = task_budget_total
+        
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -403,17 +410,56 @@ class Project(models.Model):
             return 'success'
 
     def get_budget_status(self):
-        if self.spent_budget > self.allocated_budget:
-            return 'overrun'
-        elif self.spent_budget > self.allocated_budget * Decimal('0.9'):
-            return 'warning'
+        """
+        Simplified budget status based on budget utilization vs project progress:
+        - If budget utilization > project progress: Over budget risk (Critical)
+        - If budget utilization < project progress: Under budget (Good)
+        - If budget utilization ≈ project progress: Healthy Project
+        """
+        financial = self.get_financial_summary()
+        
+        # Get key metrics
+        budget_utilization = financial['budget_utilization']
+        project_progress = self.overall_progress or 0
+        
+        # Calculate the difference between budget utilization and project progress
+        difference = abs(budget_utilization - project_progress)
+        
+        # Determine status based on comparison
+        status_reasons = []
+        
+        # Check if over budget (budget utilization higher than project progress)
+        if budget_utilization > project_progress:
+            status = 'critical'
+            status_reasons.append(f'Over budget risk: spent {budget_utilization:.1f}% vs {project_progress:.1f}% progress')
+        # Check if under budget (budget utilization lower than project progress)
+        elif budget_utilization < project_progress:
+            status = 'good'
+            status_reasons.append(f'Under budget: spent {budget_utilization:.1f}% vs {project_progress:.1f}% progress')
+        # Check if healthy (small difference)
         else:
-            return 'good'
+            if difference <= 5:  # Within 5% difference
+                status = 'good'
+                status_reasons.append(f'Healthy Project: budget {budget_utilization:.1f}% matches progress {project_progress:.1f}%')
+            else:  # Small but noticeable difference
+                status = 'warning'
+                status_reasons.append(f'Budget and progress close: {budget_utilization:.1f}% vs {project_progress:.1f}%')
+        
+        return {
+            'status': status,
+            'reasons': status_reasons,
+            'metrics': {
+                'budget_utilization': budget_utilization,
+                'project_progress': project_progress,
+                'difference': difference,
+            }
+        }
 
     @property
     def total_project_value(self):
-        """Calculate total project value from units"""
-        total = self.units.aggregate(total=models.Sum('base_price'))['total']
+        """Calculate total project value from units using m² calculations"""
+        from django.db.models import Sum, F
+        total = self.units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total']
         return total or Decimal('0.00')
 
     @property
@@ -455,10 +501,10 @@ class Project(models.Model):
 
     @property
     def total_project_value_calculated(self):
-        """Calculate total project value from units - optimized version"""
+        """Calculate total project value from units - optimized version using m² calculations"""
         # This uses database aggregation for better performance
-        from django.db.models import Sum
-        total = self.units.aggregate(total=Sum('base_price'))['total']
+        from django.db.models import Sum, F
+        total = self.units.aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))['total']
         return total or Decimal('0.00')
 
     @classmethod
@@ -468,11 +514,12 @@ class Project(models.Model):
         # Get all project IDs in the queryset
         project_ids = queryset.values_list('id', flat=True)
 
-        # Sum all unit prices for these projects
+        # Sum all unit prices for these projects using m² calculations
+        from django.db.models import Sum, F
         total = ProjectUnit.objects.filter(
             project_id__in=project_ids
         ).aggregate(
-            total=Sum('base_price')
+            total=Sum(F('unit_area_sqft') * F('price_per_spft'))
         )['total']
 
         return total or Decimal('0.00')
@@ -606,27 +653,91 @@ class Project(models.Model):
             is_available=True
         ).values('name').distinct()
 
-    def get_financial_summary(self):
-        """Get financial summary"""
-        from django.db.models import Sum
+# In your Project model, update the get_financial_summary method:
 
+    def get_financial_summary(self):
+        """Get comprehensive financial summary including budgets and expenses"""
+        from django.db.models import Sum, F, Case, When, Value, DecimalField
+        
+        # Calculate total project value from units (using m² calculations)
+        total_project_value = self.units.aggregate(
+            total=Sum(
+                Case(
+                    When(price_per_spft=0, then=F('base_price')),
+                    default=F('unit_area_sqft') * F('price_per_spft'),
+                    output_field=DecimalField()
+                )
+            )
+        )['total'] or 0
+        
+        # Calculate sold units value
         total_sales = self.units.filter(
             status='sold'
-        ).aggregate(total=Sum('base_price'))['total'] or 0
-
+        ).aggregate(
+            total=Sum(F('unit_area_sqft') * F('price_per_spft'))
+        )['total'] or 0
+        
+        # Calculate available units value
         potential_sales = self.units.filter(
             status='available'
-        ).aggregate(total=Sum('base_price'))['total'] or 0
-
+        ).aggregate(
+            total=Sum(F('unit_area_sqft') * F('price_per_spft'))
+        )['total'] or 0
+        
+        # Calculate total task budgets (planned costs)
+        total_task_budget = self.tasks.aggregate(
+            total=Sum('allocated_budget')
+        )['total'] or 0
+        
+        # Calculate actual task expenses (from TaskExpense)
+        # This sums all expenses across all tasks in the project
+        task_expenses = TaskExpense.objects.filter(
+            task__project=self
+        ).aggregate(
+            total=Sum('amount')
+        )['total'] or 0
+        
+        # Calculate subcontractor payments
+        subcontractor_payments = SubContractorPayment.objects.filter(
+            project=self
+        ).aggregate(
+            total=Sum('actual_paid_amount')
+        )['total'] or 0
+        
+        # Total actual spent = task expenses + subcontractor payments
+        total_spent = task_expenses + subcontractor_payments
+        
+        # Update the project's spent_budget field
+        self.spent_budget = total_spent
+        
+        # Calculate budget utilization
+        if self.allocated_budget > 0:
+            budget_utilization = (total_spent / self.allocated_budget) * 100
+        else:
+            budget_utilization = 0
+        
+        # Calculate profit margin
+        if total_project_value > 0:
+            # Total costs = spent budget + remaining committed budgets
+            total_costs = total_spent + (total_task_budget - task_expenses) + (self.allocated_budget - total_spent)
+            profit_margin = ((total_project_value - total_costs) / total_project_value) * 100
+        else:
+            profit_margin = 0
+        
         return {
             'total_sales': total_sales,
             'potential_sales': potential_sales,
-            'total_value': total_sales + potential_sales,
-            'budget_spent': self.spent_budget,
-            'budget_allocated': self.allocated_budget,
-            'budget_remaining': self.allocated_budget - self.spent_budget
+            'total_value': total_project_value,  # Total Project Value
+            'budget_spent': total_spent,  # Actual money spent
+            'budget_allocated': self.allocated_budget,  # Planned budget
+            'budget_remaining': self.allocated_budget - total_spent,
+            'task_budget': total_task_budget,  # Sum of all task budgets
+            'task_expenses': task_expenses,  # Actual task expenses
+            'subcontractor_payments': subcontractor_payments,
+            'budget_utilization': budget_utilization,
+            'profit_margin': profit_margin,
         }
-
+    
     def get_task_count(self):
         """Get total number of tasks for this project"""
         return self.tasks.count()
@@ -639,6 +750,12 @@ class Project(models.Model):
         completed_tasks = self.tasks.filter(status='completed').count()
         return (completed_tasks / total_tasks) * 100
 
+    @property
+    def amenities_list(self):
+        """Get amenities as a list from comma-separated string"""
+        if self.amenities:
+            return [amenity.strip() for amenity in self.amenities.split(',') if amenity.strip()]
+        return []
 
 
 # Unit Status Type Model
@@ -655,8 +772,6 @@ class UnitStatusType(models.Model):
 
     def __str__(self):
         return self.name
-
-
 
 
 # Project Document Model
@@ -733,10 +848,25 @@ class TaskTemplate(models.Model):
 class PaymentPlan(models.Model):
     """Payment plan model for different percentages (20%, 30%, 50%, 75%, 100%)"""
     PERCENTAGE_CHOICES = (
+        ('10', '10% - Advance Payment'),
+        ('15', '15% - Advance Payment'),
         ('20', '20% - Advance Payment'),
+        ('25', '25% - Advance Payment'),
         ('30', '30% - Advance Payment'),
+        ('35', '35% - Advance Payment'),
+        ('40', '40% - Advance Payment'),
+        ('45', '45% - Advance Payment'),
         ('50', '50% - Advance Payment'),
+        ('50.81', '50.81% - Advance Payment'),
+        ('55', '55% - Advance Payment'),
+        ('60', '60% - Advance Payment'),
+        ('65', '65% - Advance Payment'),
+        ('70', '70% - Advance Payment'),
         ('75', '75% - Advance Payment'),
+        ('80', '80% - Advance Payment'),
+        ('85', '85% - Advance Payment'),
+        ('90', '90% - Advance Payment'),
+        ('95', '95% - Advance Payment'),
         ('100', '100% - Full Payment'),
     )
 
@@ -759,13 +889,23 @@ class PaymentPlan(models.Model):
 
 
 # models.py - Simplified UnitType
+
 class UnitType(models.Model):
     """Simple unit type model for categorization (Type A, Type B, 1BHK, 2BHK, etc.)"""
     name = models.CharField(max_length=50, unique=True, help_text="e.g., Type A, Type B, 1BHK, 2BHK")
     description = models.TextField(blank=True)
     code = models.CharField(max_length=20, unique=True, help_text="e.g., TYPE-A, 1BHK, 2BHK")
+    
+    # Room Configuration Defaults
+    bedrooms = models.PositiveIntegerField(default=1, verbose_name="Default Bedrooms")
+    bathrooms = models.PositiveIntegerField(default=1, verbose_name="Default Bathrooms")
+    living_rooms = models.PositiveIntegerField(default=1, verbose_name="Default Living Rooms")
+    kitchens = models.PositiveIntegerField(default=1, verbose_name="Default Kitchens")
+    stores = models.PositiveIntegerField(default=0, verbose_name="Default Stores/Storage Rooms")
+    
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['name']
@@ -782,6 +922,26 @@ class UnitType(models.Model):
     def available_count(self):
         """Count available units of this type"""
         return ProjectUnit.objects.filter(unit_type_ref=self, status='available').count()
+    
+    def get_room_summary(self):
+        """Get a formatted room summary string"""
+        parts = []
+        if self.bedrooms > 0:
+            parts.append(f"{self.bedrooms} Bedroom{'s' if self.bedrooms > 1 else ''}")
+        if self.bathrooms > 0:
+            parts.append(f"{self.bathrooms} Bathroom{'s' if self.bathrooms > 1 else ''}")
+        if self.living_rooms > 0:
+            parts.append(f"{self.living_rooms} Living Room{'s' if self.living_rooms > 1 else ''}")
+        if self.kitchens > 0:
+            parts.append(f"{self.kitchens} Kitchen{'s' if self.kitchens > 1 else ''}")
+        if self.stores > 0:
+            parts.append(f"{self.stores} Store{'s' if self.stores > 1 else ''}")
+        
+        return ", ".join(parts) or "No rooms specified"
+    
+    def get_total_rooms(self):
+        """Calculate total number of rooms"""
+        return self.bedrooms + self.bathrooms + self.living_rooms + self.kitchens + self.stores
 
 
 # In models.py - Update PaymentTriggerTask model
@@ -1222,7 +1382,6 @@ class ProjectUnit(models.Model):
         null=True,
         blank=True,
         related_name='sales_units',
-        limit_choices_to={'is_sales': True}
     )
 
     # Room Details - can override unit_type defaults
@@ -1289,6 +1448,14 @@ class ProjectUnit(models.Model):
         verbose_name="Calculated Commission"
     )
 
+    # Temporary field for withholding tax (used during form creation)
+    withholding_tax_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=3.00,
+        verbose_name="Withholding Tax %"
+    )
+
     # Current payment status
     total_paid = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     balance_due = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1347,11 +1514,11 @@ class ProjectUnit(models.Model):
         if self.status == 'sold' and self.commission_type and self.sales_agent:
             if not self.calculated_commission or self.calculated_commission == 0:
                 if self.commission_percentage > 0:
-                    self.calculated_commission = (self.base_price * self.commission_percentage) / 100
+                    self.calculated_commission = (self.base_price * self.commission_percentage) / Decimal('100')
                 else:
                     # Use commission type default percentage
                     self.commission_percentage = self.commission_type.percentage
-                    self.calculated_commission = (self.base_price * self.commission_percentage) / 100
+                    self.calculated_commission = (self.base_price * self.commission_percentage) / Decimal('100')
 
         # Reset commission if unit is not sold
         if self.status != 'sold':
@@ -1385,6 +1552,47 @@ class ProjectUnit(models.Model):
                     'created_by': self.created_by,
                 }
             )
+
+        # Create advance payment request when unit is sold with payment plan
+        if self.status == 'sold' and self.payment_plan and self.advance_payment > 0:
+            try:
+                # Check if advance payment request already exists for this unit
+                existing_advance = ManualPaymentRequest.objects.filter(
+                    unit=self,
+                    payment_type='advance',
+                    status__in=['draft', 'pending', 'sent', 'partially_paid']
+                ).first()
+                
+                if not existing_advance:
+                    # Create advance payment request
+                    ManualPaymentRequest.objects.create(
+                        title=f"Advance Payment for Unit {self.unit_number}",
+                        description=f"Advance payment ({self.payment_plan.percentage}%) for unit {self.unit_number} in project {self.project.name}",
+                        payment_type='advance',
+                        payment_plan=self.payment_plan,
+                        is_advance_payment=True,
+                        payment_stage_number=1,
+                        client=self.client,
+                        project=self.project,
+                        unit=self,
+                        amount=self.advance_payment,
+                        percentage=Decimal(self.payment_plan.percentage),
+                        original_due_date=self.sale_date or timezone.now().date(),
+                        status='paid',  # Mark as paid since unit is sold
+                        amount_paid=self.advance_payment,  # Full amount paid
+                        outstanding_amount=Decimal('0'),  # No outstanding
+                        collected_date=self.sale_date or timezone.now().date(),
+                        collected_amount=self.advance_payment,
+                        collection_notes=f"Automatic advance payment for sold unit {self.unit_number}",
+                        created_by=self.created_by,
+                        sent_at=timezone.now(),
+                    )
+                    print(f"DEBUG: Created advance payment request for unit {self.unit_number}: ETB {self.advance_payment}")
+                else:
+                    print(f"DEBUG: Advance payment request already exists for unit {self.unit_number}")
+                    
+            except Exception as e:
+                print(f"DEBUG: Error creating advance payment request for unit {self.unit_number}: {e}")
 
         # Update project statistics
         if self.project:
@@ -1601,7 +1809,10 @@ class CommissionRecord(models.Model):
     # Commission calculation
     unit_base_price = models.DecimalField(max_digits=12, decimal_places=2)
     commission_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+    withholding_tax_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=3.00, help_text="Withholding tax percentage (default 3%)")
     calculated_commission = models.DecimalField(max_digits=12, decimal_places=2)
+    withholding_tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    net_commission = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     # Collection tracking
     collected_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1631,13 +1842,25 @@ class CommissionRecord(models.Model):
     def save(self, *args, **kwargs):
         # Calculate commission if not set
         if self.unit_base_price and self.commission_percentage and not self.calculated_commission:
-            self.calculated_commission = (self.unit_base_price * self.commission_percentage) / 100
+            self.calculated_commission = (self.unit_base_price * self.commission_percentage) / Decimal('100')
 
-        # Calculate outstanding amount
-        self.outstanding_amount = self.calculated_commission - self.collected_amount
+        # Calculate withholding tax amount
+        if self.calculated_commission and self.withholding_tax_percentage:
+            # Ensure withholding_tax_percentage is a Decimal
+            if not isinstance(self.withholding_tax_percentage, Decimal):
+                self.withholding_tax_percentage = Decimal(str(self.withholding_tax_percentage))
+            self.withholding_tax_amount = (self.calculated_commission * self.withholding_tax_percentage) / Decimal('100')
+        else:
+            self.withholding_tax_amount = Decimal('0')
 
-        # Update status based on collection
-        if self.collected_amount >= self.calculated_commission:
+        # Calculate net commission (after withholding tax)
+        self.net_commission = self.calculated_commission - self.withholding_tax_amount
+
+        # Calculate outstanding amount based on net commission
+        self.outstanding_amount = self.net_commission - self.collected_amount
+
+        # Update status based on collection of net commission
+        if self.collected_amount >= self.net_commission:
             self.status = 'fully_collected'
             self.outstanding_amount = 0
         elif self.collected_amount > 0:
@@ -1649,6 +1872,8 @@ class CommissionRecord(models.Model):
 
     def __str__(self):
         return f"Commission for {self.unit.unit_number} - {self.agent.get_full_name()} - ETB {self.calculated_commission}"
+
+    # In your models.py, update the collect_payment method:
 
     def collect_payment(self, amount, collection_date=None, notes='', collected_by=None):
         """Record a commission collection payment"""
@@ -1665,11 +1890,11 @@ class CommissionRecord(models.Model):
         self.collected_amount += amount
         self.last_collection_date = collection_date or timezone.now().date()
 
-        # Recalculate outstanding amount
-        self.outstanding_amount = self.calculated_commission - self.collected_amount
+        # Recalculate outstanding amount based on net commission (after tax)
+        self.outstanding_amount = self.net_commission - self.collected_amount
 
-        # Update status based on collection
-        if self.collected_amount >= self.calculated_commission:
+        # Update status based on collection of net commission
+        if self.collected_amount >= self.net_commission:
             self.status = 'fully_collected'
             self.outstanding_amount = 0
         elif self.collected_amount > 0:
@@ -1712,7 +1937,7 @@ def create_commission_record_on_unit_save(sender, instance, created, **kwargs):
     if instance.status == 'sold' and instance.commission_type and instance.sales_agent:
         # Calculate commission if not already calculated
         if instance.calculated_commission == 0 and instance.commission_percentage > 0 and instance.base_price > 0:
-            instance.calculated_commission = (instance.base_price * instance.commission_percentage) / 100
+            instance.calculated_commission = (instance.base_price * instance.commission_percentage) / Decimal('100')
 
         if instance.calculated_commission > 0:
             try:
@@ -1949,6 +2174,31 @@ from datetime import date, datetime  # These are fine for date/datetime objects
 # In your models.py - Update the ProjectTask model
 
 class ProjectTask(models.Model):
+    
+    HOURS_PER_DAY_CHOICES = (
+        (8, '8 Hours (Standard)'),
+        (12, '12 Hours (Extended)'),
+        (24, '24 Hours (Round-the-clock)'),
+    )
+
+    WORKING_DAYS_CHOICES = (
+        ('6_day', '6 Days/Week (Excluding Sunday)'),
+        ('7_day', '7 Days/Week (Full Week)'),
+    )
+
+    hours_per_day = models.PositiveIntegerField(
+        choices=HOURS_PER_DAY_CHOICES,
+        default=8,
+        help_text="Working hours per day"
+    )
+    
+    working_days_schedule = models.CharField(
+        max_length=10,
+        choices=WORKING_DAYS_CHOICES,
+        default='6_day',
+        help_text="Weekly working schedule"
+    )
+        
     PRIORITY_CHOICES = (
         ('low', 'Low'),
         ('medium', 'Medium'),
@@ -2077,8 +2327,9 @@ class ProjectTask(models.Model):
         return 0
 
     def _calculate_planned_man_hours(self):
-        """Calculate planned man-hours based on start and end dates (excluding Sundays)"""
+        """Calculate planned man-hours based on start and end dates with flexible hours and working days"""
         from datetime import timedelta
+        from decimal import Decimal
         
         if not self.start_date or not self.expected_completion_date:
             return Decimal('0')
@@ -2107,10 +2358,19 @@ class ProjectTask(models.Model):
         total_hours = Decimal('0')
         current_date = start_date
         
+        # Get hours per day (default to 8 if not set)
+        hours_per_day = Decimal(str(getattr(self, 'hours_per_day', 8)))
+        
         while current_date <= end_date:
-            # Exclude Sundays (weekday() == 6)
-            if current_date.weekday() != 6:  # 6 = Sunday
-                total_hours += Decimal('8')  # 8 working hours per day
+            should_count_day = True
+            
+            # Check if Sunday should be excluded (6-day week schedule)
+            if self.working_days_schedule == '6_day' and current_date.weekday() == 6:  # 6 = Sunday
+                should_count_day = False
+            
+            if should_count_day:
+                total_hours += hours_per_day
+                
             current_date += timedelta(days=1)
         
         return total_hours
@@ -2356,10 +2616,25 @@ class UnitImportTemplate(models.Model):
 class PaymentPlan2(models.Model):
     """Payment plan model for different percentages (20%, 30%, 50%, 75%, 100%)"""
     PERCENTAGE_CHOICES = (
+        ('10', '10% - Advance Payment'),
+        ('15', '15% - Advance Payment'),
         ('20', '20% - Advance Payment'),
+        ('25', '25% - Advance Payment'),
         ('30', '30% - Advance Payment'),
+        ('35', '35% - Advance Payment'),
+        ('40', '40% - Advance Payment'),
+        ('45', '45% - Advance Payment'),
         ('50', '50% - Advance Payment'),
+        ('50.81', '50.81% - Advance Payment'),
+        ('55', '55% - Advance Payment'),
+        ('60', '60% - Advance Payment'),
+        ('65', '65% - Advance Payment'),
+        ('70', '70% - Advance Payment'),
         ('75', '75% - Advance Payment'),
+        ('80', '80% - Advance Payment'),
+        ('85', '85% - Advance Payment'),
+        ('90', '90% - Advance Payment'),
+        ('95', '95% - Advance Payment'),
         ('100', '100% - Full Payment'),
     )
 
@@ -3352,12 +3627,12 @@ class SalesTeam(models.Model):
 
     @property
     def total_sales_value(self):
-        """Total sales value by team members"""
-        from django.db.models import Sum
+        """Total sales value by team members using m² calculations"""
+        from django.db.models import Sum, F
         result = ProjectUnit.objects.filter(
             sales_agent__in=self.get_all_members(),
             status='sold'
-        ).aggregate(total=Sum('base_price'))
+        ).aggregate(total=Sum(F('unit_area_sqft') * F('price_per_spft')))
         return result['total'] or 0
 
     def get_all_members(self):
@@ -3527,6 +3802,8 @@ class TeamPerformanceLog(models.Model):
 
 # Add after existing models in models.py
 
+# In models.py - Update the SalesLead model's assigned_to field
+
 class SalesLead(models.Model):
     """Sales Lead Model"""
     SOURCE_CHOICES = (
@@ -3601,14 +3878,15 @@ class SalesLead(models.Model):
 
     requirements = models.TextField(blank=True, help_text="Specific requirements or notes")
 
-    # Assignment
+    # ===== FIXED: Assignment fields =====
+    # Remove the limit_choices_to restriction that's causing the issue
     assigned_to = models.ForeignKey(
         CustomUser,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name='assigned_leads',
-        limit_choices_to={'is_sales': True, 'is_active_employee': True},
+        # REMOVE THIS LINE: limit_choices_to={'is_sales': True, 'is_active_employee': True},
         help_text="Sales agent assigned to follow up"
     )
 
@@ -3620,6 +3898,7 @@ class SalesLead(models.Model):
         related_name='leads',
         help_text="Sales team responsible for the lead"
     )
+    # ===== END OF FIX =====
 
     # Dates
     created_date = models.DateTimeField(auto_now_add=True)
@@ -3710,7 +3989,7 @@ class SalesLead(models.Model):
         """Check if lead is overdue for follow-up"""
         if self.follow_up_date:
             from django.utils import timezone
-            from datetime import date
+            from datetime import date, datetime
 
             try:
                 today = timezone.now().date()
@@ -4031,3 +4310,45 @@ class Notification(models.Model):
     def __str__(self):
         return f"{self.title} - {self.user.get_full_name()}"
 
+
+# Add these signals to your models.py (at the end of the file)
+
+@receiver(post_save, sender=TaskExpense)
+def update_project_spent_from_task_expense(sender, instance, **kwargs):
+    """Update project spent_budget when task expenses are added/updated"""
+    task = instance.task
+    project = task.project
+    
+    # Recalculate total spent from all sources
+    task_expenses = TaskExpense.objects.filter(task__project=project).aggregate(
+        total=Sum('amount')
+    )['total'] or 0
+    
+    subcontractor_payments = SubContractorPayment.objects.filter(
+        project=project
+    ).aggregate(
+        total=Sum('actual_paid_amount')
+    )['total'] or 0
+    
+    project.spent_budget = task_expenses + subcontractor_payments
+    project.save(update_fields=['spent_budget', 'updated_at'])
+
+
+@receiver(post_save, sender=SubContractorPayment)
+def update_project_spent_from_subcontractor(sender, instance, **kwargs):
+    """Update project spent_budget when subcontractor payments are added/updated"""
+    project = instance.project
+    
+    # Recalculate total spent from all sources
+    task_expenses = TaskExpense.objects.filter(task__project=project).aggregate(
+        total=Sum('amount')
+    )['total'] or 0
+    
+    subcontractor_payments = SubContractorPayment.objects.filter(
+        project=project
+    ).aggregate(
+        total=Sum('actual_paid_amount')
+    )['total'] or 0
+    
+    project.spent_budget = task_expenses + subcontractor_payments
+    project.save(update_fields=['spent_budget', 'updated_at'])

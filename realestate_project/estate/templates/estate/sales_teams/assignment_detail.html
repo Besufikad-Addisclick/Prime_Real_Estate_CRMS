@@ -1,47 +1,533 @@
 {% extends 'estate/base.html' %}
 {% load static %}
 
-{% block title %}{{ object }} - EstatePro{% endblock %}
+{% block title %}{{ object }} - Team Assignment Details{% endblock %}
+{% block header_title %}Team Assignments{% endblock %}
+{% block content_title %}{{ object.sales_team.name }} - {{ object.project.name }}{% endblock %}
+{% block page_subtitle %}Team Project Assignment Details{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'team_assignment_list' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+    {% if perms.estate.can_assign_team_projects %}
+    <a href="{% url 'team_assignment_update' object.pk %}" class="btn btn-outline-golden">
+        <i class="fas fa-edit me-1"></i> Edit
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Section Cards */
+    .section-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .section-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .section-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .section-card-header i {
+        margin-right: 0.5rem;
+    }
+
+    .section-card-body {
+        padding: 1.5rem;
+    }
+
+    /* Info Table */
+    .info-table {
+        width: 100%;
+    }
+
+    .info-table tr {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .info-table tr:last-child {
+        border-bottom: none;
+    }
+
+    .info-table th {
+        width: 40%;
+        padding: 0.75rem 0;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-table td {
+        padding: 0.75rem 0;
+        color: #2c3e50;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Progress Bars */
+    .progress-modern {
+        height: 25px;
+        background: #e9ecef;
+        border-radius: 12.5px;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+    }
+
+    .progress-bar-modern {
+        height: 100%;
+        border-radius: 12.5px;
+        transition: width 0.6s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .progress-bar-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .progress-bar-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .progress-bar-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .progress-bar-modern.info {
+        background: var(--info-gradient);
+    }
+
+    /* Metric Cards */
+    .metric-card-modern {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 1px solid #e9ecef;
+        height: 100%;
+    }
+
+    .metric-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(218, 165, 32, 0.15);
+        border-color: #daa520;
+    }
+
+    .metric-card-modern.primary {
+        background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.05) 100%);
+    }
+
+    .metric-card-modern.success {
+        background: linear-gradient(135deg, rgba(28, 200, 138, 0.1) 0%, rgba(28, 200, 138, 0.05) 100%);
+    }
+
+    .metric-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+
+    .metric-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    /* List Group Modern */
+    .list-group-modern {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .list-item-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .list-item-modern:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.1);
+    }
+
+    .list-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .list-item-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0;
+    }
+
+    .list-item-subtitle {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .list-item-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.5rem;
+    }
+
+    .list-item-price {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #daa520;
+    }
+
+    /* Timeline Modern */
+    .timeline-modern {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .timeline-modern::before {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, #daa520, #e9ecef);
+    }
+
+    .timeline-item-modern {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .timeline-item-modern:last-child {
+        margin-bottom: 0;
+    }
+
+    .timeline-marker-modern {
+        position: absolute;
+        left: -30px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--golden-gradient);
+        border: 2px solid white;
+        box-shadow: 0 0 0 2px #e9ecef;
+    }
+
+    .timeline-content-modern {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .timeline-content-modern:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.1);
+    }
+
+    .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .timeline-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 0;
+    }
+
+    .timeline-time {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .timeline-description {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .timeline-user {
+        font-size: 0.8rem;
+        color: #daa520;
+    }
+
+    /* Notes Section */
+    .notes-section {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+
+    .notes-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #daa520;
+    }
+
+    .notes-content {
+        font-size: 0.9rem;
+        color: #2c3e50;
+        line-height: 1.6;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-warning {
+        background: transparent;
+        border: 2px solid #f6c23e;
+        color: #f6c23e;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-warning:hover {
+        background: #f6c23e;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .metric-value {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 mb-0 text-gray-800">{{ object.sales_team.name }} - {{ object.project.name }}</h1>
-            <p class="text-muted">Team Project Assignment Details</p>
-        </div>
-        <div>
-            <a href="{% url 'team_assignment_list' %}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left mr-2"></i>Back to List
-            </a>
-            {% if perms.estate.can_assign_team_projects %}
-            <a href="{% url 'team_assignment_update' object.pk %}" class="btn btn-warning">
-                <i class="fas fa-edit mr-2"></i>Edit
-            </a>
-            {% endif %}
-        </div>
-    </div>
-
+<div class="dashboard-container">
     <!-- Main Details -->
     <div class="row mb-4">
         <!-- Assignment Details -->
         <div class="col-lg-8">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Assignment Details</h6>
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-clipboard-list"></i>Assignment Details
+                    </h6>
                 </div>
-                <div class="card-body">
+                <div class="section-card-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <table class="table table-borderless">
+                            <table class="info-table">
                                 <tr>
-                                    <th width="40%">Sales Team:</th>
-                                    <td>{{ object.sales_team.name }} ({{ object.sales_team.code }})</td>
+                                    <th>Sales Team:</th>
+                                    <td>
+                                        <span class="fw-bold">{{ object.sales_team.name }}</span>
+                                        <br><small class="text-muted">{{ object.sales_team.code }}</small>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <th>Project:</th>
-                                    <td>{{ object.project.name }}</td>
+                                    <td>
+                                        <span class="fw-bold">{{ object.project.name }}</span>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <th>Assigned By:</th>
@@ -54,11 +540,12 @@
                             </table>
                         </div>
                         <div class="col-md-6">
-                            <table class="table table-borderless">
+                            <table class="info-table">
                                 <tr>
-                                    <th width="40%">Status:</th>
+                                    <th>Status:</th>
                                     <td>
-                                        <span class="badge badge-{{ object.status|default:'secondary' }}">
+                                        <span class="badge-modern {% if object.status == 'active' %}success{% elif object.status == 'completed' %}info{% elif object.status == 'on_hold' %}warning{% else %}secondary{% endif %}">
+                                            <i class="fas fa-{% if object.status == 'active' %}play{% elif object.status == 'completed' %}check{% elif object.status == 'on_hold' %}pause{% else %}circle{% endif %} me-1"></i>
                                             {{ object.get_status_display }}
                                         </span>
                                     </td>
@@ -66,7 +553,8 @@
                                 <tr>
                                     <th>Priority:</th>
                                     <td>
-                                        <span class="badge badge-{{ object.priority|default:'secondary' }}">
+                                        <span class="badge-modern {% if object.priority == 'high' %}danger{% elif object.priority == 'medium' %}warning{% else %}info{% endif %}">
+                                            <i class="fas fa-{% if object.priority == 'high' %}exclamation-triangle{% elif object.priority == 'medium' %}exclamation-circle{% else %}arrow-down{% endif %} me-1"></i>
                                             {{ object.get_priority_display }}
                                         </span>
                                     </td>
@@ -74,93 +562,95 @@
                                 <tr>
                                     <th>Expected Completion:</th>
                                     <td>
-                                        {{ object.expected_completion_date|date:"F d, Y"|default:"Not set" }}
+                                        <span class="fw-bold">{{ object.expected_completion_date|date:"F d, Y"|default:"Not set" }}</span>
                                         {% if object.is_overdue %}
-                                        <span class="badge badge-danger ml-2">Overdue</span>
+                                        <span class="badge-modern danger ms-2">Overdue</span>
                                         {% endif %}
                                     </td>
                                 </tr>
                                 <tr>
                                     <th>Actual Completion:</th>
-                                    <td>{{ object.actual_completion_date|date:"F d, Y"|default:"Not completed" }}</td>
+                                    <td>
+                                        {% if object.actual_completion_date %}
+                                        <span class="fw-bold">{{ object.actual_completion_date|date:"F d, Y" }}</span>
+                                        {% else %}
+                                        <span class="text-muted">Not completed</span>
+                                        {% endif %}
+                                    </td>
                                 </tr>
                             </table>
                         </div>
                     </div>
 
                     {% if object.notes %}
-                    <div class="mt-4">
-                        <h6 class="font-weight-bold text-gray-800">Notes:</h6>
-                        <p class="text-gray-600">{{ object.notes|linebreaks }}</p>
+                    <div class="notes-section">
+                        <div class="notes-title">
+                            <i class="fas fa-sticky-note me-2"></i>Notes:
+                        </div>
+                        <div class="notes-content">{{ object.notes|linebreaks }}</div>
                     </div>
                     {% endif %}
                 </div>
             </div>
 
             <!-- Performance Metrics -->
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Performance Metrics</h6>
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-line"></i>Performance Metrics
+                    </h6>
                 </div>
-                <div class="card-body">
-                    <div class="row">
+                <div class="section-card-body">
+                    <div class="row g-4">
                         <!-- Units Progress -->
-                        <div class="col-md-6 mb-4">
-                            <h6 class="font-weight-bold text-gray-800">Units Progress</h6>
-                            <div class="progress mb-2" style="height: 25px;">
-                                <div class="progress-bar bg-{{ object.get_progress_color }}"
-                                     role="progressbar"
-                                     style="width: {{ object.progress_percentage|floatformat:0 }}%"
-                                     aria-valuenow="{{ object.progress_percentage|floatformat:0 }}"
-                                     aria-valuemin="0"
-                                     aria-valuemax="100">
+                        <div class="col-md-6">
+                            <h6 class="text-golden mb-3">Units Progress</h6>
+                            <div class="progress-modern">
+                                <div class="progress-bar-modern {{ object.get_progress_color }}"
+                                     style="width: {{ object.progress_percentage|floatformat:0 }}%">
                                     {{ object.units_sold }}/{{ object.target_units }}
                                 </div>
                             </div>
-                            <p class="text-center mb-0">{{ object.progress_percentage|floatformat:1 }}% Complete</p>
+                            <p class="text-center mb-0 text-muted">{{ object.progress_percentage|floatformat:1 }}% Complete</p>
                         </div>
 
                         <!-- Value Progress -->
-                        <div class="col-md-6 mb-4">
-                            <h6 class="font-weight-bold text-gray-800">Value Progress</h6>
-                            <div class="progress mb-2" style="height: 25px;">
-                                <div class="progress-bar bg-{{ object.get_value_progress_color }}"
-                                     role="progressbar"
-                                     style="width: {{ object.value_progress_percentage|floatformat:0 }}%"
-                                     aria-valuenow="{{ object.value_progress_percentage|floatformat:0 }}"
-                                     aria-valuemin="0"
-                                     aria-valuemax="100">
-                                    ${{ object.achieved_value|floatformat:2 }}/${{ object.target_value|floatformat:2 }}
+                        <div class="col-md-6">
+                            <h6 class="text-golden mb-3">Value Progress</h6>
+                            <div class="progress-modern">
+                                <div class="progress-bar-modern {{ object.get_value_progress_color }}"
+                                     style="width: {{ object.value_progress_percentage|floatformat:0 }}%">
+                                    ETB {{ object.achieved_value|floatformat:2 }}/ETB {{ object.target_value|floatformat:2 }}
                                 </div>
                             </div>
-                            <p class="text-center mb-0">{{ object.value_progress_percentage|floatformat:1 }}% Complete</p>
+                            <p class="text-center mb-0 text-muted">{{ object.value_progress_percentage|floatformat:1 }}% Complete</p>
                         </div>
                     </div>
 
-                    <!-- Summary -->
-                    <div class="row">
-                        <div class="col-md-3 text-center">
-                            <div class="border rounded p-3">
-                                <h5 class="font-weight-bold text-primary">{{ object.target_units }}</h5>
-                                <p class="text-muted mb-0">Target Units</p>
+                    <!-- Summary Cards -->
+                    <div class="row g-3 mt-4">
+                        <div class="col-md-3">
+                            <div class="metric-card-modern primary">
+                                <div class="metric-value">{{ object.target_units }}</div>
+                                <div class="metric-label">Target Units</div>
                             </div>
                         </div>
-                        <div class="col-md-3 text-center">
-                            <div class="border rounded p-3">
-                                <h5 class="font-weight-bold text-success">{{ object.units_sold }}</h5>
-                                <p class="text-muted mb-0">Units Sold</p>
+                        <div class="col-md-3">
+                            <div class="metric-card-modern success">
+                                <div class="metric-value">{{ object.units_sold }}</div>
+                                <div class="metric-label">Units Sold</div>
                             </div>
                         </div>
-                        <div class="col-md-3 text-center">
-                            <div class="border rounded p-3">
-                                <h5 class="font-weight-bold text-primary">${{ object.target_value|floatformat:2 }}</h5>
-                                <p class="text-muted mb-0">Target Value</p>
+                        <div class="col-md-3">
+                            <div class="metric-card-modern primary">
+                                <div class="metric-value">ETB {{ object.target_value|floatformat:2 }}</div>
+                                <div class="metric-label">Target Value</div>
                             </div>
                         </div>
-                        <div class="col-md-3 text-center">
-                            <div class="border rounded p-3">
-                                <h5 class="font-weight-bold text-success">${{ object.achieved_value|floatformat:2 }}</h5>
-                                <p class="text-muted mb-0">Achieved Value</p>
+                        <div class="col-md-3">
+                            <div class="metric-card-modern success">
+                                <div class="metric-value">ETB {{ object.achieved_value|floatformat:2 }}</div>
+                                <div class="metric-label">Achieved Value</div>
                             </div>
                         </div>
                     </div>
@@ -171,50 +661,70 @@
         <!-- Sidebar -->
         <div class="col-lg-4">
             <!-- Team Members -->
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Team Members</h6>
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-users"></i>Team Members
+                    </h6>
                 </div>
-                <div class="card-body">
+                <div class="section-card-body">
                     {% if team_members %}
-                    <div class="list-group">
+                    <div class="list-group-modern">
                         {% for member in team_members %}
-                        <div class="list-group-item list-group-item-action">
-                            <div class="d-flex w-100 justify-content-between">
-                                <h6 class="mb-1">{{ member.get_full_name|default:member.username }}</h6>
-                                <small class="text-muted">{{ member.position|default:"Team Member" }}</small>
+                        <div class="list-item-modern">
+                            <div class="list-item-header">
+                                <h6 class="list-item-title">{{ member.get_full_name|default:member.username }}</h6>
+                                <span class="badge-modern info">{{ member.position|default:"Team Member" }}</span>
                             </div>
-                            <p class="mb-1 text-muted">{{ member.email }}</p>
+                            <div class="list-item-subtitle">
+                                <i class="fas fa-envelope me-2"></i>{{ member.email }}
+                            </div>
                         </div>
                         {% endfor %}
                     </div>
                     {% else %}
-                    <p class="text-muted">No team members assigned.</p>
+                    <div class="empty-state-modern text-center py-4">
+                        <div class="empty-state-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <p class="text-muted">No team members assigned.</p>
+                    </div>
                     {% endif %}
                 </div>
             </div>
 
             <!-- Team Sales -->
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Recent Team Sales</h6>
+            <div class="section-card-modern fade-in-up">
+                <div class="section-card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-bar"></i>Recent Team Sales
+                    </h6>
                 </div>
-                <div class="card-body">
+                <div class="section-card-body">
                     {% if team_sales %}
-                    <div class="list-group">
+                    <div class="list-group-modern">
                         {% for sale in team_sales|slice:":5" %}
-                        <div class="list-group-item">
-                            <div class="d-flex w-100 justify-content-between">
-                                <h6 class="mb-1">{{ sale.unit_name|default:"Unit" }}</h6>
+                        <div class="list-item-modern">
+                            <div class="list-item-header">
+                                <h6 class="list-item-title">{{ sale.unit_name|default:"Unit" }}</h6>
                                 <small class="text-muted">{{ sale.sale_date|date:"M d, Y" }}</small>
                             </div>
-                            <p class="mb-1 text-muted">Sold by: {{ sale.sales_agent.get_full_name }}</p>
-                            <small class="text-muted">${{ sale.base_price|floatformat:2 }}</small>
+                            <div class="list-item-subtitle">
+                                <i class="fas fa-user-check me-2"></i>Sold by: {{ sale.sales_agent.get_full_name }}
+                            </div>
+                            <div class="list-item-footer">
+                                <span class="list-item-price">ETB {{ sale.base_price|floatformat:2 }}</span>
+                            </div>
                         </div>
                         {% endfor %}
                     </div>
                     {% else %}
-                    <p class="text-muted">No sales recorded yet.</p>
+                    <div class="empty-state-modern text-center py-4">
+                        <div class="empty-state-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <p class="text-muted">No sales recorded yet.</p>
+                    </div>
                     {% endif %}
                 </div>
             </div>
@@ -222,64 +732,88 @@
     </div>
 
     <!-- Activity Logs -->
-    <div class="card shadow">
-        <div class="card-header py-3">
-            <h6 class="m-0 font-weight-bold text-primary">Activity Logs</h6>
+    <div class="section-card-modern fade-in-up">
+        <div class="section-card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-history"></i>Activity Logs
+            </h6>
         </div>
-        <div class="card-body">
+        <div class="section-card-body">
             {% if assignment_logs %}
-            <div class="timeline">
+            <div class="timeline-modern">
                 {% for log in assignment_logs|slice:":10" %}
-                <div class="timeline-item">
-                    <div class="timeline-marker"></div>
-                    <div class="timeline-content">
-                        <div class="d-flex justify-content-between">
-                            <h6 class="mb-1">{{ log.get_action_display }}</h6>
-                            <small class="text-muted">{{ log.created_at|timesince }} ago</small>
+                <div class="timeline-item-modern">
+                    <div class="timeline-marker-modern"></div>
+                    <div class="timeline-content-modern">
+                        <div class="timeline-header">
+                            <h6 class="timeline-title">{{ log.get_action_display }}</h6>
+                            <span class="timeline-time">{{ log.created_at|timesince }} ago</span>
                         </div>
-                        <p class="text-muted mb-1">{{ log.description }}</p>
-                        <small>By: {{ log.created_by.get_full_name|default:log.created_by.username }}</small>
+                        <div class="timeline-description">{{ log.description }}</div>
+                        <div class="timeline-user">
+                            <i class="fas fa-user me-1"></i>By: {{ log.created_by.get_full_name|default:log.created_by.username }}
+                        </div>
                     </div>
                 </div>
                 {% endfor %}
             </div>
             {% else %}
-            <p class="text-muted">No activity logs found.</p>
+            <div class="empty-state-modern text-center py-4">
+                <div class="empty-state-icon">
+                    <i class="fas fa-history"></i>
+                </div>
+                <p class="text-muted">No activity logs found.</p>
+            </div>
             {% endif %}
         </div>
     </div>
 </div>
 
-<style>
-    .timeline {
-        position: relative;
-        padding-left: 30px;
-    }
-    .timeline::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background: #e3e6f0;
-    }
-    .timeline-item {
-        position: relative;
-        margin-bottom: 20px;
-    }
-    .timeline-marker {
-        position: absolute;
-        left: -33px;
-        top: 5px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #4e73df;
-    }
-    .timeline-content {
-        padding-bottom: 20px;
-        border-bottom: 1px solid #e3e6f0;
-    }
-</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-outline-warning');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to metric cards
+    const metricCards = document.querySelectorAll('.metric-card-modern');
+    metricCards.forEach((card, index) => {
+        card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to list items
+    const listItems = document.querySelectorAll('.list-item-modern');
+    listItems.forEach((item, index) => {
+        item.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to timeline items
+    const timelineItems = document.querySelectorAll('.timeline-item-modern');
+    timelineItems.forEach((item, index) => {
+        item.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+});
+</script>
 {% endblock %}

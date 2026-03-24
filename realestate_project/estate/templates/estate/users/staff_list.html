@@ -4,160 +4,819 @@
 {% load estate_tags %}
 
 {% block title %}Staff Members - Real Estate Management System{% endblock %}
-{% block page_title %}Staff Members{% endblock %}
-{% block page_subtitle %}Manage staff and employees{% endblock %}
+{% block header_title %}Staff Members{% endblock %}
+{% block content_title %}Staff Members{% endblock %}
 
 {% block page_actions %}
-{% if perms.auth.add_user %}
-<a href="{% url 'user_create' %}" class="btn btn-golden">
-    <i class="fas fa-user-plus me-1"></i> Add New Staff
-</a>
-{% endif %}
+<div class="btn-group" role="group">
+    {% if perms.auth.add_user %}
+    <a href="{% url 'user_create' %}" class="btn btn-golden">
+        <i class="fas fa-user-plus me-1"></i> Add
+    </a>
+    {% endif %}
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET.search or request.GET.department != 'all' or request.GET.is_active_employee or request.GET.start_date_from or request.GET.start_date_to %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
+        <i class="fas fa-filter me-1"></i> Filters
+        
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.orange::before {
+        background: var(--orange-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.orange {
+        background: var(--orange-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Collapse Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h5, .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .badge-modern.secondary {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    .btn-icon-modern.golden:hover {
+        background: var(--golden-gradient);
+        border-color: #daa520;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+        padding: 1rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* User Avatar */
+    .user-avatar-modern {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+
+    .user-avatar-placeholder {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+    }
+
+    /* Info Text */
+    .info-text-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.25rem;
+    }
+
+    .info-text-modern i {
+        font-size: 0.7rem;
+        color: #daa520;
+    }
+
+    /* Contract Badge */
+    .contract-badge {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+        font-size: 0.65rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    /* Department Badge */
+    .department-badge {
+        background: rgba(218, 165, 32, 0.1);
+        color: #daa520;
+        font-weight: 600;
+        font-size: 0.7rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    /* Mobile Cards - Modern Style */
+    .staff-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        margin-bottom: 1rem;
+    }
+
+    .staff-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .staff-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .staff-card-body {
+        padding: 1.25rem;
+    }
+
+    .staff-card-footer {
+        padding: 1rem 1.25rem;
+        border-top: 1px solid #e9ecef;
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .staff-info-row {
+        display: flex;
+        margin-bottom: 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    .staff-info-label {
+        width: 100px;
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .staff-info-value {
+        flex: 1;
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <!-- Total Staff -->
-    <div class="col-6 col-lg-3 mb-3">
-        <div class="card stats-card golden h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Staff</h6>
-                        <h3 class="stats-value mb-0">{{ total_staff }}</h3>
-                    </div>
-                    <div class="icon-circle d-none d-sm-flex">
+<div class="dashboard-container">
+    <!-- Statistics Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <!-- Total Staff -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
                         <i class="fas fa-users"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_staff|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Total Staff</div>
+                    <div class="stat-change positive">All employees</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Active Employees -->
-    <div class="col-6 col-lg-3 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Active Employees</h6>
-                        <h3 class="stats-value mb-0">{{ active_employees }}</h3>
-                    </div>
-                    <div class="icon-circle d-none d-sm-flex">
+        <!-- Active Employees -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-user-check"></i>
                     </div>
+                    <div class="stat-value-modern">{{ active_employees|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Active Employees</div>
+                    <div class="stat-change positive">Currently working</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Sales Staff -->
-    <div class="col-6 col-lg-3 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Sales Staff</h6>
-                        <h3 class="stats-value mb-0">{{ sales_staff }}</h3>
-                    </div>
-                    <div class="icon-circle d-none d-sm-flex">
+        <!-- Sales Staff -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-chart-line"></i>
                     </div>
+                    <div class="stat-value-modern">{{ sales_staff|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Sales Staff</div>
+                    <div class="stat-change warning">{{ sales_percentage|default:0|floatformat:1 }}% of total</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Managers -->
-    <div class="col-6 col-lg-3 mb-3">
-        <div class="card stats-card orange h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Managers</h6>
-                        <h3 class="stats-value mb-0">{{ manager_count }}</h3>
-                    </div>
-                    <div class="icon-circle d-none d-sm-flex">
+        <!-- Managers -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern orange">
+                <div class="stat-content">
+                    <div class="stat-icon-modern orange">
                         <i class="fas fa-user-shield"></i>
                     </div>
+                    <div class="stat-value-modern">{{ manager_count|default:0|intcomma }}</div>
+                    <div class="stat-label-modern">Managers</div>
+                    <div class="stat-change positive">Leadership team</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Card -->
-<div class="card mb-4">
-    <div class="card-header">
-        <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Staff</h6>
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET.search or request.GET.department != 'all' or request.GET.is_active_employee or request.GET.start_date_from or request.GET.start_date_to %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET.search or request.GET.department != 'all' or request.GET.is_active_employee or request.GET.start_date_from or request.GET.start_date_to %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Staff
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Search</div>
+                            <input type="text" name="search" class="filter-input-modern" 
+                                   placeholder="Name, email, phone..."
+                                   value="{{ request.GET.search|default:'' }}">
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Department</div>
+                            <select name="department" class="filter-select-modern">
+                                <option value="all" {% if request.GET.department == 'all' or not request.GET.department %}selected{% endif %}>All Departments</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept }}" {% if request.GET.department == dept %}selected{% endif %}>{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Employee Status</div>
+                            <select name="is_active_employee" class="filter-select-modern">
+                                <option value="" {% if not request.GET.is_active_employee %}selected{% endif %}>All Status</option>
+                                <option value="active" {% if request.GET.is_active_employee == 'active' %}selected{% endif %}>Active Only</option>
+                                <option value="inactive" {% if request.GET.is_active_employee == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Start Date From</div>
+                            <input type="date" name="start_date_from" class="filter-input-modern" 
+                                   value="{{ request.GET.start_date_from|default:'' }}">
+                        </div>
+
+                        <div class="filter-col">
+                            <div class="filter-label">Start Date To</div>
+                            <input type="date" name="start_date_to" class="filter-input-modern" 
+                                   value="{{ request.GET.start_date_to|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-search me-1"></i> Apply Filters
+                        </button>
+                        <a href="{% url 'staff_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear Filters
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <form method="get" class="row g-3 align-items-end">
-            <!-- Search -->
-            <div class="col-12 col-sm-6 col-lg-3">
-                <label class="form-label small text-muted mb-1 d-block">Search staff...</label>
-                <input type="text" name="search" class="form-control"
-                       placeholder="Name, email, phone..."
-                       value="{{ search_value }}">
-            </div>
 
-            <!-- Department -->
-            <div class="col-6 col-sm-6 col-lg-2">
-                <label class="form-label small text-muted mb-1 d-block">Department</label>
-                <select name="department" class="form-select">
-                    <option value="all" {% if department_value == 'all' %}selected{% endif %}>All Departments</option>
-                    {% for dept in departments %}
-                    <option value="{{ dept }}" {% if department_value == dept %}selected{% endif %}>{{ dept }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <!-- Status -->
-            <div class="col-6 col-sm-6 col-lg-2">
-                <label class="form-label small text-muted mb-1 d-block">Employee Status</label>
-                <select name="is_active_employee" class="form-select">
-                    <option value="" {% if not is_active_employee_value %}selected{% endif %}>All Status</option>
-                    <option value="active" {% if is_active_employee_value == 'active' %}selected{% endif %}>Active Only</option>
-                    <option value="inactive" {% if is_active_employee_value == 'inactive' %}selected{% endif %}>Inactive Only</option>
-                </select>
-            </div>
-
-            <!-- Start Date From -->
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1 d-block">Start Date From</label>
-                <input type="date" name="start_date_from" class="form-control"
-                       value="{{ request.GET.start_date_from|default:'' }}">
-            </div>
-
-            <!-- Start Date To -->
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1 d-block">Start Date To</label>
-                <input type="date" name="start_date_to" class="form-control"
-                       value="{{ request.GET.start_date_to|default:'' }}">
-            </div>
-
-            <!-- Buttons -->
-            <div class="col-12 col-lg-1">
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-golden flex-grow-1" style="min-height: 42px;">
-                        <i class="fas fa-search"></i>
-                    </button>
-                    <a href="{% url 'staff_list' %}" class="btn btn-outline-secondary flex-grow-1" style="min-height: 42px;">
-                        <i class="fas fa-redo"></i>
-                    </a>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Staff Table (Desktop) -->
-<div class="card d-none d-lg-block">
-    <div class="card-body p-0">
+    <!-- Staff Table (Desktop) - Modern Style -->
+    <div class="table-card-modern d-none d-lg-block fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-user-tie me-2"></i>
+                Staff Members
+                <span class="badge bg-white text-dark ms-2">{{ staff_members|length }}</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="table-modern table">
+                <thead>
                     <tr>
                         <th>Staff Member</th>
                         <th>Position</th>
@@ -165,7 +824,7 @@
                         <th>Contact</th>
                         <th>Status</th>
                         <th>Groups</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -175,67 +834,52 @@
                             <div class="d-flex align-items-center">
                                 {% if user.profile_picture %}
                                 <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}"
-                                     class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;">
+                                     class="user-avatar-modern me-3">
                                 {% else %}
-                                <div class="rounded-circle bg-dark me-3 d-flex align-items-center justify-content-center"
-                                     style="width: 45px; height: 45px;">
-                                    <i class="fas fa-user text-golden"></i>
+                                <div class="user-avatar-placeholder me-3">
+                                    <i class="fas fa-user"></i>
                                 </div>
                                 {% endif %}
                                 <div>
-                                    <a href="{% url 'user_detail' user.pk %}" class="text-decoration-none">
-                                        <h6 class="mb-0">{{ user.get_full_name }}</h6>
+                                    <a href="{% url 'user_detail' user.pk %}" class="text-decoration-none text-dark fw-bold">
+                                        {{ user.get_full_name|default:user.username }}
                                     </a>
-                                    <small class="text-muted">{{ user.email }}</small>
-                                    <div class="mt-1">
-                                        <small class="text-muted">
-                                            <i class="fas fa-user-plus me-1"></i>
-                                            Account: {{ user.date_joined|date:"M d, Y" }}
-                                        </small>
-                                        {% if user.start_date %}
-                                        <br>
-                                        <small class="text-muted">
-                                            <i class="fas fa-briefcase me-1"></i>
-                                            Employed: {{ user.start_date|format_date }}
-                                        </small>
-                                        <br>
-                                        <small class="text-muted">
-                                            <i class="fas fa-clock me-1"></i>
-                                            {{ user.start_date|relative_date }}
-                                        </small>
-                                        {% endif %}
+                                    <div class="info-text-modern">
+                                        <i class="fas fa-envelope"></i>
+                                        {{ user.email|truncatechars:25 }}
                                     </div>
+                                    <div class="info-text-modern">
+                                        <i class="fas fa-calendar-alt"></i>
+                                        Joined: {{ user.date_joined|date:"M d, Y" }}
+                                    </div>
+                                    {% if user.start_date %}
+                                    <div class="info-text-modern">
+                                        <i class="fas fa-briefcase"></i>
+                                        Started: {{ user.start_date|date:"M d, Y" }}
+                                    </div>
+                                    <div class="info-text-modern">
+                                        <i class="fas fa-clock"></i>
+                                        {{ user.start_date|relative_date }}
+                                    </div>
+                                    {% endif %}
                                 </div>
                             </div>
                         </td>
                         <td>
                             {% if user.position %}
                             <div>
-                                <strong>{{ user.position.name }}</strong>
+                                <span class="fw-bold">{{ user.position.name }}</span>
+                                {% if user.position.code %}
                                 <br>
-                                <small class="text-muted">{{ user.position.code }}</small>
-                                {% if user.start_date %}
-                                <br>
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar me-1"></i>
-                                    Started: {{ user.start_date|short_date }}
-                                </small>
-                                <br>
-                                <small class="text-muted">
-                                    <i class="fas fa-history me-1"></i>
-                                    Tenure:
-                                    {% now "Y-m-d" as today %}
-                                    {% with tenure=user.start_date|duration_days:today %}
-                                        {{ tenure }}
-                                    {% endwith %}
-                                </small>
-                                {% if user.contract_type %}
-                                <br>
-                                <small class="text-muted">
-                                    <i class="fas fa-file-contract me-1"></i>
-                                    {{ user.get_contract_type_display }}
-                                </small>
+                                <span class="text-muted small">{{ user.position.code }}</span>
                                 {% endif %}
+                                {% if user.contract_type %}
+                                <div class="mt-2">
+                                    <span class="contract-badge">
+                                        <i class="fas fa-file-contract me-1"></i>
+                                        {{ user.get_contract_type_display }}
+                                    </span>
+                                </div>
                                 {% endif %}
                             </div>
                             {% else %}
@@ -244,7 +888,10 @@
                         </td>
                         <td>
                             {% if user.position and user.position.department %}
-                            <span class="badge bg-info">{{ user.position.department }}</span>
+                            <span class="department-badge">
+                                <i class="fas fa-sitemap me-1"></i>
+                                {{ user.position.department }}
+                            </span>
                             {% else %}
                             <span class="text-muted">N/A</span>
                             {% endif %}
@@ -252,17 +899,21 @@
                         <td>
                             {% if user.contact %}
                             <div>
-                                <small><i class="fas fa-phone me-1"></i>{{ user.contact|format_phone }}</small>
+                                <div class="info-text-modern mb-1">
+                                    <i class="fas fa-phone"></i>
+                                    {{ user.contact }}
+                                </div>
                                 {% if user.location %}
-                                <br>
-                                <small><i class="fas fa-map-marker-alt me-1"></i>{{ user.location|truncatechars:20 }}</small>
+                                <div class="info-text-modern mb-1">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    {{ user.location|truncatechars:20 }}
+                                </div>
                                 {% endif %}
                                 {% if user.emergency_contact %}
-                                <br>
-                                <small class="text-danger">
-                                    <i class="fas fa-exclamation-triangle me-1"></i>
-                                    Emergency: {{ user.emergency_contact|format_phone }}
-                                </small>
+                                <div class="info-text-modern text-danger">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    Emergency: {{ user.emergency_contact }}
+                                </div>
                                 {% endif %}
                             </div>
                             {% else %}
@@ -270,76 +921,79 @@
                             {% endif %}
                         </td>
                         <td>
-                            <div class="d-flex flex-column gap-1">
+                            <div class="d-flex flex-column gap-2">
                                 {% if user.is_active_employee %}
-                                <span class="badge bg-success">
-                                    <i class="fas fa-check-circle me-1"></i>Active
+                                <span class="badge-modern success">
+                                    <i class="fas fa-check-circle me-1"></i> Active
                                 </span>
                                 {% else %}
-                                <span class="badge bg-secondary">
-                                    <i class="fas fa-times-circle me-1"></i>Inactive
+                                <span class="badge-modern secondary">
+                                    <i class="fas fa-times-circle me-1"></i> Inactive
                                 </span>
                                 {% endif %}
 
                                 {% if user.is_sales %}
-                                <span class="badge bg-warning">
-                                    <i class="fas fa-shopping-cart me-1"></i>Sales
-                                </span>
-                                {% endif %}
-
-                                {% if user.contract_type %}
-                                <span class="badge bg-info">
-                                    <i class="fas fa-file-contract me-1"></i>
-                                    {{ user.get_contract_type_display }}
+                                <span class="badge-modern warning">
+                                    <i class="fas fa-shopping-cart me-1"></i> Sales
                                 </span>
                                 {% endif %}
                             </div>
                         </td>
                         <td>
                             {% for group in user.groups.all|slice:":2" %}
-                            <span class="badge bg-primary mb-1 d-block">{{ group.name }}</span>
+                            <span class="badge-modern primary mb-1 d-block">
+                                <i class="fas fa-users-cog me-1"></i>
+                                {{ group.name }}
+                            </span>
                             {% empty %}
-                            <span class="text-muted">No groups</span>
+                            <span class="text-muted small">No groups</span>
                             {% endfor %}
                             {% if user.groups.count > 2 %}
-                            <span class="badge bg-dark">+{{ user.groups.count|add:"-2" }} more</span>
+                            <span class="badge-modern secondary">
+                                +{{ user.groups.count|add:"-2" }} more
+                            </span>
                             {% endif %}
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
+                            <div class="action-buttons-group">
+                                <!-- View Button -->
                                 <a href="{% url 'user_detail' user.pk %}"
-                                   class="btn btn-sm btn-outline-primary"
+                                   class="btn-icon-modern info"
                                    title="View Details">
                                     <i class="fas fa-eye"></i>
                                 </a>
 
+                                <!-- CV Download Button -->
                                 {% if user.cv %}
                                 <a href="{{ user.cv.url }}"
-                                   class="btn btn-sm btn-outline-success"
+                                   class="btn-icon-modern success"
                                    title="Download CV"
                                    download>
                                     <i class="fas fa-file-download"></i>
                                 </a>
                                 {% else %}
-                                <button class="btn btn-sm btn-outline-secondary"
-                                        title="No CV available"
-                                        disabled>
+                                <span class="btn-icon-modern" 
+                                      title="No CV available"
+                                      style="opacity: 0.5; cursor: not-allowed;">
                                     <i class="fas fa-file-download"></i>
-                                </button>
+                                </span>
                                 {% endif %}
 
+                                <!-- Edit Button -->
                                 {% if perms.auth.change_user %}
                                 <a href="{% url 'user_update' user.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
-                                   title="Edit">
+                                   class="btn-icon-modern warning"
+                                   title="Edit User">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
 
+                                <!-- Delete Button -->
                                 {% if perms.auth.delete_user %}
                                 <a href="{% url 'user_delete' user.pk %}"
-                                   class="btn btn-sm btn-outline-danger"
-                                   title="Delete">
+                                   class="btn-icon-modern danger"
+                                   title="Delete User"
+                                   onclick="return confirm('Are you sure you want to delete this user?');">
                                     <i class="fas fa-trash"></i>
                                 </a>
                                 {% endif %}
@@ -348,15 +1002,19 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center py-4">
-                            <i class="fas fa-user-tie fa-3x text-muted mb-3"></i>
-                            <h5>No staff members found</h5>
-                            <p class="text-muted">Try adjusting your filters or add a new staff member</p>
-                            {% if perms.auth.add_user %}
-                            <a href="{% url 'user_create' %}" class="btn btn-golden">
-                                <i class="fas fa-user-plus me-1"></i> Add First Staff
-                            </a>
-                            {% endif %}
+                        <td colspan="7" class="text-center py-5">
+                            <div class="empty-state-modern">
+                                <div class="empty-state-icon">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <h5>No staff members found</h5>
+                                <p class="text-muted">Try adjusting your filters or add a new staff member</p>
+                                {% if perms.auth.add_user %}
+                                <a href="{% url 'user_create' %}" class="btn btn-golden">
+                                    <i class="fas fa-user-plus me-1"></i> Add First Staff
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -364,102 +1022,108 @@
             </table>
         </div>
     </div>
-</div>
 
-<!-- Staff Cards (Mobile & Tablet) -->
-<div class="d-lg-none">
-    {% for user in staff_members %}
-    <div class="card mb-3 staff-card-mobile">
-        <div class="card-header d-flex justify-content-between align-items-start py-2 px-3">
-            <div class="d-flex align-items-center flex-grow-1 me-2">
-                {% if user.profile_picture %}
-                <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}"
-                     class="rounded-circle me-2" style="width: 36px; height: 36px; object-fit: cover;">
-                {% else %}
-                <div class="rounded-circle bg-dark me-2 d-flex align-items-center justify-content-center"
-                     style="width: 36px; height: 36px; min-width: 36px;">
-                    <i class="fas fa-user text-golden" style="font-size: 0.85rem;"></i>
-                </div>
-                {% endif %}
-                <div>
-                    <h6 class="mb-0">{{ user.get_full_name }}</h6>
-                    <small class="text-muted">{{ user.email }}</small>
-                </div>
-            </div>
-            {% if user.is_active_employee %}
-            <span class="badge bg-success">Active</span>
-            {% else %}
-            <span class="badge bg-secondary">Inactive</span>
-            {% endif %}
-        </div>
-        <div class="card-body py-2 px-3">
-            <div class="row g-2 mb-2">
-                <div class="col-6">
-                    <small class="text-muted d-block">Position</small>
-                    <small class="fw-bold">
-                        {% if user.position %}{{ user.position.name }}{% else %}Not assigned{% endif %}
-                    </small>
-                </div>
-                <div class="col-6">
-                    <small class="text-muted d-block">Department</small>
-                    {% if user.position and user.position.department %}
-                    <span class="badge bg-info">{{ user.position.department }}</span>
+    <!-- Staff Cards (Mobile & Tablet) - Modern Style -->
+    <div class="d-lg-none fade-in-up">
+        {% for user in staff_members %}
+        <div class="staff-card-modern">
+            <div class="staff-card-header">
+                <div class="d-flex align-items-center">
+                    {% if user.profile_picture %}
+                    <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}"
+                         class="user-avatar-modern me-2" style="width: 36px; height: 36px;">
                     {% else %}
-                    <small class="text-muted">N/A</small>
+                    <div class="user-avatar-placeholder me-2" style="width: 36px; height: 36px; font-size: 1rem;">
+                        <i class="fas fa-user"></i>
+                    </div>
                     {% endif %}
+                    <div>
+                        <h6 class="mb-0 text-white">{{ user.get_full_name }}</h6>
+                        <small class="text-white-50">{{ user.email }}</small>
+                    </div>
                 </div>
-            </div>
-
-            <div class="row g-2 mb-2">
-                <div class="col-6">
-                    <small class="text-muted d-block">Contact</small>
-                    <small>{% if user.contact %}{{ user.contact|format_phone }}{% else %}No contact{% endif %}</small>
-                </div>
-                <div class="col-6">
-                    <small class="text-muted d-block">Joined</small>
-                    <small>{{ user.date_joined|date:"M d, Y" }}</small>
-                </div>
-            </div>
-
-            <div class="d-flex flex-wrap gap-1 mb-2">
-                {% if user.is_sales %}
-                <span class="badge bg-warning"><i class="fas fa-shopping-cart me-1"></i>Sales</span>
+                {% if user.is_active_employee %}
+                <span class="badge-modern success bg-white">Active</span>
+                {% else %}
+                <span class="badge-modern secondary bg-white">Inactive</span>
                 {% endif %}
-                {% if user.contract_type %}
-                <span class="badge bg-info"><i class="fas fa-file-contract me-1"></i>{{ user.get_contract_type_display }}</span>
-                {% endif %}
-                {% for group in user.groups.all|slice:":2" %}
-                <span class="badge bg-primary">{{ group.name }}</span>
-                {% endfor %}
             </div>
-        </div>
-        <div class="card-footer py-2 px-3">
-            <div class="d-flex flex-wrap gap-1">
-                <a href="{% url 'user_detail' user.pk %}" class="btn btn-sm btn-outline-primary" title="View">
+            
+            <div class="staff-card-body">
+                <div class="staff-info-row">
+                    <span class="staff-info-label">Position:</span>
+                    <span class="staff-info-value">
+                        {% if user.position %}{{ user.position.name }}{% else %}Not assigned{% endif %}
+                    </span>
+                </div>
+                
+                <div class="staff-info-row">
+                    <span class="staff-info-label">Department:</span>
+                    <span class="staff-info-value">
+                        {% if user.position and user.position.department %}
+                        <span class="department-badge">{{ user.position.department }}</span>
+                        {% else %}N/A{% endif %}
+                    </span>
+                </div>
+                
+                <div class="staff-info-row">
+                    <span class="staff-info-label">Contact:</span>
+                    <span class="staff-info-value">
+                        {% if user.contact %}{{ user.contact }}{% else %}No contact{% endif %}
+                    </span>
+                </div>
+                
+                <div class="staff-info-row">
+                    <span class="staff-info-label">Joined:</span>
+                    <span class="staff-info-value">{{ user.date_joined|date:"M d, Y" }}</span>
+                </div>
+                
+                {% if user.start_date %}
+                <div class="staff-info-row">
+                    <span class="staff-info-label">Started:</span>
+                    <span class="staff-info-value">{{ user.start_date|date:"M d, Y" }}</span>
+                </div>
+                {% endif %}
+
+                <div class="d-flex flex-wrap gap-1 mt-2">
+                    {% if user.is_sales %}
+                    <span class="badge-modern warning"><i class="fas fa-shopping-cart me-1"></i>Sales</span>
+                    {% endif %}
+                    {% if user.contract_type %}
+                    <span class="badge-modern primary"><i class="fas fa-file-contract me-1"></i>{{ user.get_contract_type_display }}</span>
+                    {% endif %}
+                    {% for group in user.groups.all|slice:":2" %}
+                    <span class="badge-modern info">{{ group.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="staff-card-footer">
+                <a href="{% url 'user_detail' user.pk %}" class="btn-icon-modern info" title="View">
                     <i class="fas fa-eye"></i>
                 </a>
                 {% if user.cv %}
-                <a href="{{ user.cv.url }}" class="btn btn-sm btn-outline-success" title="Download CV" download>
+                <a href="{{ user.cv.url }}" class="btn-icon-modern success" title="Download CV" download>
                     <i class="fas fa-file-download"></i>
                 </a>
                 {% endif %}
                 {% if perms.auth.change_user %}
-                <a href="{% url 'user_update' user.pk %}" class="btn btn-sm btn-outline-warning" title="Edit">
+                <a href="{% url 'user_update' user.pk %}" class="btn-icon-modern warning" title="Edit">
                     <i class="fas fa-edit"></i>
                 </a>
                 {% endif %}
                 {% if perms.auth.delete_user %}
-                <a href="{% url 'user_delete' user.pk %}" class="btn btn-sm btn-outline-danger" title="Delete">
+                <a href="{% url 'user_delete' user.pk %}" class="btn-icon-modern danger" title="Delete" onclick="return confirm('Are you sure you want to delete this user?');">
                     <i class="fas fa-trash"></i>
                 </a>
                 {% endif %}
             </div>
         </div>
-    </div>
-    {% empty %}
-    <div class="card">
-        <div class="card-body text-center py-4">
-            <i class="fas fa-user-tie fa-3x text-muted mb-3"></i>
+        {% empty %}
+        <div class="empty-state-modern">
+            <div class="empty-state-icon">
+                <i class="fas fa-user-tie"></i>
+            </div>
             <h5>No staff members found</h5>
             <p class="text-muted">Try adjusting your filters or add a new staff member</p>
             {% if perms.auth.add_user %}
@@ -468,128 +1132,115 @@
             </a>
             {% endif %}
         </div>
-    </div>
-    {% endfor %}
-</div>
-
-<!-- Pagination -->
-{% if is_paginated %}
-<nav aria-label="Page navigation" class="mt-4">
-    <ul class="pagination justify-content-center flex-wrap">
-        {% if page_obj.has_previous %}
-        <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                <i class="fas fa-chevron-left"></i>
-            </a>
-        </li>
-        {% endif %}
-
-        {% for num in page_obj.paginator.page_range %}
-        {% if page_obj.number == num %}
-        <li class="page-item active">
-            <span class="page-link bg-golden border-golden">{{ num }}</span>
-        </li>
-        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-        <li class="page-item">
-            <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                {{ num }}
-            </a>
-        </li>
-        {% endif %}
         {% endfor %}
+    </div>
 
-        {% if page_obj.has_next %}
-        <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                <i class="fas fa-chevron-right"></i>
-            </a>
-        </li>
-        {% endif %}
-    </ul>
-</nav>
-{% endif %}
+    <!-- Pagination - Modern Style -->
+    {% if is_paginated %}
+    <div class="pagination-modern">
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                        <i class="fas fa-angle-left"></i>
+                    </a>
+                </li>
+                {% endif %}
 
-<style>
-    .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-    }
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
 
-    .text-golden { color: var(--golden-primary) !important; }
-    .border-golden { border-color: var(--golden-primary) !important; }
-
-    .stats-card {
-        min-height: 120px;
-        border: none;
-        border-radius: 10px;
-        transition: transform 0.3s;
-    }
-
-    .stats-card:hover { transform: translateY(-5px); }
-
-    .stats-card.golden {
-        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
-        color: white;
-    }
-    .stats-card.green {
-        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
-        color: white;
-    }
-    .stats-card.blue {
-        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-        color: white;
-    }
-    .stats-card.orange {
-        background: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
-        color: white;
-    }
-
-    .stats-label {
-        font-size: 0.85rem;
-        opacity: 0.9;
-        margin-bottom: 5px;
-    }
-
-    .stats-value {
-        font-size: 1.8rem;
-        font-weight: bold;
-    }
-
-    .table th {
-        white-space: nowrap;
-        font-size: 0.85rem;
-        font-weight: 600;
-    }
-    .table td {
-        vertical-align: middle;
-        font-size: 0.88rem;
-    }
-
-    .staff-card-mobile {
-        transition: box-shadow 0.2s ease;
-    }
-    .staff-card-mobile:hover {
-        box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.08);
-    }
-
-    @media (max-width: 576px) {
-        .stats-card { min-height: 90px; }
-        .stats-value { font-size: 1.4rem; }
-        .stats-label { font-size: 0.75rem; }
-    }
-</style>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                        <i class="fas fa-angle-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
+    // Initialize tooltips
     var tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
-    tooltipTriggerList.map(function (el) {
-        return new bootstrap.Tooltip(el);
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="department"], select[name="is_active_employee"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern, .department-badge, .contract-badge');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
     });
 });
 </script>

@@ -4,7 +4,8 @@
 {% load humanize %}
 
 {% block page_title %}Sales Teams{% endblock %}
-{% block page_subtitle %}Manage and monitor sales teams performance{% endblock %}
+{% block header_title %}Sales Teams{% endblock %}
+{% block content_title %}Sales Teams{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
@@ -14,133 +15,754 @@
     </a>
     {% endif %}
 
-    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET.search or request.GET.team_name or request.GET.is_active or request.GET.min_members or request.GET.max_members %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.blue::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.green::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.purple::before {
+        background: var(--purple-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.blue {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.green {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    /* Filter Collapse Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    @media (max-width: 576px) {
+        .filter-actions {
+            flex-direction: column;
+        }
+        .filter-actions .btn {
+            width: 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+    }
+
+    .table-card-header h5 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(78, 115, 223, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Progress Bar Modern */
+    .progress-modern {
+        background: #f8f9fa;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .progress-fill-modern {
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.6s ease;
+    }
+
+    .progress-fill-modern.blue {
+        background: var(--blue-gradient);
+    }
+
+    .progress-fill-modern.green {
+        background: var(--green-gradient);
+    }
+
+    .progress-fill-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .progress-fill-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .progress-fill-modern.success {
+        background: var(--success-gradient);
+    }
+
+    .progress-fill-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .progress-fill-modern.danger {
+        background: var(--danger-gradient);
+    }
+
+    /* Avatar Styles */
+    .avatar-circle-sm {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border: 2px solid #dee2e6;
+    }
+
+    .avatar-circle-xs {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border: 2px solid #dee2e6;
+        margin-left: -10px;
+        transition: transform 0.2s ease;
+    }
+
+    .avatar-circle-xs:hover {
+        transform: translateY(-2px);
+        z-index: 10;
+    }
+
+    .avatar-circle-xs:first-child {
+        margin-left: 0;
+    }
+
+    .avatar-placeholder {
+        font-size: 14px;
+        font-weight: bold;
+        color: #495057;
+    }
+
+    .avatar-placeholder-sm {
+        font-size: 12px;
+        font-weight: bold;
+        color: #495057;
+    }
+
+    .avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .avatar-group {
+        display: flex;
+        align-items: center;
+    }
+
+    .more-count {
+        background-color: #6c757d;
+        color: white;
+        font-size: 11px;
+        font-weight: bold;
+        border: 2px solid white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+        
+        .table-responsive {
+            border-radius: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Teams</h6>
-                        <h3 class="stats-value mb-0">{{ total_teams|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern blue">
+                <div class="stat-content">
+                    <div class="stat-icon-modern blue">
                         <i class="fas fa-users"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_teams|intcomma }}</div>
+                    <div class="stat-label-modern">Total Teams</div>
+                    <div class="stat-change positive">{{ active_teams }} active</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Active Teams</h6>
-                        <h3 class="stats-value mb-0">{{ active_teams|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern green">
+                <div class="stat-content">
+                    <div class="stat-icon-modern green">
                         <i class="fas fa-user-check"></i>
                     </div>
+                    <div class="stat-value-modern">{{ active_teams|intcomma }}</div>
+                    <div class="stat-label-modern">Active Teams</div>
+                    <div class="stat-change positive">{{ active_teams_percentage|default:0|floatformat:0 }}% of total</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Target Sales</h6>
-                        <h3 class="stats-value mb-0">{{ total_target_sales|intcomma }} units</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
                         <i class="fas fa-bullseye"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_target_sales|intcomma }}</div>
+                    <div class="stat-label-modern">Target Sales</div>
+                    <div class="stat-change positive">units</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card purple h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Achieved Sales</h6>
-                        <h3 class="stats-value mb-0">{{ total_achieved_sales|intcomma }} units</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern purple">
+                <div class="stat-content">
+                    <div class="stat-icon-modern purple">
                         <i class="fas fa-chart-line"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_achieved_sales|intcomma }}</div>
+                    <div class="stat-label-modern">Achieved Sales</div>
+                    <div class="stat-change {% if achievement_rate >= 100 %}positive{% else %}negative{% endif %}">
+                        {{ achievement_rate|default:0|floatformat:0 }}% of target
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Collapse -->
-<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-header">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Teams</h6>
-        </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.search.label }}</label>
-                    {{ filter_form.search }}
-                </div>
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Teams
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="filter-label">{{ filter_form.search.label }}</div>
+                            {{ filter_form.search }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.team_name.label }}</label>
-                    {{ filter_form.team_name }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.team_name.label }}</div>
+                            {{ filter_form.team_name }}
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.is_active.label }}</label>
-                    {{ filter_form.is_active }}
-                </div>
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ filter_form.is_active.label }}</div>
+                            {{ filter_form.is_active }}
+                        </div>
 
-                <div class="col-md-2">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.min_members.label }}</label>
-                    {{ filter_form.min_members }}
-                </div>
+                        <div class="col-md-2">
+                            <div class="filter-label">{{ filter_form.min_members.label }}</div>
+                            {{ filter_form.min_members }}
+                        </div>
 
-                <div class="col-md-2">
-                    <label class="form-label small text-muted mb-1 d-block">{{ filter_form.max_members.label }}</label>
-                    {{ filter_form.max_members }}
-                </div>
+                        <div class="col-md-2">
+                            <div class="filter-label">{{ filter_form.max_members.label }}</div>
+                            {{ filter_form.max_members }}
+                        </div>
+                    </div>
 
-                <div class="col-md-12 mt-3">
-                    <div class="d-flex justify-content-end gap-2">
+                    <!-- Filter Actions -->
+                    <div class="filter-actions">
+                        <a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear All Filters
+                        </a>
                         <button type="submit" class="btn btn-golden">
                             <i class="fas fa-search me-1"></i> Apply Filters
                         </button>
-                        <a href="{% url 'sales_team_list' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-redo me-1"></i> Clear
-                        </a>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Teams Table -->
-<div class="card">
-    <div class="card-body">
+    <!-- Teams Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h5>
+                <i class="fas fa-users me-2"></i>
+                Sales Teams
+                <span class="badge bg-white text-primary ms-2">{{ teams|length }}</span>
+            </h5>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table-modern table">
                 <thead>
                     <tr>
                         <th>Team</th>
@@ -150,14 +772,14 @@
                         <th>Active Projects</th>
                         <th>Sales Summary</th>
                         <th>Status</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for team in teams %}
                     <tr>
                         <td>
-                            <strong class="d-block">{{ team.get_name_display }}</strong>
+                            <strong class="d-block">{{ team.name }}</strong>
                             <small class="text-muted">{{ team.code }}</small>
                             {% if team.description %}
                             <br><small class="text-muted">{{ team.description|truncatechars:50 }}</small>
@@ -183,12 +805,12 @@
                                 </div>
                             </div>
                             {% else %}
-                            <span class="text-muted">Not assigned</span>
+                            <span class="badge badge-modern warning">Not assigned</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="d-flex align-items-center">
-                                <span class="badge bg-primary me-2">{{ team.total_members }}</span>
+                                <span class="badge badge-modern primary me-2">{{ team.total_members }}</span>
                                 <div class="avatar-group">
                                     {% for member in team.members.all|slice:":3" %}
                                     <div class="avatar-circle-xs" title="{{ member.get_full_name }}">
@@ -213,11 +835,10 @@
                         </td>
                         <td>
                             <div class="d-flex align-items-center">
-                                <div class="me-3">
-                                    <div class="progress" style="width: 80px; height: 20px;">
-                                        <div class="progress-bar bg-{{ team.get_performance_color }}"
-                                             style="width: {{ team.success_rate }}%;"
-                                             role="progressbar">
+                                <div class="me-3" style="width: 80px;">
+                                    <div class="progress-modern">
+                                        <div class="progress-fill-modern {% if team.get_performance_color == 'success' %}success{% elif team.get_performance_color == 'warning' %}warning{% elif team.get_performance_color == 'danger' %}danger{% else %}blue{% endif %}"
+                                             style="width: {{ team.success_rate }}%;">
                                         </div>
                                     </div>
                                 </div>
@@ -231,49 +852,54 @@
                             <strong>{{ team.active_projects_count }}</strong>
                             <br>
                             <a href="{% url 'team_assignment_list' %}?sales_team={{ team.id }}"
-                               class="small text-primary">
+                               class="small text-primary text-decoration-none">
                                 View assignments
                             </a>
                         </td>
                         <td>
                             <small class="d-block">
-                                Target: <strong>{{ team.target_sales_units|intcomma }} units</strong>
+                                Target: <strong>{{ team.target_sales_units|intcomma }}</strong>
                             </small>
                             <small class="d-block">
-                                Achieved: <strong>{{ team.achieved_sales_units|intcomma }} units</strong>
+                                Achieved: <strong>{{ team.achieved_sales_units|intcomma }}</strong>
                             </small>
                             <small class="d-block">
                                 Units Sold: <strong>{{ team.total_units_sold }}</strong>
                             </small>
+                            <div class="progress-modern mt-1" style="width: 100px;">
+                                <div class="progress-fill-modern {% if team.achievement_rate >= 100 %}success{% elif team.achievement_rate >= 70 %}warning{% else %}danger{% endif %}"
+                                     style="width: {{ team.achievement_rate|default:0 }}%;">
+                                </div>
+                            </div>
                         </td>
                         <td>
                             {% if team.is_active %}
-                            <span class="badge bg-success">
+                            <span class="badge badge-modern success">
                                 <i class="fas fa-check-circle me-1"></i> Active
                             </span>
                             {% else %}
-                            <span class="badge bg-secondary">
+                            <span class="badge badge-modern secondary">
                                 <i class="fas fa-times-circle me-1"></i> Inactive
                             </span>
                             {% endif %}
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
+                            <div class="action-buttons-group">
                                 <a href="{% url 'sales_team_detail' team.pk %}"
-                                   class="btn btn-sm btn-outline-primary"
+                                   class="btn-icon-modern info"
                                    title="View Details">
                                     <i class="fas fa-eye"></i>
                                 </a>
 
                                 {% if perms.estate.can_manage_sales_teams %}
                                 <a href="{% url 'sales_team_update' team.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
+                                   class="btn-icon-modern warning"
                                    title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
 
                                 <a href="{% url 'sales_team_delete' team.pk %}"
-                                   class="btn btn-sm btn-outline-danger"
+                                   class="btn-icon-modern danger"
                                    title="Delete"
                                    onclick="return confirm('Are you sure you want to delete this team?');">
                                     <i class="fas fa-trash"></i>
@@ -282,7 +908,7 @@
 
                                 {% if perms.estate.can_assign_team_projects %}
                                 <a href="{% url 'team_assignment_create' %}?team_id={{ team.pk }}"
-                                   class="btn btn-sm btn-outline-info"
+                                   class="btn-icon-modern primary"
                                    title="Assign Project">
                                     <i class="fas fa-project-diagram"></i>
                                 </a>
@@ -292,7 +918,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center py-4">
+                        <td colspan="8" class="text-center py-5">
                             <i class="fas fa-users fa-3x text-muted mb-3"></i>
                             <h5>No sales teams found</h5>
                             <p class="text-muted">Create your first sales team to get started</p>
@@ -308,14 +934,14 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination - Modern Style -->
         {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
+        <nav aria-label="Page navigation" class="pagination-modern">
             <ul class="pagination justify-content-center">
                 {% if page_obj.has_previous %}
                 <li class="page-item">
                     <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Previous
+                        <i class="fas fa-chevron-left"></i>
                     </a>
                 </li>
                 {% endif %}
@@ -323,11 +949,11 @@
                 {% for num in page_obj.paginator.page_range %}
                 {% if page_obj.number == num %}
                 <li class="page-item active">
-                    <span class="page-link bg-golden border-golden">{{ num }}</span>
+                    <span class="page-link">{{ num }}</span>
                 </li>
                 {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
                 <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
                         {{ num }}
                     </a>
                 </li>
@@ -337,7 +963,7 @@
                 {% if page_obj.has_next %}
                 <li class="page-item">
                     <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Next
+                        <i class="fas fa-chevron-right"></i>
                     </a>
                 </li>
                 {% endif %}
@@ -347,114 +973,58 @@
     </div>
 </div>
 
-<style>
-.stats-card {
-    min-height: 120px;
-    border: none;
-    border-radius: 10px;
-    transition: transform 0.3s;
-    color: white;
-}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
 
-.stats-card:hover {
-    transform: translateY(-5px);
-}
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 
-.stats-card.blue {
-    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-}
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
 
-.stats-card.green {
-    background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
-}
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="is_active"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
 
-.stats-card.golden {
-    background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
-}
-
-.stats-card.purple {
-    background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
-}
-
-.stats-label {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    margin-bottom: 5px;
-}
-
-.stats-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-
-.icon-circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-}
-
-.avatar-circle-sm {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8f9fa;
-    border: 2px solid #dee2e6;
-}
-
-.avatar-circle-xs {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8f9fa;
-    border: 2px solid #dee2e6;
-    margin-left: -10px;
-}
-
-.avatar-circle-xs:first-child {
-    margin-left: 0;
-}
-
-.avatar-placeholder {
-    font-size: 14px;
-    font-weight: bold;
-    color: #495057;
-}
-
-.avatar-placeholder-sm {
-    font-size: 12px;
-    font-weight: bold;
-    color: #495057;
-}
-
-.avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.avatar-group {
-    display: flex;
-}
-
-.more-count {
-    background-color: #6c757d;
-    color: white;
-    font-size: 11px;
-    font-weight: bold;
-    border: 2px solid white;
-}
-</style>
+    // Add animation to avatar circles
+    document.querySelectorAll('.avatar-circle-xs').forEach(avatar => {
+        avatar.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-3px)';
+            this.style.zIndex = '10';
+        });
+        
+        avatar.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+});
+</script>
 {% endblock %}

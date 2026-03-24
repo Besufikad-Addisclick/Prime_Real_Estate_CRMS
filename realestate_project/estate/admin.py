@@ -58,7 +58,7 @@ class PositionAdmin(admin.ModelAdmin):
 class CustomUserAdmin(UserAdmin):
     list_display = ('username', 'email', 'full_name', 'position', 'is_active_employee', 'is_client', 'is_staff')
     list_filter = ('is_active_employee', 'is_client', 'is_sales', 'is_staff', 'is_superuser', 'gender')
-    search_fields = ('username', 'email', 'first_name', 'last_name', 'position', 'contact')
+    search_fields = ('username', 'email', 'first_name', 'last_name', 'position__name', 'contact')
     list_editable = ('is_active_employee', 'is_client', 'position')
     ordering = ('-date_joined',)
 

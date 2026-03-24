@@ -3,323 +3,976 @@
 {% load humanize %}
 {% load estate_tags %}
 
-{% block page_title %}Financial Sales Report{% endblock %}
-{% block page_subtitle %}Detailed sales transactions with payment information{% endblock %}
+{% block title %}Financial Sales Report - Real Estate Management System{% endblock %}
+{% block header_title %}Financial Reports{% endblock %}
+{% block content_title %}Sales Report{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 
     <div class="dropdown">
-        <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown">
+        <button class="btn btn-golden dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown">
             <i class="fas fa-download me-1"></i> Export
         </button>
-        <ul class="dropdown-menu">
+        <ul class="dropdown-menu dropdown-menu-modern">
             <li>
                 <a class="dropdown-item" href="{% url 'export_financial_sales_report' %}?format=csv{% for key, value in request.GET.items %}&{{ key }}={{ value }}{% endfor %}">
-                    <i class="fas fa-file-csv me-2"></i> Export as CSV
+                    <i class="fas fa-file-csv me-2 text-success"></i> Export as CSV
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{% url 'export_financial_sales_report' %}?format=pdf{% for key, value in request.GET.items %}&{{ key }}={{ value }}{% endfor %}">
-                    <i class="fas fa-file-pdf me-2"></i> Export as PDF
+                    <i class="fas fa-file-pdf me-2 text-danger"></i> Export as PDF
                 </a>
             </li>
         </ul>
     </div>
 
-    <button type="button" class="btn btn-info" id="refreshReport">
+    <button type="button" class="btn btn-outline-golden" id="refreshReport">
         <i class="fas fa-sync-alt me-1"></i> Refresh
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    .table-modern tbody tr.success-row {
+        background: rgba(28, 200, 138, 0.05);
+    }
+
+    .table-modern tbody tr.warning-row {
+        background: rgba(246, 194, 62, 0.05);
+    }
+
+    .table-modern tbody tr.danger-row {
+        background: rgba(231, 74, 59, 0.05);
+    }
+
+    .table-modern tbody tr.success-row:hover {
+        background: rgba(28, 200, 138, 0.1);
+    }
+
+    .table-modern tbody tr.warning-row:hover {
+        background: rgba(246, 194, 62, 0.1);
+    }
+
+    .table-modern tbody tr.danger-row:hover {
+        background: rgba(231, 74, 59, 0.1);
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Action Buttons */
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    /* Dropdown Menu */
+    .dropdown-menu-modern {
+        border: none;
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+        padding: 0.5rem;
+    }
+
+    .dropdown-item {
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        transition: all 0.2s ease;
+    }
+
+    .dropdown-item:hover {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .dropdown-item i {
+        width: 20px;
+    }
+
+    /* Payment Status Cards */
+    .payment-stat-modern {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+
+    .payment-stat-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .payment-stat-modern h4 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .payment-stat-modern .text-success { color: #1cc88a; }
+    .payment-stat-modern .text-warning { color: #f6c23e; }
+    .payment-stat-modern .text-danger { color: #e74a3b; }
+
+    /* Financial Details */
+    .financial-details-modern {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 0.75rem;
+    }
+
+    .financial-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .financial-value {
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .financial-value.positive {
+        color: #1cc88a;
+    }
+
+    .financial-value.warning {
+        color: #f6c23e;
+    }
+
+    .financial-value.danger {
+        color: #e74a3b;
+    }
+
+    /* Summary Card */
+    .summary-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+    }
+
+    .summary-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+    }
+
+    .summary-table {
+        width: 100%;
+    }
+
+    .summary-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .summary-table td:last-child {
+        text-align: right;
+        font-weight: 600;
+    }
+
+    /* Counter Column */
+    .counter-badge {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--golden-gradient);
+        color: white;
+        font-weight: 600;
+        text-align: center;
+        line-height: 28px;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-primary text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Sales Value</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_sales|floatformat:0|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-money-bill-wave"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_sales|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Total Sales Value</div>
+                    <div class="stat-change positive">Revenue generated</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-success text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Amount Collected</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_paid|floatformat:0|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-cash-register"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_paid|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Amount Collected</div>
+                    <div class="stat-change positive">Received payments</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-warning text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Outstanding Amount</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_outstanding|floatformat:0|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
                         <i class="fas fa-exclamation-triangle"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_outstanding|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Outstanding Amount</div>
+                    <div class="stat-change warning">Pending collection</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-info text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Payment Completion</h6>
-                        <h3 class="stats-value mb-0">{{ payment_completion_rate|floatformat:1 }}%</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern info">
+                <div class="stat-content">
+                    <div class="stat-icon-modern info">
                         <i class="fas fa-percentage"></i>
                     </div>
+                    <div class="stat-value-modern">{{ payment_completion_rate|floatformat:1 }}%</div>
+                    <div class="stat-label-modern">Payment Completion</div>
+                    <div class="stat-change positive">Collection rate</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Payment Status Distribution -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Payment Status Distribution</h6>
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-4">
-                        <div class="payment-stat">
-                            <h4 class="text-success">{{ payment_status_distribution.fully_paid }}</h4>
-                            <small class="text-muted">Fully Paid Units</small>
+    <!-- Payment Status Distribution - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-md-12">
+            <div class="table-card-modern">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Payment Status Distribution
+                    </h6>
+                </div>
+                <div class="filter-card-body">
+                    <div class="row text-center g-3">
+                        <div class="col-md-4">
+                            <div class="payment-stat-modern">
+                                <h4 class="text-success">{{ payment_status_distribution.fully_paid }}</h4>
+                                <small class="text-muted">Fully Paid Units</small>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="payment-stat">
-                            <h4 class="text-warning">{{ payment_status_distribution.partially_paid }}</h4>
-                            <small class="text-muted">Partially Paid Units</small>
+                        <div class="col-md-4">
+                            <div class="payment-stat-modern">
+                                <h4 class="text-warning">{{ payment_status_distribution.partially_paid }}</h4>
+                                <small class="text-muted">Partially Paid Units</small>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="payment-stat">
-                            <h4 class="text-danger">{{ payment_status_distribution.not_paid }}</h4>
-                            <small class="text-muted">Not Paid Units</small>
+                        <div class="col-md-4">
+                            <div class="payment-stat-modern">
+                                <h4 class="text-danger">{{ payment_status_distribution.not_paid }}</h4>
+                                <small class="text-muted">Not Paid Units</small>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Section -->
-<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-header">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>Filter Report</h6>
-        </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label">Start Date</label>
-                    <input type="date" name="start_date" class="form-control"
-                           value="{{ start_date|date:'Y-m-d' }}">
-                </div>
+    <!-- Filter Section - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Report
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Start Date</div>
+                            <input type="date" name="start_date" class="filter-input-modern"
+                                   value="{{ start_date|date:'Y-m-d' }}">
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">End Date</label>
-                    <input type="date" name="end_date" class="form-control"
-                           value="{{ end_date|date:'Y-m-d' }}">
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">End Date</div>
+                            <input type="date" name="end_date" class="filter-input-modern"
+                                   value="{{ end_date|date:'Y-m-d' }}">
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Client</label>
-                    <select name="client" class="form-select">
-                        <option value="">All Clients</option>
-                        {% for client in all_clients %}
-                        <option value="{{ client.id }}" {% if selected_client == client.id|stringformat:"i" %}selected{% endif %}>
-                            {{ client.get_full_name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Client</div>
+                            <select name="client" class="filter-select-modern">
+                                <option value="">All Clients</option>
+                                {% for client in all_clients %}
+                                <option value="{{ client.id }}" {% if selected_client == client.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ client.get_full_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Project</label>
-                    <select name="project" class="form-select">
-                        <option value="">All Projects</option>
-                        {% for project in all_projects %}
-                        <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>
-                            {{ project.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Project</div>
+                            <select name="project" class="filter-select-modern">
+                                <option value="">All Projects</option>
+                                {% for project in all_projects %}
+                                <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ project.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Unit Type</label>
-                    <select name="unit_type" class="form-select">
-                        <option value="">All Unit Types</option>
-                        {% for unit_type in all_unit_types %}
-                        <option value="{{ unit_type.id }}" {% if selected_unit_type == unit_type.id|stringformat:"i" %}selected{% endif %}>
-                            {{ unit_type.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Unit Type</div>
+                            <select name="unit_type" class="filter-select-modern">
+                                <option value="">All Unit Types</option>
+                                {% for unit_type in all_unit_types %}
+                                <option value="{{ unit_type.id }}" {% if selected_unit_type == unit_type.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ unit_type.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Payment Status</label>
-                    <select name="payment_status" class="form-select">
-                        <option value="">All Status</option>
-                        <option value="fully_paid" {% if selected_payment_status == 'fully_paid' %}selected{% endif %}>Fully Paid</option>
-                        <option value="partially_paid" {% if selected_payment_status == 'partially_paid' %}selected{% endif %}>Partially Paid</option>
-                        <option value="not_paid" {% if selected_payment_status == 'not_paid' %}selected{% endif %}>Not Paid</option>
-                        <option value="overdue" {% if selected_payment_status == 'overdue' %}selected{% endif %}>Overdue Payments</option>
-                    </select>
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">Payment Status</div>
+                            <select name="payment_status" class="filter-select-modern">
+                                <option value="">All Status</option>
+                                <option value="fully_paid" {% if selected_payment_status == 'fully_paid' %}selected{% endif %}>Fully Paid</option>
+                                <option value="partially_paid" {% if selected_payment_status == 'partially_paid' %}selected{% endif %}>Partially Paid</option>
+                                <option value="not_paid" {% if selected_payment_status == 'not_paid' %}selected{% endif %}>Not Paid</option>
+                                <option value="overdue" {% if selected_payment_status == 'overdue' %}selected{% endif %}>Overdue Payments</option>
+                            </select>
+                        </div>
+                    </div>
 
-                <div class="col-md-12">
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="submit" class="btn btn-primary">
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-golden">
                             <i class="fas fa-search me-1"></i> Apply Filters
                         </button>
                         <a href="{% url 'financial_sales_report' %}" class="btn btn-outline-secondary">
                             <i class="fas fa-redo me-1"></i> Clear Filters
                         </a>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Sales Report Table -->
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h6 class="mb-0">Sales Transactions</h6>
-        <small class="text-muted">{{ sold_units.count }} units found</small>
-    </div>
-    <div class="card-body">
+    <!-- Sales Report Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-file-invoice-dollar me-2"></i>
+                Sales Transactions
+                <span class="badge bg-white text-dark ms-2">{{ sold_units.count }} units found</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover" id="salesReportTable">
+            <table class="table-modern table">
                 <thead>
                     <tr>
-                        <th width="50">#</th>  <!-- Added counter column -->
+                        <th class="text-center">#</th>
                         <th>Sale Date</th>
                         <th>Client</th>
                         <th>Project</th>
                         <th>Unit Details</th>
                         <th>Financial Details</th>
                         <th>Payment Status</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for unit in sold_units %}
-                    <tr class="{% if unit.balance_due == 0 %}table-success{% elif unit.balance_due == unit.base_price %}table-danger{% else %}table-warning{% endif %}">
-                        <!-- Counter Column -->
-                        <td class="text-center fw-bold">
-                            {{ forloop.counter }}
+                    <tr class="{% if unit.balance_due == 0 %}success-row{% elif unit.balance_due == unit.base_price %}danger-row{% else %}warning-row{% endif %}">
+                        <td class="text-center">
+                            <span class="counter-badge">{{ forloop.counter }}</span>
                         </td>
 
                         <td>
-                            <strong>{{ unit.sale_date|date:"M d, Y"|default:"N/A" }}</strong>
+                            <span class="fw-bold">{{ unit.sale_date|date:"M d, Y"|default:"N/A" }}</span>
                         </td>
+
                         <td>
-                            <strong>{{ unit.client.get_full_name|default:"N/A" }}</strong><br>
-                            <small class="text-muted">{{ unit.client.email|default:"" }}</small>
+                            <div>
+                                <span class="fw-bold">{{ unit.client.get_full_name|default:"N/A" }}</span>
+                                {% if unit.client.email %}
+                                <br>
+                                <span class="info-text-modern">
+                                    <i class="fas fa-envelope me-1"></i>
+                                    {{ unit.client.email|truncatechars:20 }}
+                                </span>
+                                {% endif %}
+                            </div>
                         </td>
+
                         <td>
-                            <strong>{{ unit.project.name }}</strong><br>
-                            <small class="text-muted">{{ unit.project.code }}</small>
+                            <div>
+                                <span class="fw-bold">{{ unit.project.name }}</span>
+                                <br>
+                                <span class="badge-modern info">{{ unit.project.code }}</span>
+                            </div>
                         </td>
+
                         <td>
-                            <strong>Unit {{ unit.unit_number }}</strong><br>
-                            <small class="text-muted">{{ unit.unit_type_ref.name|default:"N/A" }}</small><br>
-                            <small class="text-muted">{{ unit.unit_area_sqft|default:0|floatformat:2 }} m²</small>
+                            <div>
+                                <span class="fw-bold">Unit {{ unit.unit_number }}</span>
+                                <br>
+                                <span class="badge-modern primary">{{ unit.unit_type_ref.name|default:"N/A" }}</span>
+                                <br>
+                                <span class="info-text-modern">
+                                    <i class="fas fa-vector-square me-1"></i>
+                                    {{ unit.unit_area_sqft|default:0|floatformat:2 }} m²
+                                </span>
+                            </div>
                         </td>
+
                         <td>
-                            <div class="financial-details">
-                                <div class="row">
+                            <div class="financial-details-modern">
+                                <div class="row mb-2">
                                     <div class="col-6">
-                                        <small class="text-muted">Base Price:</small><br>
-                                        <strong>ETB {{ unit.base_price|floatformat:0|intcomma }}</strong>
+                                        <div class="financial-label">Base Price</div>
+                                        <div class="financial-value">ETB {{ unit.base_price|floatformat:0|intcomma }}</div>
                                     </div>
                                     <div class="col-6">
-                                        <small class="text-muted">Price/m²:</small><br>
-                                        <strong>ETB {{ unit.price_per_spft|default:0|floatformat:0|intcomma }}</strong>
+                                        <div class="financial-label">Price/m²</div>
+                                        <div class="financial-value">ETB {{ unit.price_per_spft|default:0|floatformat:0|intcomma }}</div>
                                     </div>
                                 </div>
-                                <div class="row mt-2">
+                                <div class="row">
                                     <div class="col-6">
-                                        <small class="text-muted">Paid:</small><br>
-                                        <strong class="text-success">ETB {{ unit.total_paid|floatformat:0|intcomma }}</strong>
+                                        <div class="financial-label">Paid</div>
+                                        <div class="financial-value positive">ETB {{ unit.total_paid|floatformat:0|intcomma }}</div>
                                     </div>
                                     <div class="col-6">
-                                        <small class="text-muted">Due:</small><br>
-                                        <strong class="text-danger">ETB {{ unit.balance_due|floatformat:0|intcomma }}</strong>
+                                        <div class="financial-label">Due</div>
+                                        <div class="financial-value {% if unit.balance_due > 0 %}danger{% else %}positive{% endif %}">
+                                            ETB {{ unit.balance_due|floatformat:0|intcomma }}
+                                        </div>
                                     </div>
                                 </div>
                                 {% if unit.payment_plan %}
-                                <div class="row mt-1">
+                                <div class="row mt-2">
                                     <div class="col-12">
-                                        <small class="text-muted">Plan:</small><br>
-                                        <span class="badge bg-info">{{ unit.payment_plan.get_percentage_display }}</span>
+                                        <span class="badge-modern info">
+                                            <i class="fas fa-calendar-alt me-1"></i>
+                                            {{ unit.payment_plan.get_percentage_display }}
+                                        </span>
                                     </div>
                                 </div>
                                 {% endif %}
                             </div>
                         </td>
-                        <td>
-                            {% if unit.balance_due == 0 %}
-                            <span class="badge bg-success">Fully Paid</span>
-                            {% elif unit.total_paid > 0 %}
-                            <span class="badge bg-warning">Partially Paid</span>
-                            <br>
-                            <small class="text-muted">{{ unit.total_paid|divide:unit.base_price|multiply:100|floatformat:1 }}% paid</small>
-                            {% else %}
-                            <span class="badge bg-danger">Not Paid</span>
-                            {% endif %}
 
-                            {% if unit.advance_paid %}
-                            <br>
-                            <span class="badge bg-info small mt-1">Advance Paid</span>
-                            {% endif %}
-                        </td>
                         <td>
-                            <div class="btn-group" role="group">
-                                <a href="{% url 'unit_detail' unit.pk %}" class="btn btn-sm btn-outline-primary" title="View Unit">
+                            <div class="d-flex flex-column gap-2">
+                                {% if unit.balance_due == 0 %}
+                                <span class="badge-modern success">
+                                    <i class="fas fa-check-circle me-1"></i> Fully Paid
+                                </span>
+                                {% elif unit.total_paid > 0 %}
+                                <span class="badge-modern warning">
+                                    <i class="fas fa-clock me-1"></i> Partially Paid
+                                </span>
+                                <span class="badge-modern info">
+                                    {{ unit.total_paid|divide:unit.base_price|multiply:100|floatformat:1 }}% paid
+                                </span>
+                                {% else %}
+                                <span class="badge-modern danger">
+                                    <i class="fas fa-times-circle me-1"></i> Not Paid
+                                </span>
+                                {% endif %}
+
+                                {% if unit.advance_paid %}
+                                <span class="badge-modern primary">
+                                    <i class="fas fa-hand-holding-usd me-1"></i> Advance Paid
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="action-buttons-group">
+                                <a href="{% url 'unit_detail' unit.pk %}" 
+                                   class="btn-icon-modern primary" 
+                                   title="View Unit">
                                     <i class="fas fa-eye"></i>
                                 </a>
 
                                 {% if perms.estate.can_view_payment_schedules %}
-                                <a href="{% url 'paymentschedule_list' %}?unit={{ unit.id }}" class="btn btn-sm btn-outline-info" title="View Schedule">
+                                <a href="{% url 'paymentschedule_list' %}?unit={{ unit.id }}" 
+                                   class="btn-icon-modern info" 
+                                   title="View Schedule">
                                     <i class="fas fa-calendar-alt"></i>
                                 </a>
                                 {% endif %}
@@ -328,10 +981,14 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center py-5">  <!-- Changed colspan from 7 to 8 -->
-                            <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
-                            <h5>No sales transactions found</h5>
-                            <p class="text-muted">Try adjusting your filters or check back later</p>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="empty-state-modern">
+                                <div class="empty-state-icon">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </div>
+                                <h5>No sales transactions found</h5>
+                                <p class="text-muted">Try adjusting your filters or check back later</p>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -339,121 +996,105 @@
             </table>
         </div>
     </div>
-</div>
 
-<!-- Summary Section -->
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Report Summary</h6>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h6>Financial Summary</h6>
-                        <table class="table table-sm">
-                            <tr>
-                                <td>Total Sales Value:</td>
-                                <td class="text-end"><strong>ETB {{ total_sales|floatformat:0|intcomma }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Total Amount Collected:</td>
-                                <td class="text-end"><strong class="text-success">ETB {{ total_paid|floatformat:0|intcomma }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Total Outstanding:</td>
-                                <td class="text-end"><strong class="text-danger">ETB {{ total_outstanding|floatformat:0|intcomma }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Payment Completion Rate:</td>
-                                <td class="text-end"><strong>{{ payment_completion_rate|floatformat:1 }}%</strong></td>
-                            </tr>
-                        </table>
-                    </div>
-                    <div class="col-md-6">
-                        <h6>Transaction Summary</h6>
-                        <table class="table table-sm">
-                            <tr>
-                                <td>Total Units Sold:</td>
-                                <td class="text-end"><strong>{{ sold_units.count }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Fully Paid Units:</td>
-                                <td class="text-end"><strong class="text-success">{{ payment_status_distribution.fully_paid }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Partially Paid Units:</td>
-                                <td class="text-end"><strong class="text-warning">{{ payment_status_distribution.partially_paid }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Not Paid Units:</td>
-                                <td class="text-end"><strong class="text-danger">{{ payment_status_distribution.not_paid }}</strong></td>
-                            </tr>
-                        </table>
-                    </div>
+    <!-- Summary Section - Modern Style -->
+    <div class="summary-card-modern fade-in-up mt-4">
+        <div class="summary-card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-chart-bar me-2"></i>
+                Report Summary
+            </h6>
+        </div>
+        <div class="filter-card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="mb-3">Financial Summary</h6>
+                    <table class="summary-table">
+                        <tr>
+                            <td>Total Sales Value:</td>
+                            <td><span class="financial-value">ETB {{ total_sales|floatformat:0|intcomma }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Total Amount Collected:</td>
+                            <td><span class="financial-value positive">ETB {{ total_paid|floatformat:0|intcomma }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Total Outstanding:</td>
+                            <td><span class="financial-value danger">ETB {{ total_outstanding|floatformat:0|intcomma }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Payment Completion Rate:</td>
+                            <td><span class="badge-modern success">{{ payment_completion_rate|floatformat:1 }}%</span></td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="mb-3">Transaction Summary</h6>
+                    <table class="summary-table">
+                        <tr>
+                            <td>Total Units Sold:</td>
+                            <td><span class="badge-modern primary">{{ sold_units.count }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Fully Paid Units:</td>
+                            <td><span class="badge-modern success">{{ payment_status_distribution.fully_paid }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Partially Paid Units:</td>
+                            <td><span class="badge-modern warning">{{ payment_status_distribution.partially_paid }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Not Paid Units:</td>
+                            <td><span class="badge-modern danger">{{ payment_status_distribution.not_paid }}</span></td>
+                        </tr>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<style>
-.stats-card {
-    border-radius: 10px;
-    transition: transform 0.3s;
-}
-.stats-card:hover {
-    transform: translateY(-5px);
-}
-.stats-label {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    margin-bottom: 5px;
-}
-.stats-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-.icon-circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-}
-.payment-stat h4 {
-    margin-bottom: 5px;
-}
-.financial-details {
-    font-size: 0.9rem;
-}
-.financial-details .row {
-    margin-bottom: 2px;
-}
-.table-success {
-    background-color: rgba(40, 167, 69, 0.1) !important;
-}
-.table-warning {
-    background-color: rgba(255, 193, 7, 0.1) !important;
-}
-.table-danger {
-    background-color: rgba(220, 53, 69, 0.1) !important;
-}
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-icon-modern');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
     // Date picker validation
     const startDateInput = document.querySelector('input[name="start_date"]');
     const endDateInput = document.querySelector('input[name="end_date"]');
 
     if (startDateInput && endDateInput) {
-        startDateInput.max = new Date().toISOString().split('T')[0];
-        endDateInput.max = new Date().toISOString().split('T')[0];
+        const today = new Date().toISOString().split('T')[0];
+        startDateInput.max = today;
+        endDateInput.max = today;
 
         startDateInput.addEventListener('change', function() {
             endDateInput.min = this.value;
@@ -472,10 +1113,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Initialize tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="client"], select[name="project"], select[name="unit_type"], select[name="payment_status"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern, .counter-badge');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
     });
 });
 </script>

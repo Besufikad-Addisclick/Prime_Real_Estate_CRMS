@@ -1,10 +1,11 @@
 <!-- estate/templates/estate/tasks/task_list.html -->
 {% extends 'estate/base.html' %}
+{% load humanize %}
 {% load estate_tags %}
 
 {% block title %}Task Management{% endblock %}
-{% block page_title %}<i class="fas fa-tasks me-2"></i>Task Management{% endblock %}
-{% block page_subtitle %}View and manage all project tasks{% endblock %}
+{% block header_title %}Task Management{% endblock %}
+{% block content_title %}Task Management{% endblock %}
 
 {% block page_actions %}
 {% if perms.estate.add_projecttask %}
@@ -17,444 +18,1316 @@
 {% endif %}
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --budget-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --expense-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard size */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--primary-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--success-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--warning-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--danger-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--info-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--primary-gradient);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--success-gradient);
+        box-shadow: 0 5px 15px rgba(17, 153, 142, 0.3);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--warning-gradient);
+        box-shadow: 0 5px 15px rgba(240, 147, 251, 0.3);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--danger-gradient);
+        box-shadow: 0 5px 15px rgba(235, 51, 73, 0.3);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+        box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    /* Filter Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border: none;
+        position: relative;
+    }
+
+    .filter-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--golden-gradient);
+        border-radius: 20px 20px 0 0;
+    }
+
+    .filter-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 1.25rem;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-title i {
+        color: #daa520;
+        margin-right: 0.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    /* Search Input Group - Properly Aligned */
+    .search-group {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .search-input-wrapper {
+        flex: 1;
+        position: relative;
+    }
+
+    .search-input-wrapper .filter-input-modern {
+        padding-right: 2.5rem;
+    }
+
+    .search-btn {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #daa520;
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+        transition: all 0.2s ease;
+    }
+
+    .search-btn:hover {
+        color: #b8860b;
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    .clear-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        background-color: white;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+
+    .clear-btn:hover {
+        border-color: #dc3545;
+        background-color: #dc3545;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(220, 53, 69, 0.2);
+    }
+
+    /* Alternative Layout for Filter Row */
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 calc(25% - 0.75rem);
+        min-width: 180px;
+    }
+
+    .filter-col-search {
+        flex: 2 1 300px;
+    }
+
+    @media (max-width: 992px) {
+        .filter-col {
+            flex: 1 1 calc(50% - 0.5rem);
+        }
+        .filter-col-search {
+            flex: 1 1 100%;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Project Info Alert - Modern Style */
+    .project-info-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 1rem 1.5rem;
+        margin-bottom: 2rem;
+        border: none;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .project-info-modern::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: var(--info-gradient);
+    }
+
+    .project-info-content {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .project-info-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--info-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+    }
+
+    .table-card-header h5 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(102, 126, 234, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Mobile Task Cards - Modern Style */
+    .task-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 1rem;
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .task-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .task-card-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1rem 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .task-card-body {
+        padding: 1.25rem;
+    }
+
+    .task-card-footer {
+        background: #f8f9fa;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+    }
+
+    .badge-modern.primary {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+
+    .badge-modern.success {
+        background: rgba(17, 153, 142, 0.1);
+        color: #11998e;
+    }
+
+    .badge-modern.warning {
+        background: rgba(240, 147, 251, 0.1);
+        color: #f093fb;
+    }
+
+    .badge-modern.danger {
+        background: rgba(235, 51, 73, 0.1);
+        color: #eb3349;
+    }
+
+    .badge-modern.info {
+        background: rgba(79, 172, 254, 0.1);
+        color: #4facfe;
+    }
+
+    .badge-modern.budget {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+
+    .badge-modern.expense {
+        background: rgba(240, 147, 251, 0.1);
+        color: #f093fb;
+    }
+
+    /* Progress Bar */
+    .progress-modern {
+        background: #f8f9fa;
+        border-radius: 10px;
+        height: 6px;
+        overflow: hidden;
+    }
+
+    .progress-fill-modern {
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.6s ease;
+    }
+
+    .progress-fill-modern.primary {
+        background: var(--primary-gradient);
+    }
+
+    .progress-fill-modern.success {
+        background: var(--success-gradient);
+    }
+
+    .progress-fill-modern.warning {
+        background: var(--warning-gradient);
+    }
+
+    .progress-fill-modern.danger {
+        background: var(--danger-gradient);
+    }
+
+    .progress-fill-modern.budget {
+        background: var(--budget-gradient);
+    }
+
+    .progress-fill-modern.expense {
+        background: var(--expense-gradient);
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #4facfe;
+        border-color: #4facfe;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #667eea;
+        border-color: #667eea;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #11998e;
+        border-color: #11998e;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f093fb;
+        border-color: #f093fb;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #eb3349;
+        border-color: #eb3349;
+        color: white;
+    }
+
+    .btn-icon-modern.budget:hover {
+        background: #667eea;
+        border-color: #667eea;
+        color: white;
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    .feature-card-modern {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1.5rem;
+        text-align: center;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+
+    .feature-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-shadow);
+    }
+
+    .feature-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+
+    /* Pagination */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Modal Modern Styles */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-header-modern.primary {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.success {
+        background: var(--success-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.info {
+        background: var(--info-gradient);
+        color: white;
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Financial Info Cards */
+    .financial-info {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 0.5rem 0.75rem;
+        display: inline-block;
+        width: 100%;
+        border-left: 3px solid #667eea;
+    }
+
+    .financial-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .financial-value {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .financial-value.positive {
+        color: #11998e;
+    }
+
+    .financial-value.negative {
+        color: #eb3349;
+    }
+
+    .budget-progress {
+        min-width: 120px;
+    }
+
+    .progress-with-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .progress-label {
+        min-width: 45px;
+        text-align: right;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container-fluid px-0">
-    <!-- Filters Card -->
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="get" id="filterForm">
-                <div class="row g-3">
-                    <div class="col-12 col-sm-6 col-lg-3">
-                        <label class="form-label">Project</label>
-                        <select name="project" class="form-select">
-                            <option value="">All Projects</option>
-                            {% for project in projects %}
-                            <option value="{{ project.id }}" {% if request.GET.project == project.id|stringformat:"s" %}selected{% endif %}>
-                                {{ project.name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+<div class="dashboard-container">
+    <!-- Filters Card - Modern Style with Proper Alignment -->
+    <div class="filter-card-modern fade-in-up">
+        <div class="filter-title">
+            <i class="fas fa-filter"></i>
+            Filter Tasks
+        </div>
+        
+        <form method="get" id="filterForm">
+            <div class="filter-row">
+                <!-- Project Filter -->
+                <div class="filter-col">
+                    <div class="filter-label">Project</div>
+                    <select name="project" class="filter-select-modern">
+                        <option value="">All Projects</option>
+                        {% for project in projects %}
+                        <option value="{{ project.id }}" {% if request.GET.project == project.id|stringformat:"s" %}selected{% endif %}>
+                            {{ project.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-                    <div class="col-6 col-sm-6 col-lg-2">
-                        <label class="form-label">Status</label>
-                        <select name="status" class="form-select">
-                            <option value="">All Status</option>
-                            {% for status_code, status_name in status_choices %}
-                            <option value="{{ status_code }}" {% if request.GET.status == status_code %}selected{% endif %}>
-                                {{ status_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                <!-- Status Filter -->
+                <div class="filter-col">
+                    <div class="filter-label">Status</div>
+                    <select name="status" class="filter-select-modern">
+                        <option value="">All Status</option>
+                        {% for status_code, status_name in status_choices %}
+                        <option value="{{ status_code }}" {% if request.GET.status == status_code %}selected{% endif %}>
+                            {{ status_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-                    <div class="col-6 col-sm-6 col-lg-2">
-                        <label class="form-label">Priority</label>
-                        <select name="priority" class="form-select">
-                            <option value="">All Priorities</option>
-                            {% for priority_code, priority_name in priority_choices %}
-                            <option value="{{ priority_code }}" {% if request.GET.priority == priority_code %}selected{% endif %}>
-                                {{ priority_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                <!-- Priority Filter -->
+                <div class="filter-col">
+                    <div class="filter-label">Priority</div>
+                    <select name="priority" class="filter-select-modern">
+                        <option value="">All Priorities</option>
+                        {% for priority_code, priority_name in priority_choices %}
+                        <option value="{{ priority_code }}" {% if request.GET.priority == priority_code %}selected{% endif %}>
+                            {{ priority_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-                    <div class="col-12 col-sm-6 col-lg-2">
-                        <label class="form-label">Assigned To</label>
-                        <select name="assigned_to" class="form-select">
-                            <option value="">All Users</option>
-                            {% for user in users %}
-                            <option value="{{ user.id }}" {% if request.GET.assigned_to == user.id|stringformat:"s" %}selected{% endif %}>
-                                {{ user.get_full_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                <!-- Assigned To Filter -->
+                <div class="filter-col">
+                    <div class="filter-label">Assigned To</div>
+                    <select name="assigned_to" class="filter-select-modern">
+                        <option value="">All Users</option>
+                        {% for user in users %}
+                        <option value="{{ user.id }}" {% if request.GET.assigned_to == user.id|stringformat:"s" %}selected{% endif %}>
+                            {{ user.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-                    <div class="col-12 col-lg-3">
-                        <label class="form-label">Search</label>
-                        <div class="input-group">
-                            <input type="text" name="search" class="form-control"
-                                   placeholder="Search tasks..." value="{{ request.GET.search }}">
-                            <button type="submit" class="btn btn-golden">
+                <!-- Search Field - Properly Aligned -->
+                <div class="filter-col-search">
+                    <div class="filter-label">Search</div>
+                    <div class="search-group">
+                        <div class="search-input-wrapper">
+                            <input type="text" 
+                                   name="search" 
+                                   class="filter-input-modern" 
+                                   placeholder="Search tasks..." 
+                                   value="{{ request.GET.search }}">
+                            <button type="submit" class="search-btn" title="Search">
                                 <i class="fas fa-search"></i>
                             </button>
-                            <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
-                                <i class="fas fa-times"></i>
-                            </a>
                         </div>
+                        <a href="{% url 'task_list' %}" class="clear-btn" title="Clear filters">
+                            <i class="fas fa-times"></i>
+                        </a>
                     </div>
                 </div>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 
     <!-- Empty State - Show when no project is selected -->
     {% if not request.GET.project %}
-    <div class="card">
-        <div class="card-body text-center py-5">
-            <i class="fas fa-project-diagram fa-4x text-muted mb-4"></i>
-            <h4 class="text-muted">Select a Project to View Tasks</h4>
-            <p class="text-muted mb-4">Please select a project from the filters above to view and manage its tasks.</p>
-            <div class="row mt-4">
-                <div class="col-md-4">
-                    <div class="card border-0 bg-light">
-                        <div class="card-body text-center">
-                            <i class="fas fa-tasks fa-2x text-primary mb-2"></i>
-                            <h6>View Tasks</h6>
-                            <small class="text-muted">See all tasks for the selected project</small>
-                        </div>
+    <div class="empty-state-modern fade-in-up">
+        <div class="empty-state-icon">
+            <i class="fas fa-project-diagram"></i>
+        </div>
+        <h4 class="text-muted mb-3">Select a Project to View Tasks</h4>
+        <p class="text-muted mb-5">Please select a project from the filters above to view and manage its tasks.</p>
+        
+        <div class="row mt-4">
+            <div class="col-md-4 mb-3">
+                <div class="feature-card-modern">
+                    <div class="feature-icon bg-primary bg-opacity-10 mx-auto">
+                        <i class="fas fa-tasks text-primary"></i>
                     </div>
+                    <h6>View Tasks</h6>
+                    <small class="text-muted">See all tasks for the selected project</small>
                 </div>
-                <div class="col-md-4">
-                    <div class="card border-0 bg-light">
-                        <div class="card-body text-center">
-                            <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
-                            <h6>Track Progress</h6>
-                            <small class="text-muted">Monitor task completion and progress</small>
-                        </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="feature-card-modern">
+                    <div class="feature-icon bg-success bg-opacity-10 mx-auto">
+                        <i class="fas fa-chart-line text-success"></i>
                     </div>
+                    <h6>Track Progress</h6>
+                    <small class="text-muted">Monitor task completion and progress</small>
                 </div>
-                <div class="col-md-4">
-                    <div class="card border-0 bg-light">
-                        <div class="card-body text-center">
-                            <i class="fas fa-users fa-2x text-info mb-2"></i>
-                            <h6>Manage Team</h6>
-                            <small class="text-muted">Assign tasks to team members</small>
-                        </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="feature-card-modern">
+                    <div class="feature-icon bg-info bg-opacity-10 mx-auto">
+                        <i class="fas fa-users text-info"></i>
                     </div>
+                    <h6>Manage Team</h6>
+                    <small class="text-muted">Assign tasks to team members</small>
                 </div>
             </div>
         </div>
     </div>
     {% else %}
 
-    <!-- Statistics -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="card bg-primary text-white h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0 small text-white-50">Total Tasks</h6>
-                            <h3 class="mb-0">{{ total_tasks }}</h3>
-                        </div>
-                        <i class="fas fa-tasks fa-2x opacity-50 d-none d-sm-block"></i>
+    <!-- Statistics - Modern Stats Cards -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
+                        <i class="fas fa-tasks"></i>
                     </div>
+                    <div class="stat-value-modern">{{ total_tasks }}</div>
+                    <div class="stat-label-modern">Total Tasks</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card bg-success text-white h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0 small text-white-50">Completed</h6>
-                            <h3 class="mb-0">{{ completed_tasks }}</h3>
-                        </div>
-                        <i class="fas fa-check-circle fa-2x opacity-50 d-none d-sm-block"></i>
+        
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
+                        <i class="fas fa-check-circle"></i>
                     </div>
+                    <div class="stat-value-modern">{{ completed_tasks }}</div>
+                    <div class="stat-label-modern">Completed</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card bg-warning text-white h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0 small text-white-50">Overdue</h6>
-                            <h3 class="mb-0">{{ overdue_tasks }}</h3>
-                        </div>
-                        <i class="fas fa-exclamation-triangle fa-2x opacity-50 d-none d-sm-block"></i>
+        
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
+                        <i class="fas fa-exclamation-triangle"></i>
                     </div>
+                    <div class="stat-value-modern">{{ overdue_tasks }}</div>
+                    <div class="stat-label-modern">Overdue</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card bg-info text-white h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0 small text-white-50">My Tasks</h6>
-                            <h3 class="mb-0">{% get_user_tasks_count request.user %}</h3>
-                        </div>
-                        <i class="fas fa-user-check fa-2x opacity-50 d-none d-sm-block"></i>
+        
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-card-modern info">
+                <div class="stat-content">
+                    <div class="stat-icon-modern info">
+                        <i class="fas fa-user-check"></i>
                     </div>
+                    <div class="stat-value-modern">{% get_user_tasks_count request.user %}</div>
+                    <div class="stat-label-modern">My Tasks</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Selected Project Info -->
+    <!-- Selected Project Info - Modern Style -->
     {% if selected_project %}
-    <div class="alert alert-info d-flex align-items-center mb-4">
-        <i class="fas fa-info-circle me-3"></i>
-        <div class="flex-grow-1">
-            <strong>Currently Viewing:</strong> {{ selected_project.name }}
-            <small class="text-muted ms-2">
-                ({{ selected_project.get_task_count }} tasks, 
-                {{ selected_project.get_completed_percentage|floatformat:1 }}% completed)
-            </small>
+    <div class="project-info-modern fade-in-up">
+        <div class="project-info-content">
+            <div class="project-info-icon">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <div>
+                <strong class="d-block">Currently Viewing: {{ selected_project.name }}</strong>
+                <small class="text-muted">
+                    {{ selected_project.get_task_count }} tasks, 
+                    {{ selected_project.get_completed_percentage|floatformat:1 }}% completed
+                </small>
+            </div>
         </div>
-        <a href="{% url 'task_list' %}" class="btn btn-sm btn-outline-secondary">
+        <a href="{% url 'task_list' %}" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-times me-1"></i> Clear
         </a>
     </div>
     {% endif %}
 
-    <!-- Tasks Table (Desktop) -->
-    <div class="card d-none d-lg-block">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="min-width: 50px;" class="text-center">#</th>
-                            <th style="min-width: 180px;">Task</th>
-                            <th style="min-width: 120px;">Project</th>
-                            <th style="min-width: 110px;">Assigned To</th>
-                            <th style="min-width: 100px;">Hours</th>
-                            <th style="min-width: 90px;">Weight</th>
-                            <th style="min-width: 100px;">Start Date</th>
-                            <th style="min-width: 100px;">Due Date</th>
-                            <th style="min-width: 80px;">Progress</th>
-                            <th style="min-width: 80px;">Status</th>
-                            <th style="min-width: 160px;" class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for task in tasks %}
-                        <tr>
-                            <td class="text-center">
-                                <span class="badge bg-secondary">{{ forloop.counter }}</span>
-                            </td>
-                            <td>
-                                <strong>{{ task.name }}</strong>
-                                {% if task.payment_trigger %}
-                                <span class="badge bg-info ms-1" title="Triggers payment">
-                                    <i class="fas fa-money-bill-wave"></i>
-                                </span>
-                                {% endif %}
-                                <br>
-                                <small class="text-muted">{{ task.description|truncatechars:50 }}</small>
-                            </td>
-                            <td>
-                                <a href="{% url 'project_detail' pk=task.project.pk %}">
-                                    {{ task.project.name }}
-                                </a>
-                            </td>
-                            <td>
-                                {% if task.assigned_to %}
-                                {{ task.assigned_to.get_full_name }}
-                                {% else %}
-                                <span class="text-muted">Unassigned</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {{ task.planned_man_hours|floatformat:1 }}
-                                <small class="text-muted d-block">({{ task.completed_hours|floatformat:1 }}h done)</small>
-                                <div class="progress mt-1" style="height: 5px;">
-                                    <div class="progress-bar bg-{{ task.get_status_class }}"
-                                         style="width: {{ task.task_completion_percentage }}%">
+    <!-- Tasks Table (Desktop) - Modern Style with Budget Columns -->
+    <div class="table-card-modern d-none d-lg-block fade-in-up">
+        <div class="table-card-header">
+            <h5>
+                <i class="fas fa-tasks me-2"></i>
+                Task List
+                <span class="badge bg-white text-primary ms-2">{{ tasks|length }}</span>
+            </h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table-modern table">
+                <thead>
+                    <tr>
+                        <th class="text-center">#</th>
+                        <th>Task</th>
+                        <th>Project</th>
+                        <th>Assigned To</th>
+                        <th>Hours</th>
+                        <th>Weight</th>
+                        <th>Budget (Allocated)</th>
+                        <th>Expenses (Total)</th>
+                        <th>Budget Progress</th>
+                        <th>Start Date</th>
+                        <th>Due Date</th>
+                        <th>Progress</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr>
+                        <td class="text-center">
+                            <span class="badge badge-modern primary">{{ forloop.counter }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ task.name }}</strong>
+                            {% if task.payment_trigger %}
+                            <span class="badge badge-modern info ms-1" title="Triggers payment">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </span>
+                            {% endif %}
+                            <br>
+                            <small class="text-muted">{{ task.description|truncatechars:50 }}</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'project_detail' pk=task.project.pk %}" class="text-decoration-none">
+                                {{ task.project.name }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if task.assigned_to %}
+                            <span class="badge badge-modern primary">
+                                <i class="fas fa-user me-1"></i>{{ task.assigned_to.get_full_name }}
+                            </span>
+                            {% else %}
+                            <span class="badge badge-modern warning">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ task.completed_hours|floatformat:1 }} / {{ task.planned_man_hours|floatformat:1 }}</strong>
+                            <div class="progress-modern mt-1">
+                                <div class="progress-fill-modern {% if task.get_status_class == 'success' %}success{% elif task.get_status_class == 'warning' %}warning{% elif task.get_status_class == 'danger' %}danger{% else %}primary{% endif %}"
+                                     style="width: {{ task.task_completion_percentage }}%">
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-modern info">{{ task.task_weight_percentage|floatformat:1 }}%</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-modern budget">
+                                ETB {{ task.allocated_budget|floatformat:0|intcomma }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-modern expense">
+                                ETB {{ task.total_expenses|floatformat:0|intcomma }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="budget-progress">
+                                <div class="progress-with-label">
+                                    <div class="progress-modern flex-grow-1">
+                                        <div class="progress-fill-modern {% if task.budget_utilization_percentage > 100 %}danger{% elif task.budget_utilization_percentage > 90 %}warning{% else %}success{% endif %}"
+                                             style="width: {{ task.budget_utilization_percentage|floatformat:1 }}%">
+                                        </div>
                                     </div>
+                                    <span class="progress-label {% if task.budget_utilization_percentage > 100 %}text-danger{% elif task.budget_utilization_percentage > 90 %}text-warning{% else %}text-success{% endif %}">
+                                        {{ task.budget_utilization_percentage|floatformat:1 }}%
+                                    </span>
                                 </div>
-                            </td>
-                            <td>
-                                <span class="badge bg-info">
-                                    {{ task.task_weight_percentage|floatformat:1 }}%
-                                </span>
-                            </td>
-                            <td>{{ task.start_date|date:"M d, Y" }}</td>
-                            <td>
-                                <span class="{% if task.expected_completion_date < today %}text-danger{% endif %}">
-                                    {{ task.expected_completion_date|date:"M d, Y" }}
-                                </span>
-                                {% if task.expected_completion_date < today and task.status != 'completed' %}
-                                <span class="badge bg-danger">Overdue</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-center">
-                                <strong>{{ task.task_completion_percentage|floatformat:1 }}%</strong>
-                            </td>
-                            <td>
-                                <span class="badge bg-{{ task.get_status_class }}">
-                                    {{ task.get_status_display }}
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <div class="btn-group btn-group-sm">
-                                    <a href="{% url 'task_detail' pk=task.pk %}" class="btn btn-outline-info" title="View">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <button type="button"
-                                        class="btn btn-outline-primary update-hours-btn"
-                                        title="Update Hours"
+                                <small class="text-muted">
+                                    Remaining: ETB {{ task.remaining_budget|floatformat:0|intcomma }}
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <small>{{ task.start_date|date:"M d, Y" }}</small>
+                        </td>
+                        <td>
+                            <small class="{% if task.expected_completion_date < today %}text-danger fw-bold{% endif %}">
+                                {{ task.expected_completion_date|date:"M d, Y" }}
+                            </small>
+                            {% if task.expected_completion_date < today and task.status != 'completed' %}
+                            <span class="badge badge-modern danger d-block mt-1">Overdue</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <strong class="d-block">{{ task.task_completion_percentage|floatformat:1 }}%</strong>
+                            <div class="progress-modern mt-1" style="width: 60px;">
+                                <div class="progress-fill-modern {% if task.get_status_class == 'success' %}success{% elif task.get_status_class == 'warning' %}warning{% elif task.get_status_class == 'danger' %}danger{% else %}primary{% endif %}"
+                                     style="width: {{ task.task_completion_percentage }}%">
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-modern {{ task.get_status_class }}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons-group">
+                                <a href="{% url 'task_detail' pk=task.pk %}" class="btn-icon-modern info" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <button type="button"
+                                    class="btn-icon-modern primary update-hours-btn"
+                                    title="Update Hours"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#updateHoursModal{{ task.id }}">
+                                    <i class="fas fa-clock"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn-icon-modern warning add-expense-btn"
+                                        title="Add Expense"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#updateHoursModal{{ task.id }}"
-                                        data-task-id="{{ task.id }}"
-                                        data-task-name="{{ task.name }}"
-                                        data-current-hours="{{ task.completed_hours }}"
-                                        data-planned-hours="{{ task.planned_man_hours }}">
-                                        <i class="fas fa-clock"></i>
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-outline-secondary add-expense-btn"
-                                            title="Add Expense"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#addExpenseModal{{ task.id }}"
-                                            data-task-id="{{ task.id }}"
-                                            data-task-name="{{ task.name }}">
-                                        <i class="fas fa-receipt"></i>
-                                    </button>
-                                    {% if perms.estate.change_projecttask %}
-                                    <a href="{% url 'task_update' pk=task.pk %}" class="btn btn-outline-warning" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    {% endif %}
-                                    {% if perms.estate.delete_projecttask and task.task_completion_percentage|floatformat:1 == '0.0' %}
-                                    <a href="{% url 'task_delete' pk=task.pk %}" class="btn btn-outline-danger" title="Delete">
-                                        <i class="fas fa-trash"></i>
-                                    </a>
-                                    {% endif %}
-                                    {% if task.assigned_to == request.user and task.status != 'completed' and perms.estate.can_mark_task_complete %}
-                                    <button type="button"
-                                            class="btn btn-outline-success mark-complete-btn"
-                                            title="Mark Complete"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#markCompleteModal{{ task.id }}">
-                                        <i class="fas fa-check"></i>
-                                    </button>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="11" class="text-center py-4">
-                                <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
-                                <h5>No tasks found</h5>
-                                <p class="text-muted">Try adjusting your filters or create a new task</p>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                                        data-bs-target="#addExpenseModal{{ task.id }}">
+                                    <i class="fas fa-receipt"></i>
+                                </button>
+                                <a href="#" class="btn-icon-modern budget" title="View All Expenses">
+                                    <i class="fas fa-chart-pie"></i>
+                                </a>
+                                {% if perms.estate.change_projecttask %}
+                                <a href="{% url 'task_update' pk=task.pk %}" class="btn-icon-modern warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                                {% if perms.estate.delete_projecttask and task.task_completion_percentage|floatformat:1 == '0.0' %}
+                                <a href="{% url 'task_delete' pk=task.pk %}" class="btn-icon-modern danger" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                                {% if task.assigned_to == request.user and task.status != 'completed' and perms.estate.can_mark_task_complete %}
+                                <button type="button"
+                                        class="btn-icon-modern success mark-complete-btn"
+                                        title="Mark Complete"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#markCompleteModal{{ task.id }}">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="14" class="text-center py-5">
+                            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                            <h5>No tasks found</h5>
+                            <p class="text-muted">Try adjusting your filters or create a new task</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <!-- Tasks Cards (Mobile & Tablet) -->
+    <!-- Tasks Cards (Mobile & Tablet) - Modern Style with Budget Info -->
     <div class="d-lg-none">
         {% for task in tasks %}
-        <div class="card mb-3 task-card-mobile">
-            <div class="card-header d-flex justify-content-between align-items-start py-2 px-3">
+        <div class="task-card-modern fade-in-up">
+            <div class="task-card-header">
                 <div class="d-flex align-items-center">
-                    <span class="badge bg-secondary me-2">{{ forloop.counter }}</span>
-                    <div class="flex-grow-1">
-                        <h6 class="mb-0">
-                            {{ task.name }}
-                            {% if task.payment_trigger %}
-                            <span class="badge bg-info ms-1"><i class="fas fa-money-bill-wave"></i></span>
-                            {% endif %}
-                        </h6>
-                        <small class="text-muted">{{ task.project.name }}</small>
-                    </div>
+                    <span class="badge bg-white text-primary me-2">{{ forloop.counter }}</span>
+                    <h6 class="mb-0 text-white">{{ task.name }}</h6>
                 </div>
-                <span class="badge bg-{{ task.get_status_class }}">{{ task.get_status_display }}</span>
+                <span class="badge badge-modern light">{{ task.get_status_display }}</span>
             </div>
-            <div class="card-body py-2 px-3">
+            
+            <div class="task-card-body">
                 {% if task.description %}
-                <p class="text-muted small mb-2">{{ task.description|truncatechars:80 }}</p>
+                <p class="text-muted small mb-3">{{ task.description|truncatechars:80 }}</p>
                 {% endif %}
 
-                <div class="row g-2 mb-2">
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <small class="text-muted d-block">Project</small>
+                        <strong>{{ task.project.name }}</strong>
+                    </div>
                     <div class="col-6">
                         <small class="text-muted d-block">Assigned To</small>
-                        <small class="fw-bold">
-                            {% if task.assigned_to %}{{ task.assigned_to.get_full_name }}{% else %}Unassigned{% endif %}
-                        </small>
+                        <strong>{% if task.assigned_to %}{{ task.assigned_to.get_full_name }}{% else %}Unassigned{% endif %}</strong>
                     </div>
-                    <div class="col-6">
-                        <small class="text-muted d-block">Priority</small>
-                        <small class="fw-bold">{{ task.get_priority_display }}</small>
-                    </div>
-                </div>
-
-                <div class="row g-2 mb-2">
                     <div class="col-6">
                         <small class="text-muted d-block">Start Date</small>
-                        <small>{{ task.start_date|date:"M d, Y" }}</small>
+                        <strong>{{ task.start_date|date:"M d, Y" }}</strong>
                     </div>
                     <div class="col-6">
                         <small class="text-muted d-block">Due Date</small>
-                        <small class="{% if task.expected_completion_date < today %}text-danger fw-bold{% endif %}">
+                        <strong class="{% if task.expected_completion_date < today %}text-danger{% endif %}">
                             {{ task.expected_completion_date|date:"M d, Y" }}
-                            {% if task.expected_completion_date < today and task.status != 'completed' %}
-                            <span class="badge bg-danger">Overdue</span>
-                            {% endif %}
-                        </small>
+                        </strong>
                     </div>
                 </div>
 
-                <div class="row g-2 mb-2">
+                <div class="row g-2 mb-3">
                     <div class="col-4">
                         <small class="text-muted d-block">Hours</small>
-                        <small>{{ task.completed_hours|floatformat:1 }} / {{ task.planned_man_hours|floatformat:1 }}</small>
+                        <strong>{{ task.completed_hours|floatformat:1 }}/{{ task.planned_man_hours|floatformat:1 }}</strong>
                     </div>
                     <div class="col-4">
                         <small class="text-muted d-block">Weight</small>
-                        <span class="badge bg-info">{{ task.task_weight_percentage|floatformat:1 }}%</span>
+                        <span class="badge badge-modern info">{{ task.task_weight_percentage|floatformat:1 }}%</span>
                     </div>
                     <div class="col-4">
                         <small class="text-muted d-block">Progress</small>
-                        <small class="fw-bold">{{ task.task_completion_percentage|floatformat:1 }}%</small>
+                        <strong>{{ task.task_completion_percentage|floatformat:1 }}%</strong>
                     </div>
                 </div>
 
+                <!-- Budget Information -->
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="financial-info">
+                            <div class="financial-label">Allocated Budget</div>
+                            <div class="financial-value">ETB {{ task.allocated_budget|floatformat:0|intcomma }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="financial-info">
+                            <div class="financial-label">Total Expenses</div>
+                            <div class="financial-value {% if task.total_expenses > task.allocated_budget %}negative{% else %}positive{% endif %}">
+                                ETB {{ task.total_expenses|floatformat:0|intcomma }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Budget Progress Bar -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="text-muted">Budget Utilization</small>
+                        <small class="{% if task.budget_utilization_percentage > 100 %}text-danger{% elif task.budget_utilization_percentage > 90 %}text-warning{% else %}text-success{% endif %} fw-bold">
+                            {{ task.budget_utilization_percentage|floatformat:1 }}%
+                        </small>
+                    </div>
+                    <div class="progress-modern">
+                        <div class="progress-fill-modern {% if task.budget_utilization_percentage > 100 %}danger{% elif task.budget_utilization_percentage > 90 %}warning{% else %}success{% endif %}"
+                             style="width: {{ task.budget_utilization_percentage|floatformat:1 }}%">
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-1">
+                        Remaining: ETB {{ task.remaining_budget|floatformat:0|intcomma }}
+                    </small>
+                </div>
+
                 <!-- Progress Bar -->
-                <div class="progress mb-2" style="height: 6px;">
-                    <div class="progress-bar bg-{{ task.get_status_class }}"
+                <div class="progress-modern mb-2">
+                    <div class="progress-fill-modern {% if task.get_status_class == 'success' %}success{% elif task.get_status_class == 'warning' %}warning{% elif task.get_status_class == 'danger' %}danger{% else %}primary{% endif %}"
                          style="width: {{ task.task_completion_percentage }}%">
                     </div>
                 </div>
+
+                {% if task.payment_trigger %}
+                <div class="badge badge-modern info mb-2">
+                    <i class="fas fa-money-bill-wave me-1"></i>Triggers Payment
+                </div>
+                {% endif %}
             </div>
-            <div class="card-footer py-2 px-3">
-                <div class="d-flex flex-wrap gap-1">
-                    <a href="{% url 'task_detail' pk=task.pk %}" class="btn btn-sm btn-outline-info" title="View">
+
+            <div class="task-card-footer">
+                <div class="action-buttons-group flex-wrap">
+                    <a href="{% url 'task_detail' pk=task.pk %}" class="btn-icon-modern info">
                         <i class="fas fa-eye"></i>
                     </a>
                     <button type="button"
-                        class="btn btn-sm btn-outline-primary update-hours-btn"
+                        class="btn-icon-modern primary update-hours-btn"
                         data-bs-toggle="modal"
-                        data-bs-target="#updateHoursModal{{ task.id }}"
-                        data-task-id="{{ task.id }}"
-                        data-task-name="{{ task.name }}"
-                        data-current-hours="{{ task.completed_hours }}"
-                        data-planned-hours="{{ task.planned_man_hours }}">
+                        data-bs-target="#updateHoursModal{{ task.id }}">
                         <i class="fas fa-clock"></i>
                     </button>
                     <button type="button"
-                            class="btn btn-sm btn-outline-secondary add-expense-btn"
+                            class="btn-icon-modern warning add-expense-btn"
                             data-bs-toggle="modal"
-                            data-bs-target="#addExpenseModal{{ task.id }}"
-                            data-task-id="{{ task.id }}"
-                            data-task-name="{{ task.name }}">
+                            data-bs-target="#addExpenseModal{{ task.id }}">
                         <i class="fas fa-receipt"></i>
                     </button>
+                    <a href="#" class="btn-icon-modern budget" title="View All Expenses">
+                        <i class="fas fa-chart-pie"></i>
+                    </a>
                     {% if perms.estate.change_projecttask %}
-                    <a href="{% url 'task_update' pk=task.pk %}" class="btn btn-sm btn-outline-warning">
+                    <a href="{% url 'task_update' pk=task.pk %}" class="btn-icon-modern warning">
                         <i class="fas fa-edit"></i>
                     </a>
                     {% endif %}
                     {% if perms.estate.delete_projecttask and task.task_completion_percentage|floatformat:1 == '0.0' %}
-                    <a href="{% url 'task_delete' pk=task.pk %}" class="btn btn-sm btn-outline-danger">
+                    <a href="{% url 'task_delete' pk=task.pk %}" class="btn-icon-modern danger">
                         <i class="fas fa-trash"></i>
                     </a>
                     {% endif %}
                     {% if task.assigned_to == request.user and task.status != 'completed' and perms.estate.can_mark_task_complete %}
                     <button type="button"
-                            class="btn btn-sm btn-outline-success mark-complete-btn"
+                            class="btn-icon-modern success mark-complete-btn"
                             data-bs-toggle="modal"
                             data-bs-target="#markCompleteModal{{ task.id }}">
                         <i class="fas fa-check"></i>
@@ -464,19 +1337,17 @@
             </div>
         </div>
         {% empty %}
-        <div class="card">
-            <div class="card-body text-center py-4">
-                <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
-                <h5>No tasks found</h5>
-                <p class="text-muted">Try adjusting your filters or create a new task</p>
-            </div>
+        <div class="empty-state-modern">
+            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+            <h5>No tasks found</h5>
+            <p class="text-muted">Try adjusting your filters or create a new task</p>
         </div>
         {% endfor %}
     </div>
 
-    <!-- Pagination -->
+    <!-- Pagination - Modern Style -->
     {% if is_paginated %}
-    <nav aria-label="Page navigation" class="mt-4">
+    <nav aria-label="Page navigation" class="pagination-modern">
         <ul class="pagination justify-content-center flex-wrap">
             {% if page_obj.has_previous %}
             <li class="page-item">
@@ -512,20 +1383,20 @@
     {% endif %}
 </div>
 
-<!-- Create individual modals for each task that needs Mark Complete -->
+<!-- Modals Section (Keep existing modal code from previous version) -->
 {% for task in tasks %}
     {% if task.assigned_to == request.user and task.status != 'completed' and perms.estate.can_mark_task_complete %}
-    <!-- Mark Complete Modal for Task {{ task.id }} -->
-    <div class="modal fade" id="markCompleteModal{{ task.id }}" tabindex="-1" aria-labelledby="markCompleteModalLabel{{ task.id }}" aria-hidden="true">
+    <!-- Mark Complete Modal for Task {{ task.id }} - Modern Style -->
+    <div class="modal fade" id="markCompleteModal{{ task.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title" id="markCompleteModalLabel{{ task.id }}">
+            <div class="modal-content modal-content-modern">
+                <div class="modal-header-modern success">
+                    <h5 class="modal-title">
                         <i class="fas fa-check-circle me-2"></i>Mark Task as Complete
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body-modern">
                     <div class="text-center mb-4">
                         <i class="fas fa-question-circle fa-4x text-warning mb-3"></i>
                         <h4>Are you sure?</h4>
@@ -533,42 +1404,36 @@
                         <h5 class="text-primary mt-2">{{ task.name }}</h5>
                     </div>
 
-                    <!-- Task Details -->
-                    <div class="card mb-3">
-                        <div class="card-body">
-                            <div class="row">
+                    <div class="table-card-modern mb-3">
+                        <div class="card-body p-3">
+                            <div class="row g-3">
                                 <div class="col-6">
-                                    <h6 class="text-muted mb-1">Project</h6>
-                                    <p class="mb-2">{{ task.project.name }}</p>
+                                    <small class="text-muted d-block">Project</small>
+                                    <strong>{{ task.project.name }}</strong>
                                 </div>
                                 <div class="col-6">
-                                    <h6 class="text-muted mb-1">Progress</h6>
-                                    <p class="mb-2">
-                                        <span class="badge bg-{{ task.get_status_class }}">
-                                            {{ task.get_status_display }}
-                                        </span>
-                                    </p>
+                                    <small class="text-muted d-block">Progress</small>
+                                    <span class="badge badge-modern {{ task.get_status_class }}">
+                                        {{ task.get_status_display }}
+                                    </span>
                                 </div>
                                 <div class="col-6">
-                                    <h6 class="text-muted mb-1">Planned Hours</h6>
-                                    <p class="mb-2">{{ task.planned_man_hours }}h</p>
+                                    <small class="text-muted d-block">Planned Hours</small>
+                                    <strong>{{ task.planned_man_hours }}h</strong>
                                 </div>
                                 <div class="col-6">
-                                    <h6 class="text-muted mb-1">Completed Hours</h6>
-                                    <p class="mb-2">{{ task.completed_hours }}h</p>
+                                    <small class="text-muted d-block">Completed Hours</small>
+                                    <strong>{{ task.completed_hours }}h</strong>
                                 </div>
                                 <div class="col-6">
-                                    <h6 class="text-muted mb-1">Due Date</h6>
-                                    <p class="mb-2 {% if task.expected_completion_date < today %}text-danger{% endif %}">
+                                    <small class="text-muted d-block">Due Date</small>
+                                    <strong class="{% if task.expected_completion_date < today %}text-danger{% endif %}">
                                         {{ task.expected_completion_date|date:"M d, Y" }}
-                                        {% if task.expected_completion_date < today %}
-                                        <span class="badge bg-danger ms-1">Overdue</span>
-                                        {% endif %}
-                                    </p>
+                                    </strong>
                                 </div>
                                 <div class="col-6">
-                                    <h6 class="text-muted mb-1">Task Weight</h6>
-                                    <p class="mb-2">{{ task.task_weight_percentage|floatformat:1 }}%</p>
+                                    <small class="text-muted d-block">Task Weight</small>
+                                    <span class="badge badge-modern info">{{ task.task_weight_percentage|floatformat:1 }}%</span>
                                 </div>
                             </div>
                         </div>
@@ -584,14 +1449,11 @@
                         </ul>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer-modern">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         <i class="fas fa-times me-1"></i> Cancel
                     </button>
-                    <a href="#" class="btn btn-success confirm-mark-complete"
-                       data-task-id="{{ task.id }}"
-                       data-task-name="{{ task.name }}"
-                       data-payment-trigger="">
+                    <a href="{% url 'mark_task_complete' pk=task.id %}" class="btn btn-success">
                         <i class="fas fa-check me-1"></i> Yes, Mark as Complete
                     </a>
                 </div>
@@ -601,113 +1463,73 @@
     {% endif %}
 {% endfor %}
 
-<!-- Update Hours Modals -->
+<!-- Update Hours Modals - Modern Style -->
 {% for task in tasks %}
-<div class="modal fade" id="updateHoursModal{{ task.id }}" tabindex="-1"
-     aria-labelledby="updateHoursModalLabel{{ task.id }}" aria-hidden="true">
+<div class="modal fade" id="updateHoursModal{{ task.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="updateHoursModalLabel{{ task.id }}">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern primary">
+                <h5 class="modal-title">
                     <i class="fas fa-clock me-2"></i>Update Completed Hours
                 </h5>
-                <button type="button" class="btn-close btn-close-white"
-                        data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" action="{% url 'update_task_hours' pk=task.pk %}">
                 {% csrf_token %}
-                <div class="modal-body">
-                    <div class="text-center mb-3">
+                <div class="modal-body-modern">
+                    <div class="text-center mb-4">
                         <i class="fas fa-clock fa-3x text-primary mb-2"></i>
                         <h4>Update Hours for Task</h4>
                         <h5 class="text-primary">{{ task.name }}</h5>
                         <p class="text-muted mb-0">Project: {{ task.project.name }}</p>
                     </div>
 
-                    <div class="row mb-4 g-2">
+                    <div class="row g-3 mb-4">
                         <div class="col-6">
-                            <div class="card bg-light">
-                                <div class="card-body text-center py-3">
-                                    <h6 class="text-muted mb-1">Planned Hours</h6>
-                                    <h4 class="mb-0 text-primary">{{ task.planned_man_hours|floatformat:1 }}</h4>
-                                </div>
+                            <div class="table-card-modern text-center p-3">
+                                <small class="text-muted d-block">Planned Hours</small>
+                                <h4 class="mb-0 text-primary">{{ task.planned_man_hours|floatformat:1 }}</h4>
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="card bg-light">
-                                <div class="card-body text-center py-3">
-                                    <h6 class="text-muted mb-1">Current Completed</h6>
-                                    <h4 class="mb-0 text-success">{{ task.completed_hours|floatformat:1 }}</h4>
-                                </div>
+                            <div class="table-card-modern text-center p-3">
+                                <small class="text-muted d-block">Current Completed</small>
+                                <h4 class="mb-0 text-success">{{ task.completed_hours|floatformat:1 }}</h4>
                             </div>
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <div class="d-flex justify-content-between mb-1">
+                        <div class="d-flex justify-content-between mb-2">
                             <span>Task Progress</span>
-                            <span>{{ task.task_completion_percentage|floatformat:1 }}%</span>
+                            <strong>{{ task.task_completion_percentage|floatformat:1 }}%</strong>
                         </div>
-                        <div class="progress" style="height: 10px;">
-                            <div class="progress-bar bg-success"
-                                 style="width: {{ task.task_completion_percentage }}%">
-                            </div>
+                        <div class="progress-modern" style="height: 10px;">
+                            <div class="progress-fill-modern success" style="width: {{ task.task_completion_percentage }}%;"></div>
                         </div>
-                        <small class="text-muted">
-                            {{ task.completed_hours|floatformat:1 }}h of {{ task.planned_man_hours|floatformat:1 }}h
-                        </small>
                     </div>
 
                     <div class="mb-3">
-                        <label for="completed_hours_{{ task.id }}" class="form-label">
-                            <strong>Enter New Completed Hours:</strong>
-                        </label>
+                        <label class="filter-label">Enter New Completed Hours</label>
                         <div class="input-group">
                             <input type="number"
-                                   class="form-control"
-                                   id="completed_hours_{{ task.id }}"
+                                   class="filter-input-modern"
                                    name="completed_hours"
                                    value="{{ task.completed_hours|floatformat:1 }}"
                                    min="0"
+                                   max="{{ task.planned_man_hours }}"
                                    step="0.5"
                                    required>
                             <span class="input-group-text">hours</span>
                         </div>
-                        <div class="form-text">
-                            Enter the total completed hours (not additional hours).
+                        <small class="text-muted">
                             Maximum allowed: {{ task.planned_man_hours|floatformat:1 }}h
-                        </div>
-                    </div>
-
-                    <div class="alert alert-info" id="progressPreview{{ task.id }}">
-                        <i class="fas fa-chart-line me-2"></i>
-                        <strong>Preview:</strong>
-                        <span id="previewText{{ task.id }}">
-                            Current: {{ task.task_completion_percentage|floatformat:1 }}%
-                        </span>
-                    </div>
-
-                    <div class="alert alert-secondary">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <i class="fas fa-weight-hanging me-2"></i>
-                                <strong>Task Weight:</strong>
-                            </div>
-                            <div>
-                                <span class="badge bg-info">
-                                    {{ task.task_weight_percentage|floatformat:1 }}%
-                                </span>
-                            </div>
-                        </div>
-                        <small class="text-muted mt-2 d-block">
-                            This task contributes {{ task.task_weight_percentage|floatformat:1 }}%
-                            to the overall project progress.
                         </small>
                     </div>
 
                     <input type="hidden" name="redirect_url" value="{{ request.get_full_path }}">
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer-modern">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         <i class="fas fa-times me-1"></i> Cancel
                     </button>
@@ -721,29 +1543,29 @@
 </div>
 {% endfor %}
 
-<!-- Add Expense Modals -->
+<!-- Add Expense Modals - Modern Style -->
 {% for task in tasks %}
 <div class="modal fade" id="addExpenseModal{{ task.id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern info">
+                <h5 class="modal-title">
+                    <i class="fas fa-receipt me-2"></i>Add Expense
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
             <form method="post" action="{% url 'add_task_expense' pk=task.pk %}" enctype="multipart/form-data">
                 {% csrf_token %}
-                <div class="modal-header bg-info text-white">
-                    <h5 class="modal-title">
-                        <i class="fas fa-receipt me-2"></i>Add Expense
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
+                <div class="modal-body-modern">
                     <div class="mb-3">
-                        <label class="form-label">Expense Name *</label>
-                        <input type="text" name="name" class="form-control" required>
+                        <label class="filter-label">Expense Name *</label>
+                        <input type="text" name="name" class="filter-input-modern" required>
                     </div>
 
-                    <div class="row mb-3 g-2">
+                    <div class="row g-2 mb-3">
                         <div class="col-sm-6">
-                            <label class="form-label">Category *</label>
-                            <select name="category" class="form-control" required>
+                            <label class="filter-label">Category *</label>
+                            <select name="category" class="filter-select-modern" required>
                                 <option value="">Select Category</option>
                                 <option value="labor">Labor</option>
                                 <option value="materials">Materials</option>
@@ -755,35 +1577,36 @@
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label">Date *</label>
-                            <input type="date" name="date" class="form-control" value="{% now 'Y-m-d' %}" required>
+                            <label class="filter-label">Date *</label>
+                            <input type="date" name="date" class="filter-input-modern" value="{% now 'Y-m-d' %}" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Amount *</label>
+                        <label class="filter-label">Amount *</label>
                         <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input type="number" name="amount" class="form-control" step="0.01" min="0" required>
+                            <span class="input-group-text">ETB</span>
+                            <input type="number" name="amount" class="filter-input-modern" step="0.01" min="0" required>
                         </div>
                         <small class="text-muted">
-                            Task Budget: ${{ task.allocated_budget|floatformat:2 }}
-                            | Remaining: ${{ task.remaining_budget|floatformat:2 }}
+                            Task Budget: ETB {{ task.allocated_budget|floatformat:0|intcomma }}
+                            | Spent: ETB {{ task.total_expenses|floatformat:0|intcomma }}
+                            | Remaining: ETB {{ task.remaining_budget|floatformat:0|intcomma }}
                         </small>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Description</label>
-                        <textarea name="description" class="form-control" rows="2"></textarea>
+                        <label class="filter-label">Description</label>
+                        <textarea name="description" class="filter-input-modern" rows="2"></textarea>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Receipt Image (Optional)</label>
-                        <input type="file" name="receipt_image" class="form-control" accept="image/*">
+                        <label class="filter-label">Receipt Image (Optional)</label>
+                        <input type="file" name="receipt_image" class="filter-input-modern" accept="image/*">
                     </div>
                     <input type="hidden" name="redirect_url" value="{{ request.get_full_path }}">
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer-modern">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-info">Add Expense</button>
                 </div>
@@ -795,115 +1618,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Handle hours input changes for preview
-    document.querySelectorAll('input[name="completed_hours"]').forEach(input => {
-        input.addEventListener('input', function() {
-            const modalId = this.closest('.modal').id;
-            const taskId = modalId.replace('updateHoursModal', '');
-
-            const btn = document.querySelector(`.update-hours-btn[data-task-id="${taskId}"]`);
-            if (!btn) return;
-
-            const plannedHours = parseFloat(btn.getAttribute('data-planned-hours'));
-            const currentHours = parseFloat(this.value);
-
-            if (!isNaN(plannedHours) && plannedHours > 0) {
-                const newPercentage = (currentHours / plannedHours) * 100;
-                const previewElement = document.getElementById(`previewText${taskId}`);
-
-                if (previewElement) {
-                    let previewText = `New progress: ${newPercentage.toFixed(1)}%`;
-
-                    if (newPercentage > 100) {
-                        previewText += ' (Over 100%)';
-                    } else if (newPercentage === 100) {
-                        previewText += ' (Task will be marked as completed)';
-                    }
-
-                    previewElement.textContent = previewText;
-
-                    const progressBar = this.closest('.modal-content').querySelector('.progress-bar');
-                    if (progressBar) {
-                        progressBar.style.width = `${Math.min(newPercentage, 100)}%`;
-                        if (newPercentage > 100) {
-                            progressBar.classList.remove('bg-success');
-                            progressBar.classList.add('bg-warning');
-                        } else {
-                            progressBar.classList.remove('bg-warning');
-                            progressBar.classList.add('bg-success');
-                        }
-                    }
-                }
-            }
-        });
-    });
-
-    // Initialize modal with current data
-    document.querySelectorAll('.update-hours-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const taskId = this.getAttribute('data-task-id');
-            const taskName = this.getAttribute('data-task-name');
-
-            const modal = document.getElementById(`updateHoursModal${taskId}`);
-            if (modal) {
-                const title = modal.querySelector('.modal-title');
-                if (title) {
-                    title.innerHTML = `<i class="fas fa-clock me-2"></i>Update Hours: ${taskName}`;
-                }
-            }
-        });
-    });
-});
-</script>
-
-<!-- Global Script for handling modals -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const confirmButtons = document.querySelectorAll('.confirm-mark-complete');
-    const hourInputs = document.querySelectorAll('.completed-hours-input');
-    const originalUrls = {};
-
-    confirmButtons.forEach(btn => {
-        const taskId = btn.getAttribute('data-task-id');
-        const taskName = btn.getAttribute('data-task-name');
-
-        const baseUrl = `{% url 'mark_task_complete' pk=0 %}`.replace('/0/', `/${taskId}/`);
-        originalUrls[taskId] = baseUrl;
-        btn.href = baseUrl;
-
-        btn.addEventListener('click', function(e) {
-            const hoursInput = document.querySelector(`.completed-hours-input[data-task-id="${taskId}"]`);
-            if (hoursInput && hoursInput.value) {
-                const hours = parseFloat(hoursInput.value);
-                if (!isNaN(hours) && hours >= 0 && hours <= parseFloat(hoursInput.max)) {
-                    const separator = btn.href.includes('?') ? '&' : '?';
-                    btn.href = `${originalUrls[taskId]}${separator}completed_hours=${hours}`;
-                }
-            }
-
-            const modal = bootstrap.Modal.getInstance(document.getElementById(`markCompleteModal${taskId}`));
-            if (modal) {
-                modal.hide();
-            }
-
-            return true;
-        });
-    });
-
-    hourInputs.forEach(input => {
-        input.addEventListener('change', function() {
-            const taskId = this.getAttribute('data-task-id');
-            const confirmBtn = document.querySelector(`.confirm-mark-complete[data-task-id="${taskId}"]`);
-            const hours = this.value;
-
-            if (confirmBtn && originalUrls[taskId]) {
-                const separator = confirmBtn.href.includes('?') ? '&' : '?';
-                confirmBtn.href = `${originalUrls[taskId]}${separator}completed_hours=${hours}`;
-            }
-        });
-    });
-
-    // Auto-submit filter form on change
+    // Auto-submit filter form on change (only for select fields)
     const filterSelects = document.querySelectorAll('select[name="project"], select[name="status"], select[name="priority"], select[name="assigned_to"]');
     filterSelects.forEach(select => {
         select.addEventListener('change', function() {
@@ -912,7 +1627,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Add hover effects to action buttons
-    const actionButtons = document.querySelectorAll('.btn-group-sm .btn, .task-card-mobile .btn');
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .clear-btn');
     actionButtons.forEach(btn => {
         btn.addEventListener('mouseenter', function() {
             this.style.transform = 'translateY(-2px)';
@@ -923,105 +1638,30 @@ document.addEventListener('DOMContentLoaded', function() {
             this.style.transform = 'translateY(0)';
         });
     });
+
+    // Handle hours input validation
+    document.querySelectorAll('input[name="completed_hours"]').forEach(input => {
+        input.addEventListener('input', function() {
+            const max = parseFloat(this.max);
+            const value = parseFloat(this.value);
+            
+            if (value > max) {
+                this.value = max;
+            }
+        });
+    });
+
+    // Prevent form submission when pressing enter in search field (optional)
+    const searchInput = document.querySelector('input[name="search"]');
+    if (searchInput) {
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this.form.submit();
+            }
+        });
+    }
 });
-
-function quickMarkComplete(taskId, hours = null) {
-    let url = `/tasks/${taskId}/mark-complete/`;
-    if (hours !== null) {
-        url += `?completed_hours=${hours}`;
-    }
-
-    if (confirm('Mark this task as complete?')) {
-        window.location.href = url;
-    }
-}
 </script>
-
-<style>
-/* Button styles */
-.update-hours-btn:hover {
-    background-color: #0d6efd !important;
-    border-color: #0d6efd !important;
-    color: white !important;
-}
-.mark-complete-btn:hover {
-    background-color: #198754 !important;
-    border-color: #198754 !important;
-    color: white !important;
-}
-
-/* Modal styles */
-.modal-body .card {
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-}
-.modal-body .progress {
-    border-radius: 5px;
-}
-.modal-body .alert {
-    border-radius: 8px;
-}
-
-/* Input styling */
-.input-group input[type="number"] {
-    border-radius: 6px 0 0 6px !important;
-}
-.input-group-text {
-    border-radius: 0 6px 6px 0 !important;
-}
-
-/* Progress bars */
-.progress {
-    border-radius: 3px;
-    overflow: hidden;
-}
-.progress-bar {
-    transition: width 0.3s ease;
-}
-
-/* Table adjustments */
-.table th {
-    white-space: nowrap;
-    font-size: 0.85rem;
-    font-weight: 600;
-}
-.table td {
-    font-size: 0.88rem;
-    vertical-align: middle;
-}
-
-/* Mobile task card */
-.task-card-mobile {
-    transition: box-shadow 0.2s ease;
-}
-.task-card-mobile:hover {
-    box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.08);
-}
-
-/* Modal animation */
-.modal.fade .modal-dialog {
-    transform: translate(0, -50px);
-    transition: transform 0.3s ease-out;
-}
-.modal.show .modal-dialog {
-    transform: translate(0, 0);
-}
-
-/* Table row hover */
-.table-hover tbody tr:hover {
-    background-color: rgba(0, 0, 0, 0.02);
-    transition: background-color 0.2s ease;
-}
-
-/* Responsive stat cards */
-@media (max-width: 576px) {
-    .card-body h3 {
-        font-size: 1.5rem;
-    }
-    .card-body h6 {
-        font-size: 0.7rem;
-    }
-}
-</style>
 {% endif %}
 {% endblock %}

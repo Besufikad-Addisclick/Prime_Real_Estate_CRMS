@@ -223,3 +223,29 @@ def first_part(value, delimiter='@'):
     if value and delimiter in value:
         return value.split(delimiter)[0]
     return value or ''
+
+@register.filter
+def youtube_video_id(url):
+    """Extract YouTube video ID from URL"""
+    if not url:
+        return ''
+    
+    import re
+    
+    # Handle different YouTube URL formats
+    patterns = [
+        r'(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([a-zA-Z0-9_-]{11})',
+        r'youtube\.com/watch\?.*v=([a-zA-Z0-9_-]{11})',
+    ]
+    
+    for pattern in patterns:
+        match = re.search(pattern, url)
+        if match:
+            return match.group(1)
+    
+    return ''
+
+@register.simple_tag
+def get_youtube_video_id(url):
+    """Get YouTube video ID - simple tag version"""
+    return youtube_video_id(url)

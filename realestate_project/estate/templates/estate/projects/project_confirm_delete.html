@@ -1,0 +1,92 @@
+{% extends 'estate/base.html' %}
+{% load estate_tags %}
+
+{% block page_title %}Delete Project{% endblock %}
+{% block page_subtitle %}Confirm project deletion{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'project_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Projects
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Delete Project
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>Warning:</strong> This action cannot be undone.
+                </div>
+
+                <p class="mb-3">
+                    Are you sure you want to delete the project 
+                    <strong>{{ object.name }}</strong>?
+                </p>
+
+                <div class="mb-3">
+                    <h6 class="text-muted">Project Details:</h6>
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <td><strong>Name:</strong></td>
+                            <td>{{ object.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Location:</strong></td>
+                            <td>{{ object.location }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Type:</strong></td>
+                            <td>{{ object.get_project_type_display }}</td>
+                        </tr>
+                        {% if object.description %}
+                        <tr>
+                            <td><strong>Description:</strong></td>
+                            <td>{{ object.description|truncatechars:100 }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td><strong>Total Units:</strong></td>
+                            <td>{{ object.units.count }}</td>
+                        </tr>
+                        {% if object.start_date %}
+                        <tr>
+                            <td><strong>Start Date:</strong></td>
+                            <td>{{ object.start_date|date:"M d, Y" }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if object.expected_completion_date %}
+                        <tr>
+                            <td><strong>Expected Completion:</strong></td>
+                            <td>{{ object.expected_completion_date|date:"M d, Y" }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+
+                <form method="post" action="{% url 'project_delete' object.pk %}">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'project_detail' object.pk %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-1"></i> 
+                            Yes, Delete Project
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -3,207 +3,1027 @@
 {% load estate_tags %}
 {% load humanize %}
 
-{% block page_title %}Manual Payment Requests{% endblock %}
-{% block page_subtitle %}Manage payment schedules and collections{% endblock %}
+{% block title %}Payment Requests{% endblock %}
+{% block header_title %}Payment Requests{% endblock %}
+{% block content_title %}Payment Requests{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
     {% if perms.estate.can_manage_manual_payments %}
     <a href="{% url 'manual_payment_request_create' %}" class="btn btn-golden">
-        <i class="fas fa-plus me-1"></i> Create Request
+        <i class="fas fa-plus me-1"></i> Create
     </a>
     {% endif %}
-    <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET.status or request.GET.project or request.GET.client or request.GET.date_from or request.GET.date_to %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --cyan-gradient: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards - Matching Sales Dashboard */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.info::before {
+        background: var(--cyan-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--red-gradient);
+    }
+
+    .stat-card-modern.golden::before {
+        background: var(--golden-gradient);
+    }
+
+    .stat-card-modern.purple::before {
+        background: var(--purple-gradient);
+    }
+
+    .stat-card-modern.orange::before {
+        background: var(--orange-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--cyan-gradient);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .stat-icon-modern.golden {
+        background: var(--golden-gradient);
+    }
+
+    .stat-icon-modern.purple {
+        background: var(--purple-gradient);
+    }
+
+    .stat-icon-modern.orange {
+        background: var(--orange-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.negative {
+        color: #eb3349;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Status Summary Cards - Modern Style */
+    .status-card-modern {
+        background: white;
+        border-radius: 16px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s ease;
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .status-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .status-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+    }
+
+    .status-card-modern.paid::before {
+        background: var(--success-gradient);
+    }
+
+    .status-card-modern.pending::before {
+        background: var(--warning-gradient);
+    }
+
+    .status-card-modern.overdue::before {
+        background: var(--danger-gradient);
+    }
+
+    .status-card-modern.draft::before {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    }
+
+    .status-card-modern.sent::before {
+        background: var(--info-gradient);
+    }
+
+    .status-card-modern.partially_paid::before {
+        background: var(--orange-gradient);
+    }
+
+    .status-content {
+        padding: 1rem;
+        text-align: center;
+    }
+
+    .status-title {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .status-title.paid {
+        color: #1cc88a;
+    }
+
+    .status-title.pending {
+        color: #f6c23e;
+    }
+
+    .status-title.overdue {
+        color: #e74a3b;
+    }
+
+    .status-title.draft {
+        color: #6c757d;
+    }
+
+    .status-title.sent {
+        color: #36b9cc;
+    }
+
+    .status-title.partially_paid {
+        color: #fd7e14;
+    }
+
+    .status-count {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #2c3e50;
+        line-height: 1.2;
+        margin-bottom: 0.25rem;
+    }
+
+    .status-amount {
+        font-size: 0.8rem;
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    /* Filter Collapse Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-select-modern, .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-select-modern:focus, .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    @media (max-width: 576px) {
+        .filter-actions {
+            flex-direction: column;
+        }
+        .filter-actions .btn {
+            width: 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--blue-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h5, .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(78, 115, 223, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    .table-modern tbody tr.overdue-row {
+        background: rgba(231, 74, 59, 0.05);
+    }
+
+    .table-modern tbody tr.overdue-row:hover {
+        background: rgba(231, 74, 59, 0.1);
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.paid {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.pending {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.overdue {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.draft {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .badge-modern.sent {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.partially_paid {
+        background: rgba(253, 126, 20, 0.1);
+        color: #fd7e14;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Action Buttons Group */
+    .action-buttons-group {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon-modern {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        background: white;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+    .btn-icon-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-icon-modern.info:hover {
+        background: #36b9cc;
+        border-color: #36b9cc;
+        color: white;
+    }
+
+    .btn-icon-modern.primary:hover {
+        background: #4e73df;
+        border-color: #4e73df;
+        color: white;
+    }
+
+    .btn-icon-modern.success:hover {
+        background: #1cc88a;
+        border-color: #1cc88a;
+        color: white;
+    }
+
+    .btn-icon-modern.warning:hover {
+        background: #f6c23e;
+        border-color: #f6c23e;
+        color: white;
+    }
+
+    .btn-icon-modern.danger:hover {
+        background: #e74a3b;
+        border-color: #e74a3b;
+        color: white;
+    }
+
+    .btn-icon-modern.purple:hover {
+        background: #6f42c1;
+        border-color: #6f42c1;
+        color: white;
+    }
+
+    .btn-icon-modern.orange:hover {
+        background: #fd7e14;
+        border-color: #fd7e14;
+        color: white;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State Card */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Pagination Modern */
+    .pagination-modern {
+        margin-top: 2rem;
+    }
+
+    .pagination-modern .page-link {
+        border: none;
+        border-radius: 10px;
+        margin: 0 0.2rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+    }
+
+    .pagination-modern .page-link:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    /* Modal Modern Styles */
+    .modal-content-modern {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header-modern {
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .modal-header-modern.primary {
+        background: var(--blue-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.success {
+        background: var(--green-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.info {
+        background: var(--cyan-gradient);
+        color: white;
+    }
+
+    .modal-header-modern.warning {
+        background: var(--yellow-gradient);
+        color: white;
+    }
+
+    .modal-body-modern {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-modern {
+        padding: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .payment-detail-card {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .payment-detail-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .payment-detail-label {
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .payment-detail-value {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+        
+        .table-responsive {
+            border-radius: 20px;
+        }
+    }
+
+    /* Amount Styling */
+    .amount-positive {
+        color: #1cc88a;
+        font-weight: 600;
+    }
+
+    .amount-negative {
+        color: #e74a3b;
+        font-weight: 600;
+    }
+
+    .amount-neutral {
+        color: #f6c23e;
+        font-weight: 600;
+    }
+
+    /* Due Date Indicators */
+    .due-date-normal {
+        color: #1cc88a;
+    }
+
+    .due-date-warning {
+        color: #f6c23e;
+        font-weight: 600;
+    }
+
+    .due-date-danger {
+        color: #e74a3b;
+        font-weight: 600;
+    }
+
+    .overdue-badge-small {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+        font-size: 0.65rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card blue h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Requests</h6>
-                        <h3 class="stats-value mb-0">{{ payment_requests.count|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+<div class="dashboard-container">
+    <!-- Summary Cards - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-file-invoice-dollar"></i>
                     </div>
+                    <div class="stat-value-modern">{{ payment_requests.count|intcomma }}</div>
+                    <div class="stat-label-modern">Total Requests</div>
+                    <div class="stat-change positive">{{ pending_count }} pending</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card green h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Total Amount</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_amount|floatformat:2|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-money-bill-wave"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_amount|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Total Amount</div>
+                    <div class="stat-change positive">Across all requests</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card golden h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Paid Amount</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_paid|floatformat:2|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern golden">
+                <div class="stat-content">
+                    <div class="stat-icon-modern golden">
                         <i class="fas fa-check-circle"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_paid|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Paid Amount</div>
+                    <div class="stat-change positive">{{ paid_percentage|default:0|floatformat:1 }}% collected</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card purple h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Outstanding</h6>
-                        <h3 class="stats-value mb-0">ETB {{ total_outstanding|floatformat:2|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
                         <i class="fas fa-clock"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ total_outstanding|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Outstanding</div>
+                    <div class="stat-change warning">{{ overdue_count }} overdue</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Status Summary -->
-<div class="row mb-4">
-    {% for status in status_counts %}
-    <div class="col-md-2 col-sm-4 mb-2">
-        <div class="card border-{% if status.status == 'paid' %}success{% elif status.status == 'pending' %}warning{% elif status.status == 'overdue' %}danger{% else %}secondary{% endif %} h-100">
-            <div class="card-body text-center py-2">
-                <h6 class="mb-1 text-uppercase small">{{ status.status }}</h6>
-                <h4 class="mb-0">{{ status.count }}</h4>
-                <small class="text-muted">ETB {{ status.amount|floatformat:2|intcomma }}</small>
+    <!-- Status Summary - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        {% for status in status_counts %}
+        <div class="col-md-2 col-sm-4 mb-3">
+            <div class="status-card-modern {{ status.status|lower }}">
+                <div class="status-content">
+                    <div class="status-title {{ status.status|lower }}">{{ status.status|title }}</div>
+                    <div class="status-count">{{ status.count }}</div>
+                    <div class="status-amount">ETB {{ status.amount|floatformat:0|intcomma }}</div>
+                </div>
             </div>
         </div>
+        {% endfor %}
     </div>
-    {% endfor %}
-</div>
 
-<!-- Filter Collapse -->
-<div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-header">
-            <h6 class="mb-0"><i class="fas fa-filter me-2 text-golden"></i>Filter Payment Requests</h6>
-        </div>
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                {% for field in filter_form %}
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 d-block">{{ field.label }}</label>
-                    {{ field }}
-                </div>
-                {% endfor %}
+    <!-- Filter Collapse - Modern Style -->
+    <div class="collapse {% if request.GET %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Payment Requests
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <div class="row g-3">
+                        {% for field in filter_form %}
+                        <div class="col-md-3">
+                            <div class="filter-label">{{ field.label }}</div>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                    </div>
 
-                <div class="col-md-12 mt-3">
-                    <div class="d-flex justify-content-end gap-2">
+                    <!-- Filter Actions -->
+                    <div class="filter-actions">
+                        <a href="{% url 'manual_payment_request_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear All Filters
+                        </a>
                         <button type="submit" class="btn btn-golden">
                             <i class="fas fa-search me-1"></i> Apply Filters
                         </button>
-                        <a href="{% url 'manual_payment_request_list' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-redo me-1"></i> Clear
-                        </a>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Payment Requests Table -->
-<div class="card">
-    <div class="card-body">
+    <!-- Payment Requests Table - Modern Style -->
+    <div class="table-card-modern fade-in-up">
+        <div class="table-card-header">
+            <h6>
+                <i class="fas fa-list me-2"></i>
+                Payment Requests
+                <span class="badge bg-white text-primary ms-2">{{ payment_requests|length }}</span>
+            </h6>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table-modern table">
                 <thead>
                     <tr>
                         <th>Reference</th>
                         <th>Client</th>
                         <th>Project / Unit</th>
-                        <th>Amount</th>
+                        <th class="text-end">Amount</th>
                         <th>Due Date</th>
                         <th>Status</th>
                         <th>Created</th>
-                        <th>Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for payment in payment_requests %}
-                    <tr>
+                    <tr class="{% if payment.is_overdue %}overdue-row{% endif %}">
                         <td>
-                            <strong>{{ payment.reference_number }}</strong><br>
-                            <small class="text-muted">{{ payment.title }}</small>
+                            <strong class="d-block">{{ payment.reference_number }}</strong>
+                            <small class="text-muted">{{ payment.title|truncatechars:30 }}</small>
                         </td>
                         <td>
-                            {{ payment.client.get_full_name }}<br>
+                            <strong>{{ payment.client.get_full_name|default:payment.client.username }}</strong><br>
                             <small class="text-muted">{{ payment.client.email|truncatechars:20 }}</small>
                         </td>
                         <td>
-                            <strong>{{ payment.project.name }}</strong><br>
+                            <strong>{{ payment.project.name|truncatechars:25 }}</strong><br>
+                            {% if payment.unit %}
                             <small class="text-muted">Unit {{ payment.unit.unit_number }}</small>
+                            {% else %}
+                            <small class="text-muted">No unit specified</small>
+                            {% endif %}
                         </td>
                         <td class="text-end">
-                            <strong>ETB {{ payment.amount|floatformat:2|intcomma }}</strong><br>
+                            <strong class="amount-positive">ETB {{ payment.amount|floatformat:2|intcomma }}</strong><br>
                             <small class="text-muted">
-                                Paid: ETB {{ payment.amount_paid|floatformat:2|intcomma }}<br>
-                                Due: ETB {{ payment.outstanding_amount|floatformat:2|intcomma }}
+                                Paid: <span class="amount-positive">ETB {{ payment.amount_paid|floatformat:2|intcomma }}</span><br>
+                                Due: <span class="{% if payment.outstanding_amount > 0 %}amount-warning{% else %}amount-positive{% endif %}">ETB {{ payment.outstanding_amount|floatformat:2|intcomma }}</span>
                             </small>
                         </td>
                         <td>
-                            {{ payment.get_due_date|date:"M d, Y" }}
+                            <span class="badge-modern {% if payment.is_overdue %}danger{% else %}info{% endif %} d-block mb-1">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {{ payment.get_due_date|date:"M d, Y" }}
+                            </span>
                             {% if payment.is_overdue %}
-                            <br><span class="badge bg-danger small">Overdue</span>
+                            <span class="overdue-badge-small">
+                                <i class="fas fa-exclamation-triangle me-1"></i> Overdue
+                            </span>
                             {% endif %}
                         </td>
                         <td>
-                            <span class="badge bg-{% if payment.status == 'paid' %}success{% elif payment.status == 'pending' %}warning{% elif payment.status == 'overdue' %}danger{% elif payment.status == 'draft' %}secondary{% elif payment.status == 'sent' %}info{% else %}light{% endif %}">
+                            <span class="badge-modern 
+                                {% if payment.status == 'paid' %}paid
+                                {% elif payment.status == 'pending' %}pending
+                                {% elif payment.status == 'overdue' %}overdue
+                                {% elif payment.status == 'draft' %}draft
+                                {% elif payment.status == 'sent' %}sent
+                                {% elif payment.status == 'partially_paid' %}partially_paid
+                                {% else %}secondary{% endif %} d-block">
+                                <i class="fas fa-{% if payment.status == 'paid' %}check-circle
+                                                {% elif payment.status == 'pending' %}clock
+                                                {% elif payment.status == 'overdue' %}exclamation-circle
+                                                {% elif payment.status == 'draft' %}file
+                                                {% elif payment.status == 'sent' %}paper-plane
+                                                {% elif payment.status == 'partially_paid' %}money-bill-wave
+                                                {% else %}circle{% endif %} me-1"></i>
                                 {{ payment.get_status_display }}
                             </span>
                         </td>
                         <td>
-                            {{ payment.created_at|date:"M d, Y" }}<br>
-                            <small class="text-muted">by {{ payment.created_by.get_full_name }}</small>
+                            <small class="d-block">{{ payment.created_at|date:"M d, Y" }}</small>
+                            <small class="text-muted">by {{ payment.created_by.get_full_name|truncatechars:10 }}</small>
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
+                            <div class="action-buttons-group">
                                 <a href="{% url 'manual_payment_request_detail' payment.pk %}"
-                                   class="btn btn-sm btn-outline-primary"
+                                   class="btn-icon-modern info"
                                    title="View Details">
                                     <i class="fas fa-eye"></i>
                                 </a>
 
                                 {% if perms.estate.can_manage_manual_payments and payment.status == 'draft' %}
                                 <a href="{% url 'manual_payment_request_update' payment.pk %}"
-                                   class="btn btn-sm btn-outline-warning"
+                                   class="btn-icon-modern warning"
                                    title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
 
                                 {% if perms.estate.can_send_payment_requests and payment.status == 'draft' %}
-                                <button type="button" class="btn btn-sm btn-outline-info send-btn"
+                                <button type="button" class="btn-icon-modern primary send-btn"
                                         title="Send to Client"
                                         data-payment-id="{{ payment.pk }}"
                                         data-payment-ref="{{ payment.reference_number }}"
@@ -218,7 +1038,7 @@
                                 {% endif %}
 
                                 {% if perms.estate.can_mark_payments_collected and payment.status in 'sent,pending,partially_paid' %}
-                                <button type="button" class="btn btn-sm btn-outline-success collect-btn"
+                                <button type="button" class="btn-icon-modern success collect-btn"
                                         title="Mark as Collected"
                                         data-payment-id="{{ payment.pk }}"
                                         data-payment-ref="{{ payment.reference_number }}"
@@ -234,7 +1054,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center py-4">
+                        <td colspan="8" class="text-center py-5">
                             <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
                             <h5>No payment requests found</h5>
                             <p class="text-muted">Try adjusting your filters or create a new payment request</p>
@@ -250,113 +1070,117 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination - Modern Style -->
         {% if is_paginated %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Previous
-                    </a>
-                </li>
-                {% endif %}
+        <div class="pagination-modern">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
 
-                {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                <li class="page-item active">
-                    <span class="page-link bg-golden border-golden">{{ num }}</span>
-                </li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        {{ num }}
-                    </a>
-                </li>
-                {% endif %}
-                {% endfor %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
 
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
-                        Next
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
         {% endif %}
     </div>
 </div>
 
-<!-- Send Modal (Single modal outside the loop) -->
+<!-- Send Modal - Modern Style -->
 <div class="modal fade" id="sendModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-info text-white">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern info">
                 <h5 class="modal-title">
                     <i class="fas fa-paper-plane me-2"></i>
                     Send Payment Request
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
-                <div class="alert alert-warning mb-3">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    <strong>Important:</strong> This will send the payment request to the client's email and cannot be undone.
-                </div>
-
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h6 class="card-title mb-3">Payment Request Details</h6>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Reference:</strong></p>
-                                <p id="modal-ref"></p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Title:</strong></p>
-                                <p id="modal-title"></p>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Client:</strong></p>
-                                <p id="modal-client-name"></p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Email:</strong></p>
-                                <p id="modal-client-email"></p>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Amount:</strong></p>
-                                <p id="modal-amount"></p>
-                            </div>
-                            <div class="col-md-6">
-                                <p class="mb-1"><strong>Due Date:</strong></p>
-                                <p id="modal-due-date"></p>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-12">
-                                <p class="mb-1"><strong>Description:</strong></p>
-                                <p class="text-muted" id="modal-description"></p>
-                            </div>
-                        </div>
+            <div class="modal-body-modern">
+                <div class="alert alert-warning d-flex align-items-center mb-3">
+                    <i class="fas fa-exclamation-triangle me-2 fs-5"></i>
+                    <div>
+                        <strong>Important:</strong> This will send the payment request to the client's email and cannot be undone.
                     </div>
                 </div>
 
-                <div class="form-check mb-3">
+                <div class="payment-detail-card">
+                    <h6 class="mb-3">Payment Request Details</h6>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Reference:</span>
+                        <span class="payment-detail-value" id="modal-ref"></span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Title:</span>
+                        <span class="payment-detail-value" id="modal-title"></span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Client:</span>
+                        <span class="payment-detail-value" id="modal-client-name"></span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Email:</span>
+                        <span class="payment-detail-value" id="modal-client-email"></span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Amount:</span>
+                        <span class="payment-detail-value amount-positive" id="modal-amount"></span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Due Date:</span>
+                        <span class="payment-detail-value" id="modal-due-date"></span>
+                    </div>
+                    <div class="mt-2">
+                        <span class="payment-detail-label">Description:</span>
+                        <p class="text-muted small mt-1 mb-0" id="modal-description"></p>
+                    </div>
+                </div>
+
+                <div class="form-check mt-3">
                     <input class="form-check-input" type="checkbox" id="confirmSend" required>
                     <label class="form-check-label" for="confirmSend">
                         I confirm that I want to send this payment request to the client
                     </label>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <div class="modal-footer-modern">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
                 <form method="post" action="" id="sendForm" style="display: inline;">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-info" id="sendBtn" disabled>
@@ -368,11 +1192,11 @@
     </div>
 </div>
 
-<!-- Collect Modal (Single modal outside the loop) -->
+<!-- Collect Modal - Modern Style -->
 <div class="modal fade" id="collectModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-modern">
+            <div class="modal-header-modern success">
                 <h5 class="modal-title">
                     <i class="fas fa-money-bill-wave me-2"></i>
                     Collect Payment
@@ -381,20 +1205,35 @@
             </div>
             <form method="post" action="" id="collectForm" enctype="multipart/form-data">
                 {% csrf_token %}
-                <div class="modal-body">
-                    <div class="alert alert-info">
-                        <strong>Payment Details:</strong><br>
-                        Reference: <span id="collect-ref"></span><br>
-                        Client: <span id="collect-client-name"></span><br>
-                        Total Amount: ETB <span id="collect-total-amount"></span><br>
-                        Amount Paid: ETB <span id="collect-amount-paid"></span><br>
-                        Outstanding: ETB <span id="collect-outstanding"></span>
+                <div class="modal-body-modern">
+                    <div class="payment-detail-card">
+                        <h6 class="mb-3">Payment Details</h6>
+                        <div class="payment-detail-row">
+                            <span class="payment-detail-label">Reference:</span>
+                            <span class="payment-detail-value" id="collect-ref"></span>
+                        </div>
+                        <div class="payment-detail-row">
+                            <span class="payment-detail-label">Client:</span>
+                            <span class="payment-detail-value" id="collect-client-name"></span>
+                        </div>
+                        <div class="payment-detail-row">
+                            <span class="payment-detail-label">Total Amount:</span>
+                            <span class="payment-detail-value amount-positive" id="collect-total-amount"></span>
+                        </div>
+                        <div class="payment-detail-row">
+                            <span class="payment-detail-label">Amount Paid:</span>
+                            <span class="payment-detail-value amount-positive" id="collect-amount-paid"></span>
+                        </div>
+                        <div class="payment-detail-row">
+                            <span class="payment-detail-label">Outstanding:</span>
+                            <span class="payment-detail-value {% if payment.outstanding_amount > 0 %}amount-warning{% else %}amount-positive{% endif %}" id="collect-outstanding"></span>
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Collected Amount *</label>
+                        <label class="filter-label">Collected Amount *</label>
                         <input type="number" name="collected_amount"
-                               class="form-control"
+                               class="filter-input-modern"
                                id="collect-amount-input"
                                step="0.01"
                                required>
@@ -402,16 +1241,16 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Collection Date *</label>
+                        <label class="filter-label">Collection Date *</label>
                         <input type="date" name="collected_date"
-                               class="form-control"
+                               class="filter-input-modern"
                                value="{% now 'Y-m-d' %}"
                                required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Payment Method *</label>
-                        <select name="payment_method" class="form-select" required>
+                        <label class="filter-label">Payment Method *</label>
+                        <select name="payment_method" class="filter-select-modern" required>
                             <option value="bank_transfer">Bank Transfer</option>
                             <option value="cash">Cash</option>
                             <option value="check">Check</option>
@@ -422,18 +1261,20 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Receipt Image (Optional)</label>
-                        <input type="file" name="receipt_image" class="form-control" accept="image/*">
+                        <label class="filter-label">Receipt Image (Optional)</label>
+                        <input type="file" name="receipt_image" class="filter-input-modern" accept="image/*">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Notes</label>
-                        <textarea name="collection_notes" class="form-control"
+                        <label class="filter-label">Notes</label>
+                        <textarea name="collection_notes" class="filter-input-modern"
                                   rows="3" placeholder="Any notes about this collection..."></textarea>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer-modern">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
                     <button type="submit" class="btn btn-success" id="collectBtn">
                         <i class="fas fa-check me-1"></i> Mark as Collected
                     </button>
@@ -443,60 +1284,39 @@
     </div>
 </div>
 
-<style>
-    .stats-card {
-        min-height: 120px;
-        border: none;
-        border-radius: 10px;
-        transition: transform 0.3s;
-        color: white;
-    }
-
-    .stats-card:hover {
-        transform: translateY(-5px);
-    }
-
-    .stats-card.blue {
-        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-    }
-
-    .stats-card.green {
-        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
-    }
-
-    .stats-card.golden {
-        background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
-    }
-
-    .stats-card.purple {
-        background: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
-    }
-
-    .stats-label {
-        font-size: 0.85rem;
-        opacity: 0.9;
-        margin-bottom: 5px;
-    }
-
-    .stats-value {
-        font-size: 1.8rem;
-        font-weight: bold;
-    }
-
-    .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-    }
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to action buttons
+    const actionButtons = document.querySelectorAll('.btn-icon-modern, .btn-golden, .btn-outline-golden, .btn-outline-secondary, .btn-info, .btn-success');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
     // Handle send button clicks
     const sendButtons = document.querySelectorAll('.send-btn');
     const sendModal = new bootstrap.Modal(document.getElementById('sendModal'));
@@ -545,7 +1365,7 @@ document.addEventListener('DOMContentLoaded', function() {
             modalTitle.textContent = title;
             modalClientName.textContent = clientName;
             modalClientEmail.textContent = clientEmail;
-            modalAmount.textContent = '$' + parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            modalAmount.textContent = 'ETB ' + parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             modalDueDate.textContent = dueDate;
             modalDescription.textContent = description;
 
@@ -575,14 +1395,14 @@ document.addEventListener('DOMContentLoaded', function() {
             // Set modal content
             collectRef.textContent = paymentRef;
             collectClientName.textContent = clientName;
-            collectTotalAmount.textContent = parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            collectAmountPaid.textContent = parseFloat(amountPaid).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            collectOutstanding.textContent = parseFloat(outstanding).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            collectTotalAmount.textContent = 'ETB ' + parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            collectAmountPaid.textContent = 'ETB ' + parseFloat(amountPaid).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            collectOutstanding.textContent = 'ETB ' + parseFloat(outstanding).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
             // Set amount input
             collectAmountInput.value = parseFloat(outstanding);
             collectAmountInput.max = parseFloat(outstanding);
-            collectMaxAmount.textContent = 'Maximum: $' + parseFloat(outstanding).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            collectMaxAmount.textContent = 'Maximum: ETB ' + parseFloat(outstanding).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
             // Set form action
             collectForm.action = '/manual-payments/' + paymentId + '/collect/';
@@ -631,7 +1451,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (collectedAmount > maxAmount) {
                 e.preventDefault();
-                alert('Collected amount cannot exceed the outstanding amount of $' + maxAmount.toFixed(2));
+                alert('Collected amount cannot exceed the outstanding amount of ETB ' + maxAmount.toFixed(2));
                 collectAmountInput.focus();
                 return false;
             }
@@ -660,7 +1480,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (value > max) {
                 this.value = max;
-                alert('Amount cannot exceed $' + max.toFixed(2));
+                alert('Amount cannot exceed ETB ' + max.toFixed(2));
             }
 
             if (value < 0) {
@@ -693,6 +1513,27 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // Auto-submit filter form on change for select fields
+    const filterSelects = document.querySelectorAll('select[name="status"], select[name="project"], select[name="client"]');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+
+    // Add animation to status cards
+    const statusCards = document.querySelectorAll('.status-card-modern');
+    statusCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.transition = 'transform 0.3s ease';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 });
 </script>
 {% endblock %}

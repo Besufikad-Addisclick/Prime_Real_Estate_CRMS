@@ -1,0 +1,1321 @@
+<!-- estate/clients/project_units_new.html -->
+{% extends 'estate/base.html' %}
+{% load custom_filters %}
+{% load humanize %}
+
+{% block title %}{{ project.name }} - Project Details{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'client_explore_projects' %}" class="btn btn-outline-golden">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+    {% if project.video_url %}
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="modal" data-bs-target="#videoModal">
+        <i class="fas fa-play me-1"></i> Watch Video
+    </button>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS for Map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- LightGallery CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-zoom.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-thumbnail.min.css">
+
+<style>
+    /* Project-specific styles - use base template variables */
+    .project-detail-full {
+        background: var(--light-color);
+        min-height: calc(100vh - var(--header-height));
+        padding: 2rem 0;
+    }
+
+    .container-fluid-custom {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+    }
+
+    /* Golden Header Card */
+    .project-header-golden {
+        background: var(--white);
+        border-radius: 20px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.08);
+        overflow: hidden;
+        margin-bottom: 2rem;
+        transition: all 0.3s ease;
+    }
+
+    .project-header-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(212, 175, 55, 0.15);
+    }
+
+    .project-header-golden::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gold-gradient);
+    }
+
+    .header-content {
+        display: flex;
+        padding: 1.5rem;
+        gap: 2rem;
+    }
+
+    /* Compact Image */
+    .header-image-compact {
+        width: 200px;
+        height: 150px;
+        border-radius: 15px;
+        overflow: hidden;
+        flex-shrink: 0;
+        position: relative;
+        box-shadow: 0 10px 20px rgba(212, 175, 55, 0.2);
+    }
+
+    .header-image-compact img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .header-image-compact:hover img {
+        transform: scale(1.1);
+    }
+
+    .image-placeholder-compact {
+        width: 100%;
+        height: 100%;
+        background: var(--gold-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #333333;
+        font-size: 3rem;
+    }
+
+    /* Compact Info Grid */
+    .header-info-compact {
+        flex: 1;
+    }
+
+    .title-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .title-section h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        margin: 0;
+        position: relative;
+        display: inline-block;
+    }
+
+    .title-section h1::after {
+        content: '';
+        position: absolute;
+        bottom: -5px;
+        left: 0;
+        width: 60px;
+        height: 3px;
+        background: var(--gold-gradient);
+        border-radius: 3px;
+    }
+
+    .badge-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .golden-badge {
+        padding: 0.4rem 1rem;
+        border-radius: 25px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: var(--gold-subtle);
+        color: var(--gold-dark);
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        animation: pulse 2s infinite;
+    }
+
+    .golden-badge i {
+        color: var(--gold-primary);
+    }
+
+    /* Compact Stats Grid */
+    .compact-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .compact-stat-item {
+        background: var(--gold-subtle);
+        border-radius: 12px;
+        padding: 0.6rem 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(212, 175, 55, 0.1);
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    .compact-stat-item:hover {
+        background: var(--gold-gradient);
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+    }
+
+    .compact-stat-item:hover .compact-stat-value,
+    .compact-stat-item:hover .compact-stat-label {
+        color: #333333;
+    }
+
+    .compact-stat-icon {
+        width: 30px;
+        height: 30px;
+        background: var(--gold-gradient);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #333333;
+        font-size: 0.8rem;
+    }
+
+    .compact-stat-content {
+        flex: 1;
+    }
+
+    .compact-stat-value {
+        font-weight: 700;
+        color: var(--gold-dark);
+        font-size: 0.9rem;
+        line-height: 1.2;
+    }
+
+    .compact-stat-label {
+        font-size: 0.6rem;
+        color: #666666;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    /* Location Row */
+    .location-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        padding: 1rem;
+        background: var(--gold-subtle);
+        border-radius: 15px;
+        border: 1px solid rgba(212, 175, 55, 0.15);
+    }
+
+    .location-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3rem 0.8rem;
+        background: white;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        color: #555555;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        transition: all 0.3s ease;
+        animation: slideInRight 0.5s ease-out;
+    }
+
+    .location-chip:hover {
+        background: var(--gold-gradient);
+        color: #333333;
+        transform: translateX(5px) scale(1.05);
+        border-color: transparent;
+        box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+    }
+
+    .location-chip i {
+        color: var(--gold-primary);
+        font-size: 0.7rem;
+        transition: transform 0.3s ease;
+    }
+
+    .location-chip:hover i {
+        color: #333333;
+        transform: rotate(360deg);
+    }
+
+    .address-chip {
+        flex: 1;
+        background: var(--gold-gradient);
+        color: #333333;
+        border: none;
+    }
+
+    .address-chip i {
+        color: #333333;
+    }
+
+    /* Split Card Layout */
+    .split-card-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr; /* Always 2-column now */
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Remove has-video class since we don't need 3-column layout anymore */
+
+    /* Video Card Styles */
+    .video-card {
+        position: relative;
+    }
+
+    .video-container {
+        position: relative;
+        width: 100%;
+        padding-bottom: 56.25%; /* 16:9 aspect ratio */
+        border-radius: 12px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+    }
+
+    .video-wrapper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .video-frame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 12px;
+    }
+
+    .video-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.3);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    .video-container:hover .video-overlay {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .video-play-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: var(--gold-gradient);
+        border: none;
+        color: #333;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 20px rgba(212, 175, 55, 0.4);
+    }
+
+    .video-play-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 25px rgba(212, 175, 55, 0.6);
+    }
+
+    .video-info {
+        margin-top: 1rem;
+        text-align: center;
+    }
+
+    .video-description {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 0.8rem;
+        line-height: 1.4;
+    }
+
+    .video-action-btn {
+        background: var(--gold-gradient);
+        border: none;
+        color: #333;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .video-action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+    }
+
+    /* Video Modal Styles */
+    .video-modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .video-modal-content {
+        background: #fff;
+        border-radius: 15px;
+        overflow: hidden;
+        max-width: 90vw;
+        max-height: 90vh;
+        width: 800px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideInUp 0.3s ease;
+    }
+
+    .video-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        background: var(--gold-gradient);
+        color: #333;
+    }
+
+    .video-modal-header h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    .video-modal-close {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: #333;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .video-modal-close:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.1);
+    }
+
+    .video-modal-body {
+        position: relative;
+        padding-bottom: 56.25%; /* 16:9 aspect ratio */
+    }
+
+    .video-modal-body iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @keyframes slideInUp {
+        from { 
+            opacity: 0;
+            transform: translateY(50px);
+        }
+        to { 
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Golden Cards */
+    .golden-card {
+        background: var(--card-bg);
+        border-radius: 20px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        position: relative;
+        height: 100%;
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .golden-card:hover {
+        box-shadow: var(--card-hover-shadow);
+        transform: translateY(-5px);
+        border-color: rgba(212, 175, 55, 0.4);
+    }
+
+    .golden-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gold-gradient);
+    }
+
+    .card-header-golden {
+        padding: 1.2rem 1.5rem;
+        background: var(--gold-subtle);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .card-header-golden h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .card-header-golden i {
+        color: var(--gold-primary);
+        font-size: 1rem;
+        animation: spin 10s linear infinite;
+    }
+
+    .card-body-golden {
+        padding: 1.5rem;
+    }
+
+    /* Animated Description */
+    .animated-description {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: #555555;
+        position: relative;
+        padding-left: 1rem;
+        border-left: 3px solid var(--gold-primary);
+        margin: 0;
+        animation: slideInRight 0.8s ease-out;
+    }
+
+    .animated-description::first-letter {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--gold-dark);
+        float: left;
+        line-height: 1;
+        margin-right: 0.5rem;
+        animation: bounce 2s infinite;
+    }
+
+    /* Enhanced Amenities Grid */
+    .amenities-grid-enhanced {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .amenity-item-enhanced {
+        background: var(--gold-subtle);
+        border-radius: 12px;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        border: 1px solid rgba(212, 175, 55, 0.15);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        overflow: hidden;
+        animation: fadeInUp 0.5s ease-out;
+        animation-fill-mode: both;
+    }
+
+    .amenity-item-enhanced::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s ease;
+        z-index: 1;
+    }
+
+    .amenity-item-enhanced:hover::before {
+        left: 100%;
+    }
+
+    .amenity-item-enhanced:hover {
+        background: var(--gold-gradient);
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3);
+        border-color: transparent;
+    }
+
+    .amenity-icon-enhanced {
+        width: 40px;
+        height: 40px;
+        background: white;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--gold-primary);
+        font-size: 1rem;
+        transition: all 0.4s ease;
+        box-shadow: 0 4px 10px rgba(212, 175, 55, 0.2);
+        z-index: 2;
+    }
+
+    .amenity-item-enhanced:hover .amenity-icon-enhanced {
+        background: var(--gold-dark);
+        color: white;
+        transform: rotate(360deg) scale(1.1);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+
+    .amenity-content-enhanced {
+        flex: 1;
+        z-index: 2;
+    }
+
+    .amenity-name-enhanced {
+        font-weight: 700;
+        color: var(--gold-dark);
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .amenity-item-enhanced:hover .amenity-name-enhanced {
+        color: #333333;
+        transform: translateX(5px);
+    }
+
+    .amenity-desc-enhanced {
+        font-size: 0.7rem;
+        color: #666666;
+        margin-top: 0.2rem;
+        transition: all 0.3s ease;
+    }
+
+    .amenity-item-enhanced:hover .amenity-desc-enhanced {
+        color: #333333;
+    }
+
+    /* Gallery Grid - Enhanced */
+    .gallery-grid-enhanced {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+    }
+
+    .gallery-item-enhanced {
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        cursor: pointer;
+        aspect-ratio: 1;
+        box-shadow: 0 5px 15px rgba(212, 175, 55, 0.1);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: 2px solid transparent;
+        animation: fadeInUp 0.5s ease-out;
+        animation-fill-mode: both;
+    }
+
+    .gallery-item-enhanced:hover {
+        transform: scale(1.08) rotate(2deg);
+        box-shadow: 0 20px 30px rgba(212, 175, 55, 0.3);
+        border-color: var(--gold-primary);
+        z-index: 10;
+    }
+
+    .gallery-item-enhanced img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .gallery-item-enhanced:hover img {
+        transform: scale(1.2);
+    }
+
+    .gallery-overlay-enhanced {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(212, 175, 55, 0.9), transparent);
+        padding: 1rem;
+        color: #333333;
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+        backdrop-filter: blur(5px);
+    }
+
+    .gallery-item-enhanced:hover .gallery-overlay-enhanced {
+        transform: translateY(0);
+    }
+
+    .gallery-overlay-enhanced span {
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: block;
+    }
+
+    .gallery-overlay-enhanced small {
+        font-size: 0.65rem;
+        opacity: 0.8;
+    }
+
+    /* Map Container - Enhanced */
+    .map-container-enhanced {
+        height: 300px;
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        border: 3px solid transparent;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.7s ease-out;
+    }
+
+    .map-container-enhanced:hover {
+        border-color: var(--gold-primary);
+        box-shadow: 0 10px 30px rgba(212, 175, 55, 0.3);
+    }
+
+    .map-frame-enhanced {
+        width: 100%;
+        height: 100%;
+    }
+
+    .map-coordinates-enhanced {
+        position: absolute;
+        bottom: 1rem;
+        left: 1rem;
+        background: var(--gold-gradient);
+        padding: 0.5rem 1.2rem;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #333333;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        z-index: 1000;
+        animation: pulse 2s infinite;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+
+    @keyframes bounce {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-5px);
+        }
+    }
+
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    @keyframes shimmer {
+        0% {
+            background-position: -200% 0;
+        }
+        100% {
+            background-position: 200% 0;
+        }
+    }
+
+    @keyframes glow {
+        0%, 100% {
+            box-shadow: 0 0 5px rgba(212, 175, 55, 0.3);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.6);
+        }
+    }
+
+    /* Animation Delays for Amenities */
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    .delay-5 { animation-delay: 0.5s; }
+    .delay-6 { animation-delay: 0.6s; }
+    .delay-7 { animation-delay: 0.7s; }
+    .delay-8 { animation-delay: 0.8s; }
+
+    /* Empty States */
+    .empty-state-golden {
+        text-align: center;
+        padding: 3rem;
+        background: var(--gold-subtle);
+        border-radius: 15px;
+        border: 2px dashed rgba(212, 175, 55, 0.3);
+    }
+
+    .empty-state-golden i {
+        font-size: 3rem;
+        color: var(--gold-primary);
+        margin-bottom: 1rem;
+        animation: bounce 2s infinite;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .compact-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .gallery-grid-enhanced {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        
+        .amenities-grid-enhanced {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 992px) {
+        .split-card-container {
+            grid-template-columns: 1fr;
+        }
+        
+        .header-content {
+            flex-direction: column;
+        }
+        
+        .header-image-compact {
+            width: 100%;
+            height: 200px;
+        }
+        
+        .gallery-grid-enhanced {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+{% endblock %}
+
+{% block content %}
+<div class="project-detail-full">
+    <div class="container-fluid-custom">
+        <!-- Header Card - All project info in compact form -->
+        <div class="project-header-golden">
+            <div class="header-content">
+                <!-- Compact Image -->
+                <div class="header-image-compact">
+                    {% if project.main_image %}
+                    <img src="{{ project.main_image.url }}" alt="{{ project.name }}">
+                    {% else %}
+                    <div class="image-placeholder-compact">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Compact Info -->
+                <div class="header-info-compact">
+                    <div class="title-section">
+                        <h1 class="project-title-compact">{{ project.name }}</h1>
+                        <div class="status-badges-compact">
+                            <span class="status-badge-compact {{ project.get_status_color }}">
+                                {{ project.get_status_display }}
+                            </span>
+                            {% if project.is_active %}
+                            <span class="status-badge-compact active">Active</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="location-chips-compact">
+                        <div class="compact-stat-item">
+                            <div class="compact-stat-icon">
+                                <i class="fas fa-map"></i>
+                            </div>
+                            <div class="compact-stat-content">
+                                <div class="compact-stat-value">{{ project.area.name|default:"Bole" }}</div>
+                                <div class="compact-stat-label">Area</div>
+                            </div>
+                        </div>
+                        
+                        <div class="compact-stat-item">
+                            <div class="compact-stat-icon">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div class="compact-stat-content">
+                                <div class="compact-stat-value">{{ project.sub_city|default:"Addis Ababa" }}</div>
+                                <div class="compact-stat-label">Sub City</div>
+                            </div>
+                        </div>
+                        
+                        <div class="compact-stat-item">
+                            <div class="compact-stat-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <div class="compact-stat-content">
+                                <div class="compact-stat-value">{{ project.overall_progress|floatformat:0 }}%</div>
+                                <div class="compact-stat-label">Progress</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location Row - Address and Stats -->
+                    <div class="location-row">
+                        <div class="location-chip address-chip">
+                            <i class="fas fa-road"></i> {{ project.address|default:"Addis Ababa, Bole" }}
+                        </div>
+                        <div class="location-chip">
+                            <i class="fas fa-layer-group"></i> {{ project.total_blocks|default:"1" }} Blocks
+                        </div>
+                        <div class="location-chip">
+                            <i class="fas fa-chart-line"></i> {{ project.number_of_floors|default:"10" }} Floors
+                        </div>
+                        <div class="location-chip">
+                            <i class="fas fa-home"></i> {{ project.number_of_units|default:"40" }} Units
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Split Cards: Description and Video Only -->
+        <div class="split-card-container">
+            <!-- Left Card: Description with Animation and Amenities -->
+            <div class="golden-card">
+                <div class="card-header-golden">
+                    <h3>
+                        <i class="fas fa-info-circle"></i>
+                        About This Project
+                    </h3>
+                </div>
+                <div class="card-body-golden">
+                    <p class="animated-description">
+                        {{ project.description|default:"Experience luxury living at its finest with this exceptional property. Designed with modern architecture and premium finishes, this project offers the perfect blend of comfort and sophistication." }}
+                    </p>
+                    
+                    <!-- Features & Amenities Section -->
+                    {% if project.amenities %}
+                    <div class="mt-4">
+                        <h4 class="mb-3" style="font-size: 1.1rem; color: var(--gold-dark);">
+                            <i class="fas fa-star me-2"></i>Features & Amenities
+                        </h4>
+                        <div class="amenities-grid-enhanced">
+                            {% for amenity in project.amenities_list %}
+                            <div class="amenity-item-enhanced delay-{{ forloop.counter }}">
+                                <div class="amenity-icon-enhanced">
+                                    <i class="fas fa-{% if forloop.counter|divisibleby:2 %}wifi{% elif forloop.counter|divisibleby:3 %}car{% elif forloop.counter|divisibleby:5 %}tree{% else %}check-circle{% endif %}"></i>
+                                </div>
+                                <div class="amenity-content-enhanced">
+                                    <div class="amenity-name-enhanced">{{ amenity|title }}</div>
+                                    <div class="amenity-desc-enhanced">Premium feature</div>
+                                </div>
+                                <i class="fas fa-chevron-right" style="color: var(--gold-primary); font-size: 0.7rem; opacity: 0.5; transition: all 0.3s ease;"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Card: Video Display (if video exists) -->
+            {% if project.video_url %}
+            <div class="golden-card video-card">
+                <div class="card-header-golden">
+                    <h3>
+                        <i class="fas fa-play-circle"></i>
+                        Project Video
+                        <span class="badge bg-golden ms-2">Video Tour</span>
+                    </h3>
+                </div>
+                <div class="card-body-golden">
+                    <div class="video-container">
+                        <div class="video-wrapper">
+                            <iframe 
+                                src="https://www.youtube.com/embed/{{ project.video_url|youtube_embed_id }}"
+                                title="Project Video Tour"
+                                frameborder="0" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowfullscreen
+                                class="video-frame">
+                            </iframe>
+                        </div>
+                        <div class="video-overlay">
+                            <button class="video-play-btn" onclick="openVideoModal()">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="video-info">
+                        <p class="video-description">
+                            Take a virtual tour of this exceptional property and explore its stunning features.
+                        </p>
+                        <button class="video-action-btn" onclick="openVideoModal()">
+                            <i class="fas fa-expand"></i>
+                            Watch Full Screen
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Gallery Card - Enhanced -->
+        <div class="golden-card" style="margin-bottom: 1.5rem;">
+            <div class="card-header-golden">
+                <h3>
+                    <i class="fas fa-camera"></i>
+                    Project Gallery
+                    <span class="badge bg-golden ms-2">{{ project.photos.count }} Photos</span>
+                </h3>
+            </div>
+            <div class="card-body-golden">
+                <div class="gallery-grid-enhanced" id="lightgallery">
+                    {% if project.photos.exists %}
+                        {% for photo in project.photos.all %}
+                        <div class="gallery-item-enhanced delay-{{ forloop.counter }}" data-src="{{ photo.image.url }}" data-sub-html="<h4>{{ photo.title|default:'Project Photo' }}</h4>{% if photo.description %}<p>{{ photo.description }}</p>{% endif %}">
+                            <img src="{{ photo.image.url }}" alt="{{ photo.title|default:'Project Photo' }}">
+                            <div class="gallery-overlay-enhanced">
+                                <span>{{ photo.title|default:"Project Photo"|truncatechars:15 }}</span>
+                                {% if photo.taken_at %}
+                                <small><i class="fas fa-calendar"></i> {{ photo.taken_at|date:"M Y" }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state-golden" style="grid-column: 1/-1;">
+                            <i class="fas fa-camera"></i>
+                            <h4>No Photos Yet</h4>
+                            <p>Project photos will be added soon. Stay tuned!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Card - Enhanced -->
+        <div class="golden-card">
+            <div class="card-header-golden">
+                <h3>
+                    <i class="fas fa-map"></i>
+                    Location Map
+                </h3>
+            </div>
+            <div class="card-body-golden">
+                <div class="map-container-enhanced">
+                    {% if project.latitude and project.longitude %}
+                    <div id="project-map" class="map-frame-enhanced"></div>
+                    <div class="map-coordinates-enhanced">
+                        <i class="fas fa-map-pin"></i>
+                        {{ project.latitude|default:"9.0244" }}, {{ project.longitude|default:"38.7469" }}
+                    </div>
+                    {% else %}
+                    <div class="empty-state-golden" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+                        <div>
+                            <i class="fas fa-map-location-dot fa-3x mb-2"></i>
+                            <p>Map coordinates not available</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Video Modal -->
+{% if project.video_url %}
+<div class="modal fade video-modal" id="videoModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="background: transparent; border: none;">
+            <div class="modal-header border-0" style="justify-content: flex-end;">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="background-color: var(--gold-primary); opacity: 1;"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="video-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 15px; box-shadow: 0 20px 40px rgba(212, 175, 55, 0.3);">
+                    <iframe src="{{ project.video_url }}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- LightGallery JS -->
+<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script>
+
+<!-- Leaflet JS for Map -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize lightGallery
+    if (document.getElementById('lightgallery')) {
+        lightGallery(document.getElementById('lightgallery'), {
+            plugins: [lgZoom, lgThumbnail],
+            selector: '.gallery-item-enhanced',
+            thumbnail: true,
+            zoom: true,
+            download: false,
+            counter: false,
+            mousewheel: true,
+            preload: 2
+        });
+    }
+
+    // Video Modal Function
+    window.openVideoModal = function() {
+        {% if project.video_url %}
+        const videoUrl = 'https://www.youtube.com/embed/{{ project.video_url|youtube_embed_id }}?autoplay=1&rel=0';
+        
+        // Create modal if it doesn't exist
+        let modal = document.getElementById('videoModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'videoModal';
+            modal.className = 'video-modal-overlay';
+            modal.innerHTML = `
+                <div class="video-modal-content">
+                    <div class="video-modal-header">
+                        <h3>Project Video Tour</h3>
+                        <button class="video-modal-close" onclick="closeVideoModal()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="video-modal-body">
+                        <iframe src="${videoUrl}" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            // Close modal when clicking outside
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeVideoModal();
+                }
+            });
+        }
+        
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        {% endif %}
+    };
+
+    // Close Video Modal Function
+    window.closeVideoModal = function() {
+        const modal = document.getElementById('videoModal');
+        if (modal) {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+    };
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeVideoModal();
+        }
+    });
+
+    // Initialize map if coordinates are available
+    {% if project.latitude and project.longitude %}
+    const lat = parseFloat("{{ project.latitude }}");
+    const lng = parseFloat("{{ project.longitude }}");
+    
+    const map = L.map('project-map').setView([lat, lng], 15);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Custom gold marker
+    const goldIcon = L.divIcon({
+        className: 'custom-div-icon',
+        html: '<div style="background: var(--gold-gradient); width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 5px 15px rgba(212,175,55,0.5); display: flex; align-items: center; justify-content: center;"><i class="fas fa-map-pin" style="color: #333333; font-size: 14px;"></i></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+    });
+    
+    L.marker([lat, lng], { icon: goldIcon }).addTo(map)
+        .bindPopup('<b style="color: var(--gold-dark);">{{ project.name|escapejs }}</b>')
+        .openPopup();
+    
+    // Animated circle
+    const circle = L.circle([lat, lng], {
+        color: '#D4AF37',
+        fillColor: '#D4AF37',
+        fillOpacity: 0.1,
+        radius: 200
+    }).addTo(map);
+    
+    // Pulse animation for circle
+    let opacity = 0.1;
+    let increasing = true;
+    setInterval(() => {
+        if (increasing) {
+            opacity += 0.02;
+            if (opacity >= 0.3) increasing = false;
+        } else {
+            opacity -= 0.02;
+            if (opacity <= 0.1) increasing = true;
+        }
+        circle.setStyle({ fillOpacity: opacity });
+    }, 100);
+    {% endif %}
+
+    // Golden hover effects
+    const cards = document.querySelectorAll('.golden-card, .project-header-golden');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 12px 30px rgba(212, 175, 55, 0.2)';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = 'var(--card-shadow)';
+        });
+    });
+
+    // Additional animation for amenity items
+    const amenityItems = document.querySelectorAll('.amenity-item-enhanced');
+    amenityItems.forEach((item, index) => {
+        item.style.animationDelay = (index * 0.1) + 's';
+        
+        item.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('.amenity-icon-enhanced i');
+            if (icon) {
+                icon.style.transform = 'rotate(360deg)';
+            }
+        });
+
+        item.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('.amenity-icon-enhanced i');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+    });
+
+    // Animate gallery items with delay
+    const galleryItems = document.querySelectorAll('.gallery-item-enhanced');
+    galleryItems.forEach((item, index) => {
+        item.style.animationDelay = (index * 0.1) + 's';
+    });
+
+    // Animate location chips with delay
+    const locationChips = document.querySelectorAll('.location-chip');
+    locationChips.forEach((chip, index) => {
+        chip.style.animationDelay = (index * 0.1) + 's';
+    });
+});
+</script>
+{% endblock %}

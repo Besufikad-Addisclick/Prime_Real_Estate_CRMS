@@ -3,111 +3,762 @@
 {% load humanize %}
 {% load estate_tags %}
 
-{% block page_title %}Team Sales Performance Report{% endblock %}
-{% block page_subtitle %}Detailed analysis of sales team performance{% endblock %}
+{% block title %}Team Sales Performance - Real Estate Management System{% endblock %}
+{% block header_title %}Sales Performance{% endblock %}
+{% block content_title %}Team Sales Report{% endblock %}
 
 {% block page_actions %}
 <div class="btn-group" role="group">
     <div class="dropdown">
-        <button class="btn btn-primary dropdown-toggle" type="button" id="teamDropdown" data-bs-toggle="dropdown">
+        <button class="btn btn-golden dropdown-toggle" type="button" id="teamDropdown" data-bs-toggle="dropdown">
             <i class="fas fa-users me-1"></i>
-            {% if team %}{{ team.name }}{% else %}Select Team{% endif %}
+            {% if team %}
+                {{ team.name }}
+                <span class="badge bg-white text-golden ms-2">{{ team.total_members }} members</span>
+            {% else %}
+                Select Team
+            {% endif %}
         </button>
-        <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="?">All Teams</a></li>
-        {% for sales_team in all_teams %}
-        <li>
-            <a class="dropdown-item" href="?team_id={{ sales_team.id }}{% if start_date %}&start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&end_date={{ end_date|date:'Y-m-d' }}{% endif %}">
-                {{ sales_team.get_name_display }}  <!-- CHANGED HERE -->
-            </a>
-        </li>
-        {% endfor %}
+        <ul class="dropdown-menu dropdown-menu-modern" style="max-height: 400px; overflow-y: auto; min-width: 300px;">
+            <li><a class="dropdown-item fw-bold" href="?">All Teams</a></li>
+            <li><hr class="dropdown-divider"></li>
+            {% for sales_team in all_teams %}
+                <!-- Only show teams with at least one member -->
+                {% if sales_team.total_members > 0 %}
+                <li>
+                    <a class="dropdown-item" href="?team_id={{ sales_team.id }}{% if start_date %}&start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&end_date={{ end_date|date:'Y-m-d' }}{% endif %}">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <strong>{{ sales_team.name }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-user-tie me-1"></i> Leader: 
+                                    {% if sales_team.team_leader %}
+                                        {{ sales_team.team_leader.get_full_name }}
+                                    {% else %}
+                                        <span class="text-warning">Not assigned</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge-modern info">
+                                    <i class="fas fa-users me-1"></i>{{ sales_team.total_members }}
+                                </span>
+                                {% if sales_team.active_projects_count > 0 %}
+                                <br>
+                                <small class="text-success">
+                                    <i class="fas fa-project-diagram me-1"></i>{{ sales_team.active_projects_count }} projects
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                </li>
+                {% endif %}
+            {% empty %}
+                <li><span class="dropdown-item text-muted">No active teams available</span></li>
+            {% endfor %}
         </ul>
     </div>
 
     {% if team %}
     <a href="{% url 'export_sales_report' %}?type=team&team_id={{ team.id }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&format=csv"
-       class="btn btn-outline-primary">
-        <i class="fas fa-file-csv me-1"></i> Export CSV
+       class="btn btn-outline-golden">
+        <i class="fas fa-file-csv me-1"></i> CSV
     </a>
     <a href="{% url 'export_sales_report' %}?type=team&team_id={{ team.id }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&format=excel"
-       class="btn btn-outline-success">
-        <i class="fas fa-file-excel me-1"></i> Export Excel
+       class="btn btn-outline-golden">
+        <i class="fas fa-file-excel me-1"></i> Excel
     </a>
     {% endif %}
 
-    <button type="button" class="btn btn-outline-info" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+    <button type="button" class="btn btn-outline-golden" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+            {% if request.GET.start_date or request.GET.end_date %}aria-expanded="true"{% else %}aria-expanded="false"{% endif %}>
         <i class="fas fa-filter me-1"></i> Filters
+        {% if request.GET.start_date or request.GET.end_date %}
+        <span class="badge bg-golden ms-1">Active</span>
+        {% endif %}
     </button>
 </div>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Modern Dashboard Styles - Adapted from Sales Dashboard */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --danger-gradient: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        --golden-gradient: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+        --blue-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --green-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --yellow-gradient: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);
+        --orange-gradient: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+        --red-gradient: linear-gradient(135deg, #e74a3b 0%, #c0392b 100%);
+        --purple-gradient: linear-gradient(135deg, #6f42c1 0%, #4a1e8a 100%);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        --card-hover-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        padding: 2rem;
+    }
+
+    /* Modern Stat Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        position: relative;
+        height: 100%;
+        border: none;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-modern::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card-modern.primary::before {
+        background: var(--blue-gradient);
+    }
+
+    .stat-card-modern.success::before {
+        background: var(--green-gradient);
+    }
+
+    .stat-card-modern.warning::before {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-card-modern.danger::before {
+        background: var(--red-gradient);
+    }
+
+    .stat-content {
+        padding: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-icon-modern {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon-modern.primary {
+        background: var(--blue-gradient);
+    }
+
+    .stat-icon-modern.success {
+        background: var(--green-gradient);
+    }
+
+    .stat-icon-modern.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .stat-icon-modern.danger {
+        background: var(--red-gradient);
+    }
+
+    .stat-icon-modern.info {
+        background: var(--info-gradient);
+    }
+
+    .stat-value-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .stat-label-modern {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-change {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: #11998e;
+    }
+
+    .stat-change.warning {
+        color: #f6c23e;
+    }
+
+    /* Filter Card - Modern Style */
+    .filter-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .filter-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1rem 1.5rem;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .filter-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .filter-card-header i {
+        transition: transform 0.3s ease;
+    }
+
+    .filter-card-header.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .filter-card-body {
+        padding: 1.5rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-input-modern {
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        background-color: white;
+    }
+
+    .filter-input-modern:focus {
+        border-color: #daa520;
+        box-shadow: 0 0 0 0.2rem rgba(218, 165, 32, 0.25);
+        outline: none;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-col {
+        flex: 1 1 200px;
+        min-width: 180px;
+    }
+
+    @media (max-width: 768px) {
+        .filter-col {
+            flex: 1 1 100%;
+        }
+    }
+
+    /* Table Card - Modern Style */
+    .table-card-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .table-card-modern:hover {
+        box-shadow: var(--card-hover-shadow);
+    }
+
+    .table-card-header {
+        background: var(--golden-gradient);
+        color: white;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-card-header h6 {
+        margin: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .table-modern thead th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 1rem 1rem;
+        border-bottom: 2px solid #e9ecef;
+        white-space: nowrap;
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 0.9rem;
+    }
+
+    .table-modern tbody tr:hover {
+        background: rgba(218, 165, 32, 0.05);
+        transition: background 0.3s ease;
+    }
+
+    /* Badge Styles */
+    .badge-modern {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .badge-modern i {
+        font-size: 0.65rem;
+    }
+
+    .badge-modern.success {
+        background: rgba(28, 200, 138, 0.1);
+        color: #1cc88a;
+    }
+
+    .badge-modern.warning {
+        background: rgba(246, 194, 62, 0.1);
+        color: #f6c23e;
+    }
+
+    .badge-modern.danger {
+        background: rgba(231, 74, 59, 0.1);
+        color: #e74a3b;
+    }
+
+    .badge-modern.info {
+        background: rgba(54, 185, 204, 0.1);
+        color: #36b9cc;
+    }
+
+    .badge-modern.primary {
+        background: rgba(78, 115, 223, 0.1);
+        color: #4e73df;
+    }
+
+    .badge-modern.golden {
+        background: var(--golden-gradient);
+        color: white;
+    }
+
+    .text-golden {
+        color: #daa520 !important;
+    }
+
+    .bg-golden {
+        background: var(--golden-gradient) !important;
+    }
+
+    /* Button Styles */
+    .btn-golden {
+        background: var(--golden-gradient);
+        border: none;
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-golden:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(218, 165, 32, 0.3);
+        color: white;
+    }
+
+    .btn-outline-golden {
+        background: transparent;
+        border: 2px solid #daa520;
+        color: #daa520;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-golden:hover {
+        background: var(--golden-gradient);
+        border-color: transparent;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.6rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Dropdown Menu */
+    .dropdown-menu-modern {
+        border: none;
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+        padding: 0.5rem;
+    }
+
+    .dropdown-item {
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        transition: all 0.2s ease;
+        white-space: normal;
+    }
+
+    .dropdown-item:hover {
+        background: var(--golden-gradient);
+        color: white;
+        transform: translateX(5px);
+    }
+
+    .dropdown-item:hover .text-muted,
+    .dropdown-item:hover small,
+    .dropdown-item:hover .badge-modern {
+        color: white !important;
+        background: rgba(255, 255, 255, 0.2) !important;
+    }
+
+    /* Team Info Card */
+    .team-info-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border: none;
+    }
+
+    .team-name {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .team-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .team-detail i {
+        color: #daa520;
+        width: 20px;
+    }
+
+    /* Success Rate Circle */
+    .success-rate-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .success-rate-circle.success {
+        background: var(--green-gradient);
+    }
+
+    .success-rate-circle.warning {
+        background: var(--yellow-gradient);
+    }
+
+    .success-rate-circle.danger {
+        background: var(--red-gradient);
+    }
+
+    .success-rate-circle.info {
+        background: var(--info-gradient);
+    }
+
+    /* Progress Bar Modern */
+    .progress-modern {
+        height: 24px;
+        background: #e9ecef;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .progress-bar-modern {
+        background: var(--blue-gradient);
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: width 0.6s ease;
+    }
+
+    /* Aging Stats */
+    .aging-stat-modern {
+        background: white;
+        border-radius: 16px;
+        padding: 1rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+
+    .aging-stat-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .aging-stat-modern h4 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .aging-stat-modern .text-success { color: #1cc88a; }
+    .aging-stat-modern .text-info { color: #36b9cc; }
+    .aging-stat-modern .text-warning { color: #f6c23e; }
+    .aging-stat-modern .text-danger { color: #e74a3b; }
+    .aging-stat-modern .text-dark { color: #2c3e50; }
+
+    /* Empty State */
+    .empty-state-modern {
+        background: white;
+        border-radius: 20px;
+        box-shadow: var(--card-shadow);
+        padding: 3rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: var(--golden-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+    }
+
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+        }
+        
+        .stat-value-modern {
+            font-size: 1.75rem;
+        }
+
+        .team-name {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Date Filter -->
-<div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <input type="hidden" name="team_id" value="{{ request.GET.team_id }}">
+<div class="dashboard-container">
+    <!-- Date Filter - Modern Style -->
+    <div class="collapse {% if request.GET.start_date or request.GET.end_date %}show{% endif %}" id="filterCollapse">
+        <div class="filter-card-modern fade-in-up">
+            <div class="filter-card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" role="button" aria-expanded="{% if request.GET.start_date or request.GET.end_date %}true{% else %}false{% endif %}">
+                <h6>
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Date Range
+                </h6>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="filter-card-body">
+                <form method="get">
+                    <input type="hidden" name="team_id" value="{{ request.GET.team_id }}">
+                    
+                    <div class="filter-row">
+                        <div class="filter-col">
+                            <div class="filter-label">Start Date</div>
+                            <input type="date" name="start_date" class="filter-input-modern"
+                                   value="{{ start_date|date:'Y-m-d' }}">
+                        </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Start Date</label>
-                    <input type="date" name="start_date" class="form-control"
-                           value="{{ start_date|date:'Y-m-d' }}">
-                </div>
+                        <div class="filter-col">
+                            <div class="filter-label">End Date</div>
+                            <input type="date" name="end_date" class="filter-input-modern"
+                                   value="{{ end_date|date:'Y-m-d' }}">
+                        </div>
+                    </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">End Date</label>
-                    <input type="date" name="end_date" class="form-control"
-                           value="{{ end_date|date:'Y-m-d' }}">
-                </div>
-
-                <div class="col-md-3 align-self-end">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-filter me-1"></i> Apply
-                    </button>
-                    <a href="{% url 'team_sales_report' %}{% if request.GET.team_id %}?team_id={{ request.GET.team_id }}{% endif %}"
-                       class="btn btn-outline-secondary">
-                        Clear Dates
-                    </a>
-                </div>
-            </form>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-golden">
+                            <i class="fas fa-filter me-1"></i> Apply
+                        </button>
+                        <a href="{% url 'team_sales_report' %}{% if request.GET.team_id %}?team_id={{ request.GET.team_id }}{% endif %}"
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-1"></i> Clear
+                        </a>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
-{% if not team %}
-<!-- Team Selection Prompt -->
-<div class="card">
-    <div class="card-body text-center py-5">
-        <i class="fas fa-users fa-4x text-muted mb-3"></i>
+    {% if not team %}
+    <!-- Team Selection Prompt - Modern Style -->
+    <div class="empty-state-modern fade-in-up">
+        <div class="empty-state-icon">
+            <i class="fas fa-users"></i>
+        </div>
         <h4>Select a Sales Team</h4>
         <p class="text-muted">Please select a sales team from the dropdown above to view their performance report.</p>
     </div>
-</div>
-{% else %}
-<!-- Team Information -->
-<div class="card mb-4">
-    <div class="card-body">
-        <div class="row">
+    {% else %}
+    <!-- Team Information - Modern Style -->
+    <div class="team-info-card fade-in-up">
+        <div class="row align-items-center">
             <div class="col-md-8">
-                <h4>{{ team.name }}</h4>
-                <p class="text-muted mb-0">
-                    <i class="fas fa-user-tie me-1"></i>
-                    Team Leader: {{ team.team_leader.get_full_name|default:"Not assigned" }}
-                </p>
-                <p class="text-muted mb-0">
-                    <i class="fas fa-users me-1"></i>
-                    Total Members: {{ team.total_members }}
-                </p>
-                <p class="text-muted mb-0">
-                    <i class="fas fa-calendar-alt me-1"></i>
-                    Report Period: {{ start_date|date:"M d, Y" }} to {{ end_date|date:"M d, Y" }}
-                </p>
+                <h4 class="team-name">{{ team.name }}</h4>
+                <div class="team-detail">
+                    <i class="fas fa-user-tie"></i>
+                    <span>Team Leader: {{ team.team_leader.get_full_name|default:"Not assigned" }}</span>
+                </div>
+                <div class="team-detail">
+                    <i class="fas fa-users"></i>
+                    <span>Total Members: {{ team.total_members }}</span>
+                </div>
+                <div class="team-detail">
+                    <i class="fas fa-project-diagram"></i>
+                    <span>Active Projects: {{ team.active_projects_count }}</span>
+                </div>
+                <div class="team-detail">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Report Period: {{ start_date|date:"M d, Y" }} to {{ end_date|date:"M d, Y" }}</span>
+                </div>
             </div>
             <div class="col-md-4 text-end">
-                <div class="team-performance-badge">
-                    <div class="badge-circle bg-{{ team_performance.success_rate|success_rate_color }}">
+                <div class="text-center">
+                    <div class="success-rate-circle {% if team_performance.success_rate >= 80 %}success{% elif team_performance.success_rate >= 60 %}warning{% else %}danger{% endif %}">
                         {{ team_performance.success_rate|floatformat:0 }}%
                     </div>
                     <small class="text-muted d-block mt-2">Success Rate</small>
@@ -115,124 +766,127 @@
             </div>
         </div>
     </div>
-</div>
 
-<!-- Team Performance Summary -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-primary text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Team Units Sold</h6>
-                        <h3 class="stats-value mb-0">{{ team_performance.total_units|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+    <!-- Team Performance Summary - Modern Style -->
+    <div class="row mb-4 fade-in-up">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern primary">
+                <div class="stat-content">
+                    <div class="stat-icon-modern primary">
                         <i class="fas fa-home"></i>
                     </div>
+                    <div class="stat-value-modern">{{ team_performance.total_units|intcomma }}</div>
+                    <div class="stat-label-modern">Team Units Sold</div>
+                    <div class="stat-change positive">Properties sold</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-success text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Team Sales Value</h6>
-                        <h3 class="stats-value mb-0">ETB {{ team_performance.total_value|floatformat:0|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern success">
+                <div class="stat-content">
+                    <div class="stat-icon-modern success">
                         <i class="fas fa-money-bill-wave"></i>
                     </div>
+                    <div class="stat-value-modern">ETB {{ team_performance.total_value|floatformat:0|intcomma }}</div>
+                    <div class="stat-label-modern">Team Sales Value</div>
+                    <div class="stat-change positive">Revenue generated</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-warning text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Team Conversion Rate</h6>
-                        <h3 class="stats-value mb-0">{{ team_performance.conversion_rate|floatformat:1 }}%</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern warning">
+                <div class="stat-content">
+                    <div class="stat-icon-modern warning">
                         <i class="fas fa-chart-line"></i>
                     </div>
+                    <div class="stat-value-modern">{{ team_performance.conversion_rate|floatformat:1 }}%</div>
+                    <div class="stat-label-modern">Team Conversion Rate</div>
+                    <div class="stat-change warning">Lead to sale</div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6 mb-3">
-        <div class="card stats-card bg-danger text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="stats-label">Overdue Follow-ups</h6>
-                        <h3 class="stats-value mb-0">{{ team_performance.overdue_followups|intcomma }}</h3>
-                    </div>
-                    <div class="icon-circle">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern danger">
+                <div class="stat-content">
+                    <div class="stat-icon-modern danger">
                         <i class="fas fa-exclamation-triangle"></i>
                     </div>
+                    <div class="stat-value-modern">{{ team_performance.overdue_followups|intcomma }}</div>
+                    <div class="stat-label-modern">Overdue Follow-ups</div>
+                    <div class="stat-change danger">Requires attention</div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Team Member Performance -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-user-friends me-2"></i>Team Member Performance</h6>
-            </div>
-            <div class="card-body">
+    <!-- Team Member Performance -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="table-card-modern fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-user-friends me-2"></i>
+                        Team Member Performance
+                    </h6>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table class="table-modern table">
                         <thead>
                             <tr>
                                 <th>Member</th>
                                 <th>Role</th>
-                                <th>Units Sold</th>
-                                <th>Sales Value</th>
-                                <th>Leads Assigned</th>
-                                <th>Success Rate</th>  <!-- Changed from "Conversion Rate" -->
-                                <th>Overdue Follow-ups</th>
+                                <th class="text-center">Units Sold</th>
+                                <th class="text-end">Sales Value</th>
+                                <th class="text-center">Leads</th>
+                                <th class="text-center">Success Rate</th>
+                                <th class="text-center">Overdue</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for member in member_performance %}
                             <tr>
                                 <td>
-                                    <strong>{{ member.member.get_full_name }}</strong>
-                                    {% if member.member == team.team_leader %}
-                                    <span class="badge bg-warning ms-1">Leader</span>
-                                    {% endif %}
+                                    <div class="d-flex align-items-center">
+                                        <div>
+                                            <span class="fw-bold">{{ member.member.get_full_name }}</span>
+                                            {% if member.member == team.team_leader %}
+                                            <span class="badge-modern warning ms-2">
+                                                <i class="fas fa-crown me-1"></i>Leader
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
                                 </td>
                                 <td>{{ member.role }}</td>
-                                <td>{{ member.total_units }}</td>
-                                <td>ETB {{ member.total_value|floatformat:0|intcomma }}</td>
-                                <td>{{ member.leads_assigned }}</td>
-                                <td>
-                                    <span class="badge bg-{% if member.conversion_rate >= 30 %}success{% elif member.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                <td class="text-center">
+                                    <span class="badge-modern primary">{{ member.total_units }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-bold">ETB {{ member.total_value|floatformat:0|intcomma }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-modern info">{{ member.leads_assigned }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-modern {% if member.conversion_rate >= 30 %}success{% elif member.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                        <i class="fas fa-percent me-1"></i>
                                         {{ member.conversion_rate|floatformat:1 }}%
                                     </span>
                                 </td>
-                                <td>
-                                    <span class="badge {% if member.overdue_followups == 0 %}bg-success{% elif member.overdue_followups <= 2 %}bg-warning{% else %}bg-danger{% endif %}">
+                                <td class="text-center">
+                                    <span class="badge-modern {% if member.overdue_followups == 0 %}success{% elif member.overdue_followups <= 2 %}warning{% else %}danger{% endif %}">
+                                        <i class="fas fa-exclamation-circle me-1"></i>
                                         {{ member.overdue_followups }}
                                     </span>
                                 </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
-                                    No team members found
+                                <td colspan="7" class="text-center py-4">
+                                    <span class="text-muted">No team members found</span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -242,42 +896,47 @@
             </div>
         </div>
     </div>
-</div>
 
-<!-- Lead Analysis -->
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Lead Source Analysis</h6>
-            </div>
-            <div class="card-body">
+    <!-- Lead Analysis -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="table-card-modern h-100 fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Lead Source Analysis
+                    </h6>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-sm">
+                    <table class="table-modern table">
                         <thead>
                             <tr>
                                 <th>Source</th>
-                                <th>Total Leads</th>
-                                <th>Converted</th>
-                                <th>Conversion Rate</th>
+                                <th class="text-center">Total Leads</th>
+                                <th class="text-center">Converted</th>
+                                <th class="text-center">Conversion Rate</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for source in team_lead_analysis.lead_sources %}
                             <tr>
-                                <td>{{ source.source }}</td>  <!-- Now using display value -->
-                                <td>{{ source.total }}</td>
-                                <td>{{ source.converted }}</td>
-                                <td>
-                                    <span class="badge bg-{% if source.conversion_rate >= 30 %}success{% elif source.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
+                                <td>{{ source.source }}</td>
+                                <td class="text-center">
+                                    <span class="badge-modern info">{{ source.total }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-modern success">{{ source.converted }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-modern {% if source.conversion_rate >= 30 %}success{% elif source.conversion_rate >= 20 %}warning{% else %}danger{% endif %}">
                                         {{ source.conversion_rate|floatformat:1 }}%
                                     </span>
                                 </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-3">
-                                    No lead data available
+                                <td colspan="4" class="text-center py-4">
+                                    <span class="text-muted">No lead data available</span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -286,42 +945,50 @@
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-funnel-dollar me-2"></i>Lead Status Distribution</h6>
-            </div>
-            <div class="card-body">
+        <div class="col-md-6">
+            <div class="table-card-modern h-100 fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-funnel-dollar me-2"></i>
+                        Lead Status Distribution
+                    </h6>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-sm">
+                    <table class="table-modern table">
                         <thead>
                             <tr>
                                 <th>Status</th>
-                                <th>Count</th>
+                                <th class="text-center">Count</th>
                                 <th>Percentage</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for status in team_lead_analysis.status_distribution %}
                             <tr>
-                                <td>{{ status.status }}</td>  <!-- Now using display value -->
-                                <td>{{ status.count }}</td>
+                                <td>{{ status.status }}</td>
+                                <td class="text-center">
+                                    <span class="badge-modern primary">{{ status.count }}</span>
+                                </td>
                                 <td>
-                                    {% with total=team_performance.total_leads %}
-                                    {% if total > 0 %}
-                                    {{ status.count|divide:total|multiply:100|floatformat:1 }}%
-                                    {% else %}
-                                    0%
-                                    {% endif %}
-                                    {% endwith %}
+                                    <div class="progress-modern" style="width: 150px;">
+                                        <div class="progress-bar-modern"
+                                             style="width: {% with total=team_performance.total_leads %}{% if total > 0 %}{{ status.count|divide:total|multiply:100 }}{% else %}0{% endif %}{% endwith %}%">
+                                            {% with total=team_performance.total_leads %}
+                                            {% if total > 0 %}
+                                            {{ status.count|divide:total|multiply:100|floatformat:1 }}%
+                                            {% else %}
+                                            0%
+                                            {% endif %}
+                                            {% endwith %}
+                                        </div>
+                                    </div>
                                 </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="3" class="text-center text-muted py-3">
-                                    No status data available
+                                <td colspan="3" class="text-center py-4">
+                                    <span class="text-muted">No status data available</span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -331,121 +998,140 @@
             </div>
         </div>
     </div>
-</div>
 
-<!-- Lead Aging Analysis -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Lead Aging Analysis</h6>
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-2 mb-3">
-                        <div class="aging-stat">
-                            <h4 class="text-success">{{ team_lead_analysis.lead_aging.0_3_days }}</h4>
-                            <small class="text-muted">0-3 Days</small>
-                        </div>
-                    </div>
-                    <div class="col-md-2 mb-3">
-                        <div class="aging-stat">
-                            <h4 class="text-info">{{ team_lead_analysis.lead_aging.4_7_days }}</h4>
-                            <small class="text-muted">4-7 Days</small>
-                        </div>
-                    </div>
-                    <div class="col-md-2 mb-3">
-                        <div class="aging-stat">
-                            <h4 class="text-warning">{{ team_lead_analysis.lead_aging.8_14_days }}</h4>
-                            <small class="text-muted">8-14 Days</small>
-                        </div>
-                    </div>
-                    <div class="col-md-2 mb-3">
-                        <div class="aging-stat">
-                            <h4 class="text-warning">{{ team_lead_analysis.lead_aging.15_30_days }}</h4>
-                            <small class="text-muted">15-30 Days</small>
-                        </div>
-                    </div>
-                    <div class="col-md-2 mb-3">
-                        <div class="aging-stat">
-                            <h4 class="text-danger">{{ team_lead_analysis.lead_aging.30_plus_days }}</h4>
-                            <small class="text-muted">30+ Days</small>
-                        </div>
-                    </div>
-                    <div class="col-md-2 mb-3">
-                        <div class="aging-stat">
-                            <h4 class="text-dark">{{ team_lead_analysis.lost_leads_analysis|length }}</h4>
-                            <small class="text-muted">Lost Leads</small>
-                        </div>
-                    </div>
+    <!-- Lead Aging Analysis -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="table-card-modern fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-clock me-2"></i>
+                        Lead Aging Analysis
+                    </h6>
                 </div>
+                <div class="filter-card-body">
+                    <div class="row text-center g-3 mb-4">
+                        <div class="col-md-2 mb-3">
+                            <div class="aging-stat-modern">
+                                <h4 class="text-success">{{ team_lead_analysis.lead_aging.0_3_days }}</h4>
+                                <small class="text-muted">0-3 Days</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <div class="aging-stat-modern">
+                                <h4 class="text-info">{{ team_lead_analysis.lead_aging.4_7_days }}</h4>
+                                <small class="text-muted">4-7 Days</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <div class="aging-stat-modern">
+                                <h4 class="text-warning">{{ team_lead_analysis.lead_aging.8_14_days }}</h4>
+                                <small class="text-muted">8-14 Days</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <div class="aging-stat-modern">
+                                <h4 class="text-warning">{{ team_lead_analysis.lead_aging.15_30_days }}</h4>
+                                <small class="text-muted">15-30 Days</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <div class="aging-stat-modern">
+                                <h4 class="text-danger">{{ team_lead_analysis.lead_aging.30_plus_days }}</h4>
+                                <small class="text-muted">30+ Days</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <div class="aging-stat-modern">
+                                <h4 class="text-dark">{{ team_lead_analysis.lost_leads_analysis|length }}</h4>
+                                <small class="text-muted">Lost Leads</small>
+                            </div>
+                        </div>
+                    </div>
 
-                {% if team_lead_analysis.lost_leads_analysis %}
-                <hr>
-                <h6 class="mb-3">Lost Leads Analysis (by Source)</h6>
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Source</th>
-                                <th>Lost Leads</th>
-                                <th>Percentage</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for lost in team_lead_analysis.lost_leads_analysis %}
-                            <tr>
-                                <td>{{ lost.source }}</td>  <!-- Now using display value -->
-                                <td>{{ lost.count }}</td>
-                                <td>
-                                    {% with total_lost=team_lead_analysis.lost_leads_analysis|first %}
-                                    {% if total_lost.count > 0 %}
-                                    {{ lost.count|divide:total_lost.count|multiply:100|floatformat:1 }}%
-                                    {% else %}
-                                    0%
-                                    {% endif %}
-                                    {% endwith %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    {% if team_lead_analysis.lost_leads_analysis %}
+                    <hr>
+                    <h6 class="mb-3">Lost Leads Analysis (by Source)</h6>
+                    <div class="table-responsive">
+                        <table class="table-modern table">
+                            <thead>
+                                <tr>
+                                    <th>Source</th>
+                                    <th class="text-center">Lost Leads</th>
+                                    <th>Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for lost in team_lead_analysis.lost_leads_analysis %}
+                                <tr>
+                                    <td>{{ lost.source }}</td>
+                                    <td class="text-center">
+                                        <span class="badge-modern danger">{{ lost.count }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="progress-modern" style="width: 150px;">
+                                            <div class="progress-bar-modern danger"
+                                                 style="width: {% with total_lost=team_lead_analysis.lost_leads_analysis|first %}{% if total_lost.count > 0 %}{{ lost.count|divide:total_lost.count|multiply:100 }}{% else %}0{% endif %}{% endwith %}%">
+                                                {% with total_lost=team_lead_analysis.lost_leads_analysis|first %}
+                                                {% if total_lost.count > 0 %}
+                                                {{ lost.count|divide:total_lost.count|multiply:100|floatformat:1 }}%
+                                                {% else %}
+                                                0%
+                                                {% endif %}
+                                                {% endwith %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
                 </div>
-                {% endif %}
             </div>
         </div>
     </div>
-</div>
 
-<!-- Project Performance -->
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0"><i class="fas fa-building me-2"></i>Project Performance</h6>
-            </div>
-            <div class="card-body">
+    <!-- Project Performance -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="table-card-modern fade-in-up">
+                <div class="table-card-header">
+                    <h6>
+                        <i class="fas fa-building me-2"></i>
+                        Project Performance
+                    </h6>
+                </div>
                 <div class="table-responsive">
-                    <table class="table">
+                    <table class="table-modern table">
                         <thead>
                             <tr>
                                 <th>Project</th>
-                                <th>Units Sold</th>
-                                <th>Sales Value</th>
-                                <th>Average Deal Size</th>
+                                <th class="text-center">Units Sold</th>
+                                <th class="text-end">Sales Value</th>
+                                <th class="text-end">Avg Deal Size</th>
                                 <th>Percentage of Total</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for project in project_performance %}
                             <tr>
-                                <td>{{ project.project__name }}</td>
-                                <td>{{ project.units_sold }}</td>
-                                <td>ETB {{ project.sales_value|floatformat:0|intcomma }}</td>
-                                <td>ETB {{ project.avg_deal_size|floatformat:0|intcomma }}</td>
                                 <td>
-                                    <div class="progress" style="height: 20px;">
-                                        <div class="progress-bar"
+                                    <span class="fw-bold">{{ project.project__name }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-modern info">{{ project.units_sold }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-bold">ETB {{ project.sales_value|floatformat:0|intcomma }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="text-info">ETB {{ project.avg_deal_size|floatformat:0|intcomma }}</span>
+                                </td>
+                                <td style="width: 200px;">
+                                    <div class="progress-modern">
+                                        <div class="progress-bar-modern"
                                              style="width: {{ project.sales_value|divide:team_performance.total_value|multiply:100 }}%">
                                             {{ project.sales_value|divide:team_performance.total_value|multiply:100|floatformat:1 }}%
                                         </div>
@@ -454,8 +1140,8 @@
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-3">
-                                    No project data available
+                                <td colspan="5" class="text-center py-4">
+                                    <span class="text-muted">No project data available</span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -465,62 +1151,50 @@
             </div>
         </div>
     </div>
+    {% endif %}
 </div>
-
-{% endif %}
-
-<style>
-.stats-card {
-    border-radius: 10px;
-    transition: transform 0.3s;
-}
-.stats-card:hover {
-    transform: translateY(-5px);
-}
-.stats-label {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    margin-bottom: 5px;
-}
-.stats-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-.icon-circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-}
-.badge-circle {
-    width: 70px;
-    height: 70px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: white;
-}
-.aging-stat h4 {
-    margin-bottom: 5px;
-}
-</style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to buttons
+    const actionButtons = document.querySelectorAll('.btn-golden, .btn-outline-golden, .btn-outline-secondary');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Update collapse icon on toggle
+    const filterCollapse = document.getElementById('filterCollapse');
+    if (filterCollapse) {
+        filterCollapse.addEventListener('show.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        filterCollapse.addEventListener('hide.bs.collapse', function () {
+            const icon = document.querySelector('.filter-card-header i.fa-chevron-down');
+            if (icon) {
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        });
+    }
+
     // Date picker validation
     const startDateInput = document.querySelector('input[name="start_date"]');
     const endDateInput = document.querySelector('input[name="end_date"]');
 
     if (startDateInput && endDateInput) {
-        startDateInput.max = new Date().toISOString().split('T')[0];
-        endDateInput.max = new Date().toISOString().split('T')[0];
+        const today = new Date().toISOString().split('T')[0];
+        startDateInput.max = today;
+        endDateInput.max = today;
 
         startDateInput.addEventListener('change', function() {
             endDateInput.min = this.value;
@@ -530,6 +1204,19 @@ document.addEventListener('DOMContentLoaded', function() {
             startDateInput.max = this.value;
         });
     }
+
+    // Add animation to badges
+    const badges = document.querySelectorAll('.badge-modern');
+    badges.forEach(badge => {
+        badge.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-1px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+
+        badge.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
 });
 </script>
 {% endblock %}
